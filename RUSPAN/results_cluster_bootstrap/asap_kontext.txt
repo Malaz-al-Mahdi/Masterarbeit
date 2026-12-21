@@ -1,0 +1,12 @@
+                              label        bench split  mA_qwk  rA_qwk  mB_qwk  rB_qwk  d_qwk       v_qwk  lo_qwk  hi_qwk   d_f1    v_f1
+0        asap_context_added_span_1B         asap    ua   0.835   0.007   0.827   0.016  0.008         ---  -0.001   0.016  0.009     ---
+1       transfer_ctx_vs_transfer_1B       beetle    ua   0.137   0.211  -0.001   0.003  0.139  indication   0.100   0.173  0.072  effect
+2   transfer_ctx_vs_indomain_ctx_1B       beetle    ua   0.137   0.211   0.747   0.032 -0.610      effect  -0.670  -0.542 -0.491  effect
+3       transfer_ctx_vs_transfer_1B       beetle    uq   0.112   0.130  -0.000   0.001  0.112  indication   0.043   0.188  0.061  effect
+4   transfer_ctx_vs_indomain_ctx_1B       beetle    uq   0.112   0.130   0.561   0.072 -0.450      effect  -0.581  -0.310 -0.389  effect
+5       transfer_ctx_vs_transfer_1B  scientsbank    ua   0.160   0.078   0.008   0.012  0.152      effect   0.114   0.194  0.104  effect
+6   transfer_ctx_vs_indomain_ctx_1B  scientsbank    ua   0.160   0.078   0.760   0.002 -0.600      effect  -0.655  -0.544 -0.440  effect
+7       transfer_ctx_vs_transfer_1B  scientsbank    uq   0.098   0.023   0.005   0.014  0.093      effect   0.026   0.197  0.100  effect
+8   transfer_ctx_vs_indomain_ctx_1B  scientsbank    uq   0.098   0.023   0.622   0.005 -0.524      effect  -0.710  -0.337 -0.381  effect
+9       transfer_ctx_vs_transfer_1B  scientsbank    ud   0.152   0.085   0.003   0.008  0.150      effect   0.102   0.206  0.111  effect
+10  transfer_ctx_vs_indomain_ctx_1B  scientsbank    ud   0.152   0.085   0.629   0.027 -0.476      effect  -0.529  -0.419 -0.364  effect

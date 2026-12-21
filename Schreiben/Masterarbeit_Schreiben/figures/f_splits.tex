@@ -1,0 +1,39 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+
+    % Legende
+    \node[draw=figgreen, fill=figgreen!22, rounded corners=2pt, thick,
+          minimum width=7mm, minimum height=3.5mm, inner sep=1pt] at (0.35,1.5) {};
+    \node[lbl, anchor=west] at (0.8,1.5) {im Training gesehen};
+    \node[draw=black!55, fill=white, rounded corners=2pt, thick,
+          minimum width=7mm, minimum height=3.5mm, inner sep=1pt] at (5.0,1.5) {};
+    \node[lbl, anchor=west] at (5.45,1.5) {neu zur Testzeit};
+
+    \foreach \x/\name/\dom/\que in {0/UA/1/1, 4.4/UQ/1/0, 8.8/UD/0/0} {
+      \ifnum\dom=1\relax \def\dfill{figgreen!22}\def\dline{figgreen}
+      \else \def\dfill{white}\def\dline{black!55}\fi
+      \ifnum\que=1\relax \def\qfill{figgreen!35}\def\qline{figgreen}
+      \else \def\qfill{white}\def\qline{black!55}\fi
+      \node[draw=\dline, fill=\dfill, rounded corners=2pt, thick,
+            minimum width=33mm, minimum height=24mm, anchor=north west] at (\x,0.75) {};
+      \node[lblsmall, anchor=north west] at (\x+0.15,0.6) {Fachdomäne};
+      \node[draw=\qline, fill=\qfill, rounded corners=2pt, thick,
+            minimum width=25mm, minimum height=14mm, anchor=north west] at (\x+0.4,-0.2) {};
+      \node[lblsmall, anchor=north west] at (\x+0.55,-0.35) {Frage};
+      \node[draw=black!55, fill=white, rounded corners=2pt, thick, font=\footnotesize,
+            minimum width=17mm, minimum height=5.5mm, anchor=north west] at (\x+0.8,-1.0) {Antwort};
+      \node[grouplbl, anchor=north] at (\x+1.65,-1.9) {\name};
+    }
+
+    \node[lbl, anchor=north, text width=34mm] at (1.65,-2.35)
+      {\emph{Unseen Answers}\\[1pt]Domäne und Frage bekannt,\\nur die Antwort ist neu};
+    \node[lbl, anchor=north, text width=34mm] at (6.05,-2.35)
+      {\emph{Unseen Questions}\\[1pt]nur die Domäne bekannt,\\Frage und Antwort sind neu};
+    \node[lbl, anchor=north, text width=34mm] at (10.45,-2.35)
+      {\emph{Unseen Domains}\\[1pt]auch die Fachdomäne\\ist unbekannt};
+
+  \end{tikzpicture}
+  \caption[Generalisierungsdimensionen UA, UQ und UD]{Die drei Evaluationsbedingungen nach~\cite{dzikovska2013semeval}: Neu sind bei UA die Antwort, bei UQ zusätzlich die Frage, bei UD auch die Fachdomäne.}
+  \label{fig:splits}
+\end{figure}

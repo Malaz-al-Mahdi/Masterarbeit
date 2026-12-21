@@ -1,0 +1,72 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=3.4mm, y=3.4mm]
+
+    % ============ Hilfsmakro: ein 10x10-Maskenraster ============
+    % #1 = x-Versatz, #2 = Modus (1=kausal, 2=bidirektional)
+    \newcommand{\maskgrid}[2]{%
+      \begin{scope}[shift={(#1,0)}]
+        \foreach \ii in {1,...,10} {
+          \foreach \jj in {1,...,10} {
+            \pgfmathtruncatemacro{\bi}{(\ii<5) ? 0 : ((\ii<7) ? 1 : ((\ii<9) ? 2 : 3))}
+            \pgfmathtruncatemacro{\bj}{(\jj<5) ? 0 : ((\jj<7) ? 1 : ((\jj<9) ? 2 : 3))}
+            \ifnum#2=1\relax
+              \pgfmathtruncatemacro{\allow}{(\jj<=\ii) ? 1 : 0}
+              \pgfmathtruncatemacro{\kind}{1}
+            \fi
+            \ifnum#2=2\relax
+              \pgfmathtruncatemacro{\allow}{1}
+              \pgfmathtruncatemacro{\kind}{1}
+            \fi
+            \ifnum\allow=1\relax
+              \ifnum\kind=2\relax
+                \fill[figorange!55] (\jj-1,-\ii+1) rectangle ++(1,-1);
+              \else
+                \fill[figblue!65] (\jj-1,-\ii+1) rectangle ++(1,-1);
+              \fi
+            \fi
+            \draw[black!25, line width=0.15pt] (\jj-1,-\ii+1) rectangle ++(1,-1);
+          }
+        }
+        % Blockmarkierungen unterhalb
+        \draw[figgray, thick] (0,-10.5) -- (4,-10.5);
+        \draw[figteal, thick] (4,-11.0) -- (6,-11.0);
+        \draw[figteal, thick] (6,-11.0) -- (6,-10.7);
+        \draw[figteal, thick] (6,-11.0) -- (8,-11.0);
+        \draw[figteal, thick] (8,-11.0) -- (8,-10.7);
+        \draw[figteal, thick] (8,-11.0) -- (10,-11.0);
+        \node[lblsmall, anchor=north] at (2,-10.6) {Kontext};
+        \node[lblsmall, anchor=north] at (5,-11.1) {$R_0$};
+        \node[lblsmall, anchor=north] at (7,-11.1) {$R_1$};
+        \node[lblsmall, anchor=north] at (9,-11.1) {$R_2$};
+      \end{scope}
+    }
+
+    % ============ (a) kausal ============
+    \maskgrid{0}{1}
+    \node[grouplbl, anchor=north] at (5,-12.6) {\subcap{a} kausal};
+    \node[lbl, anchor=north, text width=34mm] at (5,-13.6)
+      {Position $i$ sieht nur $j \leq i$, die Antwort sieht keine Rubrik};
+
+    % ============ (b) bidirektional ============
+    \maskgrid{13}{2}
+    \node[grouplbl, anchor=north] at (18,-12.6) {\subcap{b} bidirektional};
+    \node[lbl, anchor=north, text width=34mm] at (18,-13.6)
+      {jede Position sieht jede andere, Maske der Encoder-Modelle};
+
+    % ============ Achsenbeschriftung ============
+    \node[lblsmall, anchor=east, rotate=90] at (-1.4,-5) {Anfrageposition $i$};
+    \node[lblsmall, anchor=south] at (5,0.5) {Schlüsselposition $j$};
+    \node[lblsmall, anchor=south] at (18,0.5) {Schlüsselposition $j$};
+
+    % ============ Legende ============
+    \fill[figblue!65] (0,2.1) rectangle ++(1,1);
+    \draw[black!25] (0,2.1) rectangle ++(1,1);
+    \node[lbl, anchor=west] at (1.4,2.6) {Zugriff erlaubt};
+    \draw[black!25] (12,2.1) rectangle ++(1,1);
+    \node[lbl, anchor=west] at (13.4,2.6) {gesperrt ($M_{ij}=-\infty$)};
+
+  \end{tikzpicture}
+  \caption[Kausale und bidirektionale Attention-Maske]{Kausale~\subcap{a} und bidirektionale~\subcap{b} Attention-Maske für eine Sequenz aus Kontextblock und drei Rubrikblöcken, gefüllte Zellen bezeichnen zugelassene Zugriffe.}
+  \label{fig:masken}
+\end{figure}

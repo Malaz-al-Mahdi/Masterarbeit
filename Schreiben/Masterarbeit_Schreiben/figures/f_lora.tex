@@ -1,0 +1,51 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ---- Eingabe ----
+    \node[boxplain, minimum width=14mm, minimum height=6mm] (xin) at (0,0) {$x$};
+
+    % ---- eingefrorener Hauptpfad ----
+    \node[boxgray, minimum width=34mm, minimum height=8mm] (w0) at (4.0,1.35)
+      {$W_0 \in \mathbb{R}^{d\times k}$\\[1pt]\emph{eingefroren}};
+    \node[lblsmall, anchor=south, text=figgray] at (4.0,2.0) {$d \cdot k$ Parameter, kein Gradient};
+
+    % ---- trainierbarer Niedrigrangpfad ----
+    \node[boxblue, minimum width=15mm, minimum height=8mm] (ma) at (2.85,-1.45)
+      {$A \in \mathbb{R}^{r\times k}$};
+    \node[boxblue, minimum width=15mm, minimum height=8mm] (mb) at (5.15,-1.45)
+      {$B \in \mathbb{R}^{d\times r}$};
+    \node[boxblue, minimum width=15mm, minimum height=8mm] (sca) at (7.45,-1.45)
+      {$\cdot\, \alpha/r$};
+
+    \node[grp, fit=(ma)(mb)(sca), inner sep=4pt, draw=figblue] (grp) {};
+    \node[lblsmall, anchor=north, text=figblue] at (5.15,-2.25)
+      {trainierbar: $r\,(d+k)$ Parameter};
+
+    % ---- Summation und Ausgabe ----
+    \node[circle, draw=black!70, thick, inner sep=1.5pt, font=\footnotesize] (plus) at (9.6,0) {$+$};
+    \node[boxplain, minimum width=42mm, minimum height=6mm] (hout) at (12.5,0)
+      {$h = W_0 x + \frac{\alpha}{r} B A x$};
+
+    % ---- Verbindungen ----
+    \draw[semithick, draw=black!65] (xin.east) -- (1.5,0);
+    \draw[flowthin] (1.5,0) -- (1.5,1.35) -- (w0.west);
+    \draw[flowthin] (1.5,0) -- (1.5,-1.45) -- (ma.west);
+    \draw[flowthin] (ma) -- (mb);
+    \draw[flowthin] (mb) -- (sca);
+    \draw[flowthin] (w0.east) -- (9.6,1.35) -- (plus.north);
+    \draw[flowthin] (sca.east) -- (9.6,-1.45) -- (plus.south);
+    \draw[flow] (plus) -- (hout);
+
+    % ---- Hinweise ----
+    \node[lbl, anchor=west, text width=42mm] at (0.15,-3.55)
+      {Initialisierung: $A$ zufällig, $B$ mit Nullen. Zu Trainingsbeginn gilt daher $BA=0$, das adaptierte Modell entspricht exakt dem vortrainierten.};
+    \node[lbl, anchor=west, text width=42mm] at (5.35,-3.55)
+      {Nach dem Training kann $W' = W_0 + \frac{\alpha}{r}BA$ einmalig verrechnet werden, zur Inferenzzeit entsteht keine zusätzliche Latenz.};
+    \node[lbl, anchor=west, text width=42mm] at (10.55,-3.55)
+      {Für $d=k=4096$ und $r=64$ sind dies rund $5{,}2\cdot 10^{5}$ statt $1{,}7\cdot 10^{7}$ Parametern, also etwa drei Prozent.};
+
+  \end{tikzpicture}
+  \caption[Low-Rank Adaptation]{Aufbau einer mit LoRA~\cite{hu2022lora} adaptierten linearen Schicht nach~\eqref{eq:lora-forward}. Die vortrainierte Gewichtsmatrix $W_0$ bleibt eingefroren. Parallel dazu wird eine Änderung niedrigen Rangs als Produkt zweier schmaler Matrizen gelernt und mit dem Faktor $\alpha/r$ skaliert. Beide Pfade werden addiert. Da nur $A$, $B$ und die Skalierung trainiert werden, entfallen Gradienten und Optimiererzustände für den weitaus größten Teil des Modells. In dieser Arbeit wird LoRA ausschließlich auf das Sprachmodell angewandt. Die Fusions- und Scoring-Module liegen architektonisch außerhalb und werden vollständig trainiert (Abschnitt~\ref{sec:trainingskonfiguration}).}
+  \label{fig:lora}
+\end{figure}

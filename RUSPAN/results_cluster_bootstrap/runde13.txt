@@ -1,0 +1,232 @@
+
+=== 3. Gepoolte Seed-Varianz (Gruppen aus Anhang A), t-Test mit gepoolter Varianz, Holm
+
+=== 1. CONDIFF 1B: erste Runde gegen Wiederholung vom 21.12.
+asap_condiff_llama1b -> asap_condiff_llama1b_seed114514_v2 ua: +0.0036 gleich=False
+asap_condiff_llama1b_seed1 -> asap_condiff_llama1b_seed1_v2 ua: -0.0022 gleich=False
+asap_condiff_llama1b_seed2 -> asap_condiff_llama1b_seed2_v2 ua: -0.0052 gleich=False
+beetle_condiff_llama1b_seed114514_verified -> beetle_condiff_llama1b_seed114514_v2 ua: +0.0097 gleich=False
+beetle_condiff_llama1b_seed114514_verified -> beetle_condiff_llama1b_seed114514_v2 uq: +0.0586 gleich=False
+beetle_condiff_llama1b_seed1 -> beetle_condiff_llama1b_seed1_v2 ua: -0.0226 gleich=False
+beetle_condiff_llama1b_seed1 -> beetle_condiff_llama1b_seed1_v2 uq: +0.0094 gleich=False
+beetle_condiff_llama1b_seed2 -> beetle_condiff_llama1b_seed2_v2 ua: -0.0165 gleich=False
+beetle_condiff_llama1b_seed2 -> beetle_condiff_llama1b_seed2_v2 uq: -0.0096 gleich=False
+scientsbank_condiff_llama1b -> scientsbank_condiff_llama1b_seed114514_v2 ua: -0.0094 gleich=False
+scientsbank_condiff_llama1b -> scientsbank_condiff_llama1b_seed114514_v2 uq: -0.0241 gleich=False
+scientsbank_condiff_llama1b -> scientsbank_condiff_llama1b_seed114514_v2 ud: -0.0247 gleich=False
+scientsbank_condiff_llama1b_seed1 -> scientsbank_condiff_llama1b_seed1_v2 ua: +0.0368 gleich=False
+scientsbank_condiff_llama1b_seed1 -> scientsbank_condiff_llama1b_seed1_v2 uq: -0.0073 gleich=False
+scientsbank_condiff_llama1b_seed1 -> scientsbank_condiff_llama1b_seed1_v2 ud: +0.0179 gleich=False
+scientsbank_condiff_llama1b_seed2 -> scientsbank_condiff_llama1b_seed2_v2 ua: -0.0145 gleich=False
+scientsbank_condiff_llama1b_seed2 -> scientsbank_condiff_llama1b_seed2_v2 uq: -0.0051 gleich=False
+scientsbank_condiff_llama1b_seed2 -> scientsbank_condiff_llama1b_seed2_v2 ud: -0.0154 gleich=False
+n=18 Median 0.0121 Max 0.0586
+
+Urteile qwk: Vergleichsgruppe gegen CONDIFF erste Runde | gegen Wiederholung
+1b_head         beetle ua: +0.0885 (w 0.0553) Effekt | +0.0787 (w 0.0553) Effekt 
+1b_head         beetle uq: +0.0536 (w 0.0728) ---    | +0.0731 (w 0.0679) Effekt ANDERS
+1b_head         scient ua: +0.0055 (w 0.0303) ---    | +0.0098 (w 0.0556) ---    
+1b_head         scient uq: -0.0077 (w 0.0584) ---    | -0.0199 (w 0.0394) ---    
+1b_head         scient ud: +0.0142 (w 0.0258) ---    | +0.0068 (w 0.0192) ---    
+1b_concat       beetle ua: +0.0046 (w 0.0232) ---    | -0.0052 (w 0.0160) ---    
+1b_concat       beetle uq: +0.0063 (w 0.0728) ---    | +0.0258 (w 0.0209) Effekt ANDERS
+1b_concat       scient ua: +0.0044 (w 0.0337) ---    | +0.0087 (w 0.0556) ---    
+1b_concat       scient uq: -0.0251 (w 0.0584) ---    | -0.0373 (w 0.0434) ---    
+1b_concat       scient ud: -0.0171 (w 0.0258) ---    | -0.0245 (w 0.0250) ---    
+1b_diff         beetle ua: +0.0189 (w 0.0273) ---    | +0.0091 (w 0.0273) ---    
+1b_diff         beetle uq: +0.0100 (w 0.0728) ---    | +0.0294 (w 0.0688) ---    
+1b_diff         scient ua: -0.0011 (w 0.0275) ---    | +0.0033 (w 0.0556) ---    
+1b_diff         scient uq: +0.0158 (w 0.0584) ---    | +0.0036 (w 0.0394) ---    
+1b_diff         scient ud: -0.0054 (w 0.0258) ---    | -0.0128 (w 0.0229) ---    
+1b_gate         beetle ua: +0.0330 (w 0.0507) ---    | +0.0232 (w 0.0507) ---    
+1b_gate         beetle uq: +0.0381 (w 0.1179) ---    | +0.0576 (w 0.1179) Indiz  ANDERS
+1b_gate         scient ua: -0.0160 (w 0.0394) ---    | -0.0117 (w 0.0556) ---    
+1b_gate         scient uq: -0.0200 (w 0.0584) ---    | -0.0322 (w 0.0394) ---    
+1b_gate         scient ud: +0.0003 (w 0.0474) ---    | -0.0071 (w 0.0474) ---    
+1b_tconcat      beetle ua: +0.0123 (w 0.0595) ---    | +0.0025 (w 0.0595) ---    
+1b_tconcat      beetle uq: -0.0036 (w 0.0728) ---    | +0.0159 (w 0.0431) ---    
+1b_tconcat      scient ua: -0.0070 (w 0.0468) ---    | -0.0027 (w 0.0556) ---    
+1b_tconcat      scient uq: +0.0082 (w 0.0584) ---    | -0.0040 (w 0.0394) ---    
+1b_tconcat      scient ud: -0.0059 (w 0.0258) ---    | -0.0133 (w 0.0192) ---    
+1b_bidir        beetle ua: -0.0359 (w 0.0232) Effekt | -0.0457 (w 0.0169) Effekt 
+1b_bidir        beetle uq: +0.0163 (w 0.0728) ---    | +0.0357 (w 0.0582) ---    
+1b_bidir        scient ua: +0.0098 (w 0.0486) ---    | +0.0141 (w 0.0556) ---    
+1b_bidir        scient uq: -0.0088 (w 0.0873) ---    | -0.0210 (w 0.0873) ---    
+1b_bidir        scient ud: -0.0278 (w 0.0462) ---    | -0.0352 (w 0.0462) ---    
+1b_condiff_ctx  beetle ua: -0.0176 (w 0.0318) ---    | -0.0274 (w 0.0318) Indiz  ANDERS
+1b_condiff_ctx  beetle uq: -0.0521 (w 0.0728) ---    | -0.0326 (w 0.0722) ---    
+1b_condiff_ctx  scient ua: -0.0579 (w 0.0072) Effekt | -0.0536 (w 0.0556) Indiz  ANDERS
+1b_condiff_ctx  scient uq: -0.0778 (w 0.0584) Effekt | -0.0900 (w 0.0394) Effekt 
+1b_condiff_ctx  scient ud: -0.0691 (w 0.0266) Effekt | -0.0765 (w 0.0266) Effekt 
+7b_condiff      beetle ua: -0.0498 (w 0.0457) Effekt | -0.0596 (w 0.0457) Effekt 
+7b_condiff      beetle uq: -0.0952 (w 0.0728) Effekt | -0.0758 (w 0.0156) Effekt 
+7b_condiff      scient ua: -0.0530 (w 0.0298) Effekt | -0.0486 (w 0.0556) Indiz  ANDERS
+7b_condiff      scient uq: -0.0952 (w 0.0633) Effekt | -0.1074 (w 0.0633) Effekt 
+7b_condiff      scient ud: -0.0817 (w 0.0258) Effekt | -0.0891 (w 0.0192) Effekt 
+3b_condiff      beetle ua: -0.0010 (w 0.0415) ---    | -0.0108 (w 0.0415) ---    
+3b_condiff      beetle uq: -0.0346 (w 0.0728) ---    | -0.0151 (w 0.0443) ---    
+3b_condiff      scient ua: -0.0324 (w 0.0469) ---    | -0.0281 (w 0.0556) ---    
+3b_condiff      scient uq: -0.0314 (w 0.0584) ---    | -0.0436 (w 0.0394) Effekt ANDERS
+3b_condiff      scient ud: -0.0577 (w 0.0280) Effekt | -0.0651 (w 0.0280) Effekt 
+
+Urteile f1: Vergleichsgruppe gegen CONDIFF erste Runde | gegen Wiederholung
+1b_head         beetle ua: +0.0578 (w 0.0203) Effekt | +0.0575 (w 0.0219) Effekt 
+1b_head         beetle uq: +0.0441 (w 0.0406) Effekt | +0.0456 (w 0.0406) Effekt 
+1b_head         scient ua: +0.0051 (w 0.0338) ---    | +0.0065 (w 0.0357) ---    
+1b_head         scient uq: -0.0215 (w 0.0462) ---    | -0.0375 (w 0.0462) Indiz  ANDERS
+1b_head         scient ud: +0.0187 (w 0.0147) Effekt | +0.0167 (w 0.0170) Indiz  ANDERS
+1b_concat       beetle ua: +0.0055 (w 0.0066) Indiz  | +0.0052 (w 0.0219) ---    ANDERS
+1b_concat       beetle uq: +0.0046 (w 0.0277) ---    | +0.0062 (w 0.0179) ---    
+1b_concat       scient ua: -0.0036 (w 0.0435) ---    | -0.0023 (w 0.0435) ---    
+1b_concat       scient uq: -0.0094 (w 0.0192) ---    | -0.0254 (w 0.0245) Effekt ANDERS
+1b_concat       scient ud: -0.0109 (w 0.0147) Indiz  | -0.0129 (w 0.0170) Indiz  
+1b_diff         beetle ua: +0.0140 (w 0.0112) Effekt | +0.0137 (w 0.0219) ---    ANDERS
+1b_diff         beetle uq: +0.0132 (w 0.0386) ---    | +0.0147 (w 0.0386) ---    
+1b_diff         scient ua: +0.0033 (w 0.0298) ---    | +0.0047 (w 0.0357) ---    
+1b_diff         scient uq: +0.0176 (w 0.0180) Indiz  | +0.0016 (w 0.0245) ---    ANDERS
+1b_diff         scient ud: +0.0040 (w 0.0147) ---    | +0.0020 (w 0.0170) ---    
+1b_gate         beetle ua: +0.0076 (w 0.0477) ---    | +0.0072 (w 0.0477) ---    
+1b_gate         beetle uq: +0.0408 (w 0.0460) Indiz  | +0.0423 (w 0.0460) Indiz  
+1b_gate         scient ua: -0.0152 (w 0.0270) ---    | -0.0139 (w 0.0357) ---    
+1b_gate         scient uq: +0.0120 (w 0.0318) ---    | -0.0040 (w 0.0318) ---    
+1b_gate         scient ud: +0.0079 (w 0.0259) ---    | +0.0059 (w 0.0259) ---    
+1b_tconcat      beetle ua: +0.0065 (w 0.0149) ---    | +0.0062 (w 0.0219) ---    
+1b_tconcat      beetle uq: +0.0080 (w 0.0405) ---    | +0.0095 (w 0.0405) ---    
+1b_tconcat      scient ua: -0.0031 (w 0.0308) ---    | -0.0017 (w 0.0357) ---    
+1b_tconcat      scient uq: +0.0199 (w 0.0293) ---    | +0.0040 (w 0.0293) ---    
+1b_tconcat      scient ud: +0.0028 (w 0.0147) ---    | +0.0008 (w 0.0170) ---    
+1b_bidir        beetle ua: -0.0148 (w 0.0086) Effekt | -0.0152 (w 0.0219) Indiz  ANDERS
+1b_bidir        beetle uq: +0.0407 (w 0.0277) Effekt | +0.0423 (w 0.0177) Effekt 
+1b_bidir        scient ua: -0.0129 (w 0.0283) ---    | -0.0115 (w 0.0357) ---    
+1b_bidir        scient uq: -0.0224 (w 0.0462) ---    | -0.0384 (w 0.0462) Indiz  ANDERS
+1b_bidir        scient ud: -0.0307 (w 0.0433) ---    | -0.0327 (w 0.0433) ---    
+1b_condiff_ctx  beetle ua: -0.0017 (w 0.0248) ---    | -0.0020 (w 0.0248) ---    
+1b_condiff_ctx  beetle uq: -0.0275 (w 0.0508) ---    | -0.0260 (w 0.0508) ---    
+1b_condiff_ctx  scient ua: -0.0357 (w 0.0221) Effekt | -0.0343 (w 0.0357) Indiz  ANDERS
+1b_condiff_ctx  scient uq: -0.0514 (w 0.0322) Effekt | -0.0674 (w 0.0322) Effekt 
+1b_condiff_ctx  scient ud: -0.0281 (w 0.0147) Effekt | -0.0301 (w 0.0170) Effekt 
+7b_condiff      beetle ua: -0.0270 (w 0.0091) Effekt | -0.0273 (w 0.0219) Effekt 
+7b_condiff      beetle uq: -0.0252 (w 0.0277) Indiz  | -0.0236 (w 0.0167) Effekt ANDERS
+7b_condiff      scient ua: -0.0280 (w 0.0201) Effekt | -0.0266 (w 0.0357) ---    ANDERS
+7b_condiff      scient uq: -0.0645 (w 0.0480) Effekt | -0.0804 (w 0.0480) Effekt 
+7b_condiff      scient ud: -0.0320 (w 0.0147) Effekt | -0.0340 (w 0.0170) Effekt 
+3b_condiff      beetle ua: +0.0143 (w 0.0252) ---    | +0.0140 (w 0.0252) ---    
+3b_condiff      beetle uq: +0.0070 (w 0.0277) ---    | +0.0085 (w 0.0273) ---    
+3b_condiff      scient ua: -0.0200 (w 0.0091) Effekt | -0.0186 (w 0.0357) ---    ANDERS
+3b_condiff      scient uq: -0.0380 (w 0.0209) Effekt | -0.0540 (w 0.0245) Effekt 
+3b_condiff      scient ud: -0.0262 (w 0.0147) Effekt | -0.0282 (w 0.0170) Effekt 
+
+=== 2. 95-%-Intervalle mit gepoolter Varianz (ohne instabile Gruppen)
+Rubrik zusaetzlich zum Kontext         1b beetle ua: -0.036 [-0.067, -0.005] +-0.031 Indiz
+Rubrik zusaetzlich zum Kontext         1b beetle uq: -0.048 [-0.102, +0.005] +-0.054 Effekt
+Rubrik zusaetzlich zum Kontext         1b scient ua: -0.012 [-0.041, +0.016] +-0.028 ---
+Rubrik zusaetzlich zum Kontext         1b scient uq: +0.015 [-0.013, +0.043] +-0.028 ---
+Rubrik zusaetzlich zum Kontext         1b scient ud: +0.006 [-0.025, +0.037] +-0.031 ---
+Rubrik zusaetzlich zum Kontext         3b beetle ua: -0.020 [-0.054, +0.014] +-0.034 ---
+Rubrik zusaetzlich zum Kontext         3b beetle uq: -0.017 [-0.058, +0.024] +-0.041 ---
+Rubrik zusaetzlich zum Kontext         3b scient ua: -0.020 [-0.044, +0.005] +-0.025 ---
+Rubrik zusaetzlich zum Kontext         3b scient uq: -0.033 [-0.072, +0.007] +-0.039 ---
+Rubrik zusaetzlich zum Kontext         3b scient ud: +0.014 [-0.008, +0.037] +-0.022 ---
+Span gegen fester Kopf, mit Kontext    1b beetle ua: -0.014 [-0.045, +0.016] +-0.031 ---
+Span gegen fester Kopf, mit Kontext    1b beetle uq: +0.004 [-0.049, +0.058] +-0.054 ---
+Span gegen fester Kopf, mit Kontext    1b scient ua: -0.009 [-0.038, +0.019] +-0.028 ---
+Span gegen fester Kopf, mit Kontext    1b scient uq: -0.008 [-0.036, +0.021] +-0.028 ---
+Span gegen fester Kopf, mit Kontext    1b scient ud: +0.012 [-0.019, +0.043] +-0.031 ---
+Span gegen fester Kopf, mit Kontext    3b beetle ua: +0.021 [-0.013, +0.055] +-0.034 ---
+Span gegen fester Kopf, mit Kontext    3b beetle uq: +0.022 [-0.019, +0.062] +-0.041 ---
+Span gegen fester Kopf, mit Kontext    3b scient ua: +0.013 [-0.011, +0.038] +-0.025 ---
+Span gegen fester Kopf, mit Kontext    3b scient uq: +0.018 [-0.022, +0.057] +-0.039 ---
+Span gegen fester Kopf, mit Kontext    3b scient ud: -0.003 [-0.026, +0.019] +-0.022 ---
+Span gegen fester Kopf, ohne Kontext   1b beetle ua: +0.088 [+0.058, +0.119] +-0.031 Effekt
+Span gegen fester Kopf, ohne Kontext   1b beetle uq: +0.054 [+0.000, +0.107] +-0.054 ---
+Span gegen fester Kopf, ohne Kontext   1b scient ua: +0.005 [-0.023, +0.034] +-0.028 ---
+Span gegen fester Kopf, ohne Kontext   1b scient uq: -0.008 [-0.036, +0.021] +-0.028 ---
+Span gegen fester Kopf, ohne Kontext   1b scient ud: +0.014 [-0.017, +0.045] +-0.031 ---
+Span gegen fester Kopf, ohne Kontext   3b beetle ua: +0.008 [-0.026, +0.043] +-0.034 ---
+Span gegen fester Kopf, ohne Kontext   3b beetle uq: +0.027 [-0.013, +0.068] +-0.041 ---
+Span gegen fester Kopf, ohne Kontext   3b scient ua: -0.012 [-0.036, +0.013] +-0.025 ---
+Span gegen fester Kopf, ohne Kontext   3b scient uq: +0.039 [-0.001, +0.078] +-0.039 ---
+Span gegen fester Kopf, ohne Kontext   3b scient ud: -0.026 [-0.048, -0.004] +-0.022 Effekt
+Span gegen fester Kopf, ohne Kontext   7b beetle ua: -0.032 [-0.067, +0.002] +-0.034 ---
+Span gegen fester Kopf, ohne Kontext   7b beetle uq: +0.003 [-0.038, +0.043] +-0.041 ---
+Span gegen fester Kopf, ohne Kontext   7b scient ua: -0.010 [-0.045, +0.024] +-0.035 ---
+Span gegen fester Kopf, ohne Kontext   7b scient uq: +0.013 [-0.037, +0.063] +-0.050 ---
+Span gegen fester Kopf, ohne Kontext   7b scient ud: -0.014 [-0.043, +0.016] +-0.030 Indiz
+CONCAT gegen CONDIFF                   1b beetle ua: -0.005 [-0.035, +0.026] +-0.031 ---
+CONCAT gegen CONDIFF                   1b beetle uq: -0.006 [-0.060, +0.047] +-0.054 ---
+CONCAT gegen CONDIFF                   1b scient ua: -0.004 [-0.033, +0.024] +-0.028 ---
+CONCAT gegen CONDIFF                   1b scient uq: +0.025 [-0.003, +0.053] +-0.028 ---
+CONCAT gegen CONDIFF                   1b scient ud: +0.017 [-0.014, +0.048] +-0.031 ---
+CONCAT gegen CONDIFF                   3b beetle ua: +0.005 [-0.029, +0.039] +-0.034 ---
+CONCAT gegen CONDIFF                   3b beetle uq: +0.002 [-0.038, +0.043] +-0.041 ---
+CONCAT gegen CONDIFF                   3b scient ua: -0.014 [-0.039, +0.011] +-0.025 ---
+CONCAT gegen CONDIFF                   3b scient uq: +0.006 [-0.033, +0.046] +-0.039 ---
+CONCAT gegen CONDIFF                   3b scient ud: +0.008 [-0.014, +0.031] +-0.022 ---
+CONCAT gegen CONDIFF                   7b beetle ua: -0.007 [-0.041, +0.028] +-0.034 ---
+CONCAT gegen CONDIFF                   7b beetle uq: -0.000 [-0.041, +0.041] +-0.041 ---
+CONCAT gegen CONDIFF                   7b scient ua: -0.005 [-0.040, +0.029] +-0.035 ---
+CONCAT gegen CONDIFF                   7b scient uq: +0.012 [-0.038, +0.062] +-0.050 ---
+CONCAT gegen CONDIFF                   7b scient ud: +0.006 [-0.024, +0.035] +-0.030 ---
+DIFF gegen CONDIFF                     1b beetle ua: -0.019 [-0.050, +0.012] +-0.031 ---
+DIFF gegen CONDIFF                     1b beetle uq: -0.010 [-0.064, +0.044] +-0.054 ---
+DIFF gegen CONDIFF                     1b scient ua: +0.001 [-0.027, +0.029] +-0.028 ---
+DIFF gegen CONDIFF                     1b scient uq: -0.016 [-0.044, +0.013] +-0.028 ---
+DIFF gegen CONDIFF                     1b scient ud: +0.005 [-0.025, +0.036] +-0.031 ---
+DIFF gegen CONDIFF                     3b beetle ua: +0.010 [-0.024, +0.044] +-0.034 ---
+DIFF gegen CONDIFF                     3b beetle uq: +0.028 [-0.012, +0.069] +-0.041 ---
+DIFF gegen CONDIFF                     3b scient ua: -0.012 [-0.037, +0.013] +-0.025 ---
+DIFF gegen CONDIFF                     3b scient uq: +0.003 [-0.036, +0.042] +-0.039 ---
+DIFF gegen CONDIFF                     3b scient ud: +0.006 [-0.016, +0.028] +-0.022 ---
+GATE gegen CONDIFF                     1b beetle ua: -0.033 [-0.064, -0.002] +-0.031 ---
+GATE gegen CONDIFF                     1b beetle uq: -0.038 [-0.092, +0.015] +-0.054 ---
+GATE gegen CONDIFF                     1b scient ua: +0.016 [-0.012, +0.044] +-0.028 ---
+GATE gegen CONDIFF                     1b scient uq: +0.020 [-0.008, +0.048] +-0.028 ---
+GATE gegen CONDIFF                     1b scient ud: -0.000 [-0.031, +0.030] +-0.031 ---
+GATE gegen CONDIFF                     3b beetle ua: +0.027 [-0.007, +0.061] +-0.034 Indiz
+GATE gegen CONDIFF                     3b beetle uq: +0.006 [-0.034, +0.047] +-0.041 ---
+GATE gegen CONDIFF                     3b scient ua: +0.002 [-0.022, +0.027] +-0.025 ---
+GATE gegen CONDIFF                     3b scient uq: +0.049 [+0.009, +0.088] +-0.039 Indiz
+GATE gegen CONDIFF                     3b scient ud: +0.013 [-0.009, +0.035] +-0.022 ---
+GATE gegen CONDIFF                     7b beetle ua: +0.002 [-0.033, +0.036] +-0.034 ---
+GATE gegen CONDIFF                     7b beetle uq: -0.038 [-0.078, +0.003] +-0.041 Indiz
+GATE gegen CONDIFF                     7b scient ua: +0.003 [-0.031, +0.038] +-0.035 ---
+GATE gegen CONDIFF                     7b scient uq: -0.008 [-0.058, +0.042] +-0.050 ---
+GATE gegen CONDIFF                     7b scient ud: -0.004 [-0.033, +0.026] +-0.030 ---
+GATE gegen CONDIFF, mit Kontext        1b beetle ua: +0.012 [-0.019, +0.043] +-0.031 ---
+GATE gegen CONDIFF, mit Kontext        1b beetle uq: +0.006 [-0.047, +0.060] +-0.054 ---
+GATE gegen CONDIFF, mit Kontext        1b scient ua: -0.006 [-0.034, +0.022] +-0.028 ---
+GATE gegen CONDIFF, mit Kontext        1b scient uq: +0.021 [-0.007, +0.049] +-0.028 Effekt
+GATE gegen CONDIFF, mit Kontext        1b scient ud: -0.003 [-0.033, +0.028] +-0.031 ---
+GATE gegen CONDIFF, mit Kontext        3b beetle ua: -0.011 [-0.046, +0.023] +-0.034 ---
+GATE gegen CONDIFF, mit Kontext        3b beetle uq: -0.022 [-0.063, +0.018] +-0.041 ---
+GATE gegen CONDIFF, mit Kontext        3b scient ua: -0.001 [-0.025, +0.024] +-0.025 ---
+GATE gegen CONDIFF, mit Kontext        3b scient uq: -0.022 [-0.062, +0.017] +-0.039 ---
+GATE gegen CONDIFF, mit Kontext        3b scient ud: -0.025 [-0.047, -0.002] +-0.022 Effekt
+t-concat gegen CONDIFF                 1b beetle ua: -0.012 [-0.043, +0.018] +-0.031 ---
+t-concat gegen CONDIFF                 1b beetle uq: +0.004 [-0.050, +0.057] +-0.054 ---
+t-concat gegen CONDIFF                 1b scient ua: +0.007 [-0.021, +0.035] +-0.028 ---
+t-concat gegen CONDIFF                 1b scient uq: -0.008 [-0.037, +0.020] +-0.028 ---
+t-concat gegen CONDIFF                 1b scient ud: +0.006 [-0.025, +0.037] +-0.031 ---
+t-concat gegen CONDIFF                 3b beetle ua: +0.014 [-0.020, +0.048] +-0.034 ---
+t-concat gegen CONDIFF                 3b beetle uq: -0.001 [-0.041, +0.040] +-0.041 ---
+t-concat gegen CONDIFF                 3b scient ua: -0.011 [-0.035, +0.014] +-0.025 ---
+t-concat gegen CONDIFF                 3b scient uq: -0.006 [-0.045, +0.033] +-0.039 ---
+t-concat gegen CONDIFF                 3b scient ud: +0.006 [-0.016, +0.028] +-0.022 ---
+halbe Breiten: 0.022 bis 0.054
+
+=== 3. Varianzanalyse ueber die Fusionsvarianten
+1b beetle ua: Mittel 0.729 0.725 0.710 0.696  F=2.57 p=0.127  gepoolt F=2.03 p=0.139
+1b beetle uq: Mittel 0.509 0.503 0.499 0.471  F=0.51 p=0.687  gepoolt F=0.85 p=0.481
+1b scient ua: Mittel 0.702 0.698 0.703 0.718  F=1.01 p=0.435  gepoolt F=0.85 p=0.483
+1b scient uq: Mittel 0.544 0.569 0.528 0.564  F=2.11 p=0.177  gepoolt F=3.80 p=0.025
+1b scient ud: Mittel 0.560 0.577 0.565 0.559  F=0.75 p=0.552  gepoolt F=0.60 p=0.622
+3b beetle ua: Mittel 0.730 0.735 0.740 0.757  F=1.44 p=0.303  gepoolt F=1.00 p=0.411
+3b beetle uq: Mittel 0.544 0.546 0.572 0.550  F=0.88 p=0.490  gepoolt F=0.86 p=0.475
+3b scient ua: Mittel 0.734 0.720 0.722 0.737  F=0.57 p=0.653  gepoolt F=0.97 p=0.421
+3b scient uq: Mittel 0.576 0.582 0.579 0.624  F=2.69 p=0.117  gepoolt F=2.89 p=0.056
+3b scient ud: Mittel 0.617 0.626 0.623 0.630  F=0.54 p=0.667  gepoolt F=0.49 p=0.689
+7b beetle ua: Mittel 0.779 0.772 0.781  F=0.17 p=0.849  gepoolt F=0.17 p=0.850
+7b beetle uq: Mittel 0.605 0.604 0.567  F=2.97 p=0.127  gepoolt F=3.02 p=0.105
+7b scient ua: Mittel 0.755 0.750 0.758  F=0.17 p=0.847  gepoolt F=0.15 p=0.860
+7b scient uq: Mittel 0.639 0.652 0.632  F=0.50 p=0.628  gepoolt F=0.41 p=0.676
+7b scient ud: Mittel 0.641 0.647 0.638  F=0.28 p=0.765  gepoolt F=0.26 p=0.777

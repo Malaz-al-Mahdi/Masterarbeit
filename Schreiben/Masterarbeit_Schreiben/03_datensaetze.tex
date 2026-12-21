@@ -1,0 +1,196 @@
+\chapter{Datensätze}
+\label{chap:datensaetze}
+
+Die vorliegende Arbeit evaluiert das in Kapitel~\ref{chap:methodik} beschriebene RUSPAN-System auf drei öffentlich verfügbaren ASAG-Benchmarks: ASAP-SAS, Beetle und SciEntsBank. Dieses Kapitel beschreibt Struktur, Statistik und Label-Skala jedes Benchmarks (Abschnitte~\ref{sec:asap-sas} bis~\ref{sec:scientsbank}), dokumentiert die Herkunft der Rubriktexte und Musterlösungen (Abschnitt~\ref{sec:rubrikherkunft}) und begründet die Auswahl dieser drei Datensätze für die vergleichende Evaluation (Abschnitt~\ref{sec:benchmarkvergleich}). Abschnitt~\ref{sec:stance-daten} beschreibt abschließend den Datensatz zur Erkennung von Standpunkten, mit dem RQ3 die Übertragung auf eine Aufgabe außerhalb von ASAG prüft. Alle berichteten Kennzahlen wurden aus den in dieser Arbeit tatsächlich verwendeten Trainings- und Testdateien berechnet, nicht aus den ursprünglichen Wettbewerbs- bzw.\ Korpusbeschreibungen, da die konkreten Splits von der jeweiligen Originalveröffentlichung geringfügig abweichen können.
+
+% =====================================================================
+\section{ASAP-SAS: Struktur, Statistik, Label-Skala}
+\label{sec:asap-sas}
+
+\subsection*{Herkunft und Format}
+
+Das Automated Student Assessment Prize: Short Answer Scoring (ASAP-SAS) ist ein von der Hewlett Foundation in Zusammenarbeit mit Kaggle im Jahr 2012 ausgerichteter Wettbewerb zur automatisierten Bewertung kurzer, konstruierter Schülerantworten~\cite{hewlett2012asapsas, bai2022survey}. An ihm beteiligten sich sowohl öffentliche Teilnehmende als auch kommerzielle Anbieter von Scoring-Systemen, eine Auswertung der Ergebnisse gibt~\textcite{shermis2015contrasting}. Der Datensatz umfasst zehn unabhängige Aufgaben (\emph{items}) aus den Fächern Naturwissenschaften (\emph{Science}), Biologie und Englisch/Sprachkunde (\emph{English}, \emph{English Language Arts}), bearbeitet von Schülerinnen und Schülern der achten beziehungsweise zehnten Klassenstufe. Jede Instanz besteht aus der Frage $q$, der Schülerantwort $a$ sowie einer von menschlichen Bewertern vergebenen ganzzahligen Bewertungsstufe $y$. ASAP-SAS enthält, anders als Beetle und SciEntsBank, von den Aufgabenerstellern verfasste, aufgabenspezifische Bewertungsrichtlinien (\emph{general\_scoring\_rubrics}), jedoch keine Musterlösung $a^{\ast}$. Letztere wurde im RUSPAN-Projekt sprachmodellgestützt erzeugt (Abschnitt~\ref{sec:rubrikherkunft}).
+
+\subsection*{Variable Label-Skala}
+
+Ein struktureller Sonderfall von ASAP-SAS gegenüber den beiden anderen Benchmarks ist die je Aufgabe unterschiedliche Bewertungsskala: Vier der zehn Aufgaben verwenden eine vierstufige Skala $\{0,1,2,3\}$, die übrigen sechs eine dreistufige Skala $\{0,1,2\}$. Tabelle~\ref{tab:asap-items} listet Fach, Klassenstufe, Label-Skala sowie Instanzzahlen je Aufgabe auf. Diese Variabilität ist der unmittelbare empirische Anlass für die in Abschnitt~\ref{sec:asag-definition} eingeführte rubrik-konditionierte Aufgabenformulierung~\eqref{eq:rubric-scoring}: Ein Modell mit festem Klassifikationskopf gemäß~\eqref{eq:classic-scoring} kann nicht ohne Weiteres über alle zehn Aufgaben hinweg gemeinsam trainiert werden, da die Ausgabedimension zwischen $4$ und $3$ wechselt.
+
+Die Stufen sind ungleich verteilt. Über alle Aufgaben des Trainingssplits entfallen $39{,}5\,\%$ der Antworten auf Stufe~$0$, $32{,}7\,\%$ auf Stufe~$1$, $23{,}4\,\%$ auf Stufe~$2$ und $4{,}3\,\%$ auf Stufe~$3$. Innerhalb einzelner Aufgaben ist das Ungleichgewicht teils ausgeprägt: Bei den Biology-Items~5 und~6 erhalten $77{,}5\,\%$ beziehungsweise $84{,}3\,\%$ der Antworten die Stufe~$0$, bei Item~4 entfallen nur $7{,}7\,\%$ auf die höchste Stufe. Die Science-Items~1 und~2 sind dagegen vergleichsweise ausgeglichen.
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS: Aufgabenübersicht mit Fach, Klassenstufe, Label-Skala und Instanzzahlen (berechnet aus \texttt{train.csv} / \texttt{test\_ua.csv}).}
+  \label{tab:asap-items}
+  \begin{tabular}{@{}llccrr@{}}
+    \toprule
+    \textbf{Item} & \textbf{Fach} & \textbf{Klasse} & \textbf{Label-Skala} & \textbf{Train $n$} & \textbf{Test $n$ (UA)} \\
+    \midrule
+    1  & Science                   & 10 & $\{0,1,2,3\}$ & 1\,672 & 557 \\
+    2  & Science                   & 10 & $\{0,1,2,3\}$ & 1\,278 & 426 \\
+    3  & English Language Arts     & 10 & $\{0,1,2\}$   & 1\,808 & 406 \\
+    4  & English Language Arts     & 10 & $\{0,1,2\}$   & 1\,657 & 295 \\
+    5  & Biology                   & 10 & $\{0,1,2,3\}$ & 1\,795 & 598 \\
+    6  & Biology                   & 10 & $\{0,1,2,3\}$ & 1\,797 & 599 \\
+    7  & English                   & 10 & $\{0,1,2\}$   & 1\,799 & 599 \\
+    8  & English                   & 10 & $\{0,1,2\}$   & 1\,799 & 599 \\
+    9  & English                   & 10 & $\{0,1,2\}$   & 1\,798 & 599 \\
+    10 & Science                   &  8 & $\{0,1,2\}$   & 1\,640 & 546 \\
+    \midrule
+    \multicolumn{4}{l}{\textbf{Gesamt}} & \textbf{17\,043} & \textbf{5\,224} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection*{Antwortlänge und Splits}
+
+Die Schülerantworten sind im Mittel $42{,}3$ Wörter lang (Median $39$, Maximum $325$ Wörter im Trainingssplit) und damit deutlich länger als die Antworten in Beetle und SciEntsBank (vgl.\ Abschnitte~\ref{sec:beetle} und~\ref{sec:scientsbank}). Dies spiegelt den Aufgabentyp wider: Mehrere Items verlangen die Nennung mehrerer Teilaspekte (z.\,B.\ die Beschreibung mehrerer Schritte eines biologischen Prozesses), was die Bewertungsskala mit bis zu vier Stufen erklärt: Die Stufe kodiert dabei häufig die Anzahl korrekt genannter Teilaspekte. Für ASAP-SAS liegt in dieser Arbeit ausschließlich der Unseen-Answers-Split (UA) vor (vgl.\ Abschnitt~\ref{sec:asag-definition}): Die Testantworten stammen zu denselben zehn Aufgaben wie das Training, sodass ASAP-SAS keine Aussage über die Generalisierung auf neue Fragen erlaubt, wohl aber die Bewertungskonvention einer variablen, aufgabenspezifischen Skala testet.
+
+% =====================================================================
+\section{Beetle: Domäne und Test-Splits}
+\label{sec:beetle}
+
+\subsection*{Herkunft und Domäne}
+
+Der Beetle-Korpus entstand im Rahmen der Evaluation des BEETLE-II-Tutorendialogsystems und enthält Schülerantworten auf Erklärungs- und Definitionsfragen aus dem Bereich elementarer Elektrizitätslehre und Elektronik (Stromkreise, Spannung, Kurzschlüsse). Er wurde zusammen mit SciEntsBank im Rahmen von SemEval-2013 Task~7 als gemeinsamer Benchmark für die automatisierte Bewertung von Schülerantworten veröffentlicht~\cite{dzikovska2013semeval}. Anders als ASAP-SAS liegt für Beetle eine native Musterlösung $a^{\ast}$ vor. Zusammen mit den generierten Rubriktexten (Abschnitt~\ref{sec:rubrikherkunft}) besteht jede Instanz damit vollständig aus dem Tupel $(q,a^{\ast},a,\mathcal{R})$ gemäß~\eqref{eq:instance}.
+
+\subsection*{Aufgabenstruktur und Label-Skala}
+
+Der Datensatz umfasst $56$ Fragen, die sich in drei thematische Gruppen mit den Präfixen \texttt{FF} ($23$ Fragen), \texttt{PC} ($21$ Fragen) und \texttt{SC} ($12$ Fragen) gliedern. Inhaltlich betreffen die \texttt{FF}-Fragen überwiegend Spannungsmessungen an einzelnen Anschlussklemmen, während unter den \texttt{SC}-Fragen mehrfach explizit nach Kurzschlüssen (\emph{short circuits}) gefragt wird. Für jede Frage liegt eine einheitliche, dreistufige ordinale Bewertungsskala vor, deren Stufen inhaltlich \emph{Incorrect}, \emph{Partially Correct} und \emph{Correct} entsprechen und in den Rubriktexten explizit so benannt werden. Sie gehen durch die in Abschnitt~\ref{sec:scientsbank} beschriebene Reduktion aus dem fünfstufigen SemEval-Schema hervor. Im Trainingssplit entfallen $34{,}4\,\%$ der Antworten auf \emph{Incorrect}, $23{,}3\,\%$ auf \emph{Partially Correct} und $42{,}2\,\%$ auf \emph{Correct}. Die mittlere Stufe ist damit die seltenste.
+
+\subsection*{Test-Splits}
+
+Beetle stellt zwei Testsplits bereit (Tabelle~\ref{tab:beetle-splits}). Der Unseen-Answers-Split (UA) verwendet dieselben $47$ Fragen wie das Training, jedoch disjunkte Schülerantworten. Der Unseen-Questions-Split (UQ) enthält $9$ Fragen, die im Training nicht vorkommen. Eine Prüfung der Fragen-IDs bestätigt, dass die Schnittmenge zwischen Trainings- und UQ-Fragen leer ist. Eine UQ-Frage (\texttt{FF.Q18}) stimmt allerdings im Wortlaut und in der ersten Musterlösung mit der Trainingsfrage \texttt{FF.Q2} überein. Damit erlaubt Beetle im Unterschied zu ASAP-SAS eine Aussage über die Generalisierung auf neue, aber domänengleiche Fragen.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle: Instanzzahlen und Fragenzahlen je Split (berechnet aus den bereitgestellten CSV-Dateien).}
+  \label{tab:beetle-splits}
+  \begin{tabular}{@{}lrrc@{}}
+    \toprule
+    \textbf{Split} & \textbf{Instanzen $n$} & \textbf{Fragen} & \textbf{Bezug zu Training} \\
+    \midrule
+    Train      & 3\,941 & 47 & --- \\
+    Test (UA)  & 439    & 47 & dieselben Fragen, neue Antworten \\
+    Test (UQ)  & 819    & 9  & neue, disjunkte Fragen \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Schülerantworten sind mit durchschnittlich $9{,}8$ Wörtern (Median $9$) deutlich kürzer als in ASAP-SAS, was der Aufgabenstellung entspricht: Die Fragen verlangen typischerweise eine ein- bis zweisätzige Begründung eines beobachteten Phänomens (z.\,B.\ einer Spannungsmessung) und nicht die Aufzählung mehrerer Teilaspekte.
+
+% =====================================================================
+\section{SciEntsBank: Domäne und Test-Splits}
+\label{sec:scientsbank}
+
+\subsection*{Herkunft und Domäne}
+
+SciEntsBank wurde gemeinsam mit Beetle im Rahmen von SemEval-2013 Task~7 veröffentlicht~\cite{dzikovska2013semeval} und deckt im Unterschied zu dessen eng gefasster Domäne Elektrizitätslehre ein breites Spektrum naturwissenschaftlicher Themen ab. Die in dieser Arbeit verwendete Fassung umfasst $200$ Fragen-IDs, hinter denen $196$ verschiedene Fragen stehen: Vier Fragen tragen im Trainingssplit eine um das Suffix \texttt{p} erweiterte ID (etwa \texttt{PS.26p} statt \texttt{PS.26}), bei identischer Frage und Musterlösung. Anhand ihrer ID-Präfixe gliedern sich die Fragen in $15$ Themenblöcke (nämlich\ \texttt{ME}, \texttt{WA}, \texttt{MX}, \texttt{PS}, \texttt{SE}, \texttt{HB}, \texttt{EM}, \texttt{LF}, \texttt{VB}, \texttt{FN}, \texttt{MS}, \texttt{ST}, \texttt{EV}, \texttt{II}, \texttt{LP} mit zwischen $3$ und $25$ Fragen je Block). Wie bei Beetle liegen für jede Instanz Frage, Musterlösung und Rubriktexte vor.
+
+\subsection*{Label-Skala}
+
+SciEntsBank verwendet in seiner ursprünglichen SemEval-Fassung ein fünfstufiges nominales Bewertungsschema (\emph{correct}, \emph{partially\_correct\_incomplete}, \emph{contradictory}, \emph{irrelevant}, \emph{non\_domain}), das, wie in Abschnitt~\ref{sec:asag-metriken} diskutiert, keine Ordinalstruktur aufweist. Die vorliegende Arbeit folgt \textcite{sun2026rubric} und verwendet stattdessen eine reduzierte Fassung mit den drei ordinalen Stufen \emph{incorrect}, \emph{partially correct} und \emph{correct}. Darin werden \emph{contradictory}, \emph{irrelevant} und \emph{non\_domain} zu \emph{incorrect} zusammengefasst, und \emph{partially\_correct\_incomplete} wird zu \emph{partially correct}. Die Daten werden in dieser Form aus dem RUSPAN-Softwareprojekt übernommen. Von den $196$ Fragen sind $167$ mit dieser vollständigen dreistufigen Skala annotiert. Die verbleibenden $29$ Fragen liegen nur zweistufig vor (\emph{incorrect} vs.\ \emph{correct}, ohne mittlere Stufe). Ihre Stufen behalten die Kodierung $0$ und $2$ der dreistufigen Skala. Diese Heterogenität der Stufenzahl \emph{innerhalb} eines einzelnen Benchmarks ist ein weiterer empirischer Beleg für die Notwendigkeit der variablen Kandidatenmenge $\mathcal{Y}_i$ aus Formel~\eqref{eq:rubric-scoring}. Im Trainingssplit verteilen sich die Antworten zu $32{,}9\,\%$ auf \emph{incorrect}, $26{,}6\,\%$ auf \emph{partially correct} und $40{,}4\,\%$ auf \emph{correct}.
+
+\subsection*{Test-Splits}
+
+SciEntsBank stellt als einziger der drei verwendeten Benchmarks alle drei in Abschnitt~\ref{sec:asag-definition} eingeführten Generalisierungsbedingungen bereit (Tabelle~\ref{tab:scientsbank-splits}): Unseen Answers (UA), Unseen Questions (UQ) und Unseen Domains (UD). Eine Prüfung der Fragen-ID-Präfixe bestätigt die intendierte Struktur der Splits: Die $46$ Fragen des UD-Splits stammen ausschließlich aus den drei Themenblöcken \texttt{WA}, \texttt{HB} und \texttt{EV}, die im Trainingssplit \emph{vollständig} fehlen. Der UD-Split testet damit tatsächlich den Transfer auf gänzlich neue thematische Bereiche und nicht nur auf neue Einzelfragen. Der Trainingssplit deckt die übrigen zwölf Themenblöcke ab. Der UQ-Split umfasst $15$ Fragen aus elf dieser zwölf Themenblöcke, jedoch ohne Überschneidung der konkreten Fragen-IDs. Der UA-Split schließlich enthält zusätzliche, disjunkte Testantworten zu allen $135$ Trainingsfragen. Bei den vier oben genannten Fragen weicht lediglich die ID um das Suffix \texttt{p} ab.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SciEntsBank: Instanzzahlen und Fragenzahlen je Split (berechnet aus den bereitgestellten CSV-Dateien).}
+  \label{tab:scientsbank-splits}
+  \begin{tabular}{@{}lrrl@{}}
+    \toprule
+    \textbf{Split} & \textbf{Instanzen $n$} & \textbf{Fragen} & \textbf{Bezug zu Training} \\
+    \midrule
+    Train      & 4\,969 & 135 & --- \\
+    Test (UA)  & 540    & 135 & dieselben Fragen, neue Antworten \\
+    Test (UQ)  & 733    & 15  & neue Fragen, bekannte Themenblöcke \\
+    Test (UD)  & 4\,562 & 46  & neue Fragen aus ungesehenen Themenblöcken \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Schülerantworten sind mit durchschnittlich $11{,}4$ Wörtern (UD) bis $12{,}6$ Wörtern (Training) ähnlich kurz wie in Beetle. Aufgrund der großen Zahl an Fragen und Themenblöcken sowie der Verfügbarkeit des UD-Splits ist SciEntsBank unter den drei verwendeten Benchmarks derjenige mit der größten thematischen Diversität und der anspruchsvollsten Generalisierungsbedingung.
+
+% =====================================================================
+\section{Herkunft der Rubriktexte und Musterlösungen}
+\label{sec:rubrikherkunft}
+
+Keiner der drei verwendeten Benchmarks stellt sämtliche Felder des Tupels~\eqref{eq:instance} nativ bereit. Da die vorliegende Arbeit die Rubriktexte zum zentralen Gegenstand macht, ist ihre Herkunft ausdrücklich festzuhalten.
+
+\textbf{ASAP-SAS} enthält von den Aufgabenerstellenden verfasste, aufgabenspezifische Bewertungsrichtlinien, aber keine Musterlösung. Letztere wurde im RUSPAN-Projekt mit \texttt{gpt-4o-mini} allein aus dem Fragetext erzeugt~\cite{sun2026rubric}.
+
+\textbf{Beetle und SciEntsBank} enthalten umgekehrt native Musterlösungen, aber keine Bewertungsrichtlinien. Die in dieser Arbeit verwendeten Rubriktexte wurden für beide Benchmarks mit \texttt{gpt-4o-mini} erzeugt. Als Eingabe dienten dabei die Aufgabenstellung, die verfügbaren Referenzantworten sowie bis zu zehn Beispiel-Schülerantworten je Bewertungsstufe.
+
+Diese Herkunft ist für die Interpretation der Ergebnisse wesentlich. Die erzeugten Texte sind keine von der Aufgabenbeschreibung unabhängige Informationsquelle, sondern eine aus ihr abgeleitete Umformulierung, die deren Inhalt erkennbar mit aufnimmt. Für die SciEntsBank-Frage \emph{What is the difference between a rock and a mineral?} etwa hält die Beschreibung der höchsten Stufe fest, korrekte Antworten unterschieden zutreffend zwischen Gestein und Mineral und stellten dar, dass Gestein aus mehreren Mineralen bestehe, ein Mineral dagegen aus einer einzigen Substanz, also genau den Inhalt der zugehörigen Musterlösung. Abschnitt~\ref{sec:rubriktext} zeigt, dass sich diese Nähe empirisch niederschlägt: Sobald Frage und Musterlösung vorliegen, tragen die Rubriktexte dort unter QWK nichts Nachweisbares mehr bei.
+
+Eine Einschränkung ist festzuhalten. Die in der RUSPAN-Codebasis genannten Notebooks zur Erzeugung lagen für diese Arbeit nicht vor, sodass die Erzeugung nicht nachvollzogen werden konnte. Laut \textcite{sun2026rubric} stammen die Beispielantworten jedoch ausschließlich aus dem Trainingssplit, und die verwendeten Prompts sind dort dokumentiert. Die Rubriktexte der Trainingsfragen sollten demnach keine Information über die Testmengen enthalten. Dies stützt sich auf die Dokumentation, nicht auf eine Einsicht in den Erzeugungscode. Für die $70$ UQ- und UD-Fragen bleibt offen, welche Antworten als Beispiele dienten, da es zu ihnen keine Trainingsantworten gibt. Auf SciEntsBank liefern die Daten ein Indiz. Neun der dortigen $61$ Fragen haben nur zwei Rubrikstufen, und bei genau diesen neun fehlt die mittlere Stufe auch in den Testantworten. Mindestens die Bewertungsstufen der Testantworten waren bei der Erzeugung demnach sehr wahrscheinlich bekannt. Für die neun Beetle-Fragen, die durchgehend drei Stufen haben, ist dieser Vergleich nicht aussagekräftig. Ob auch der Wortlaut von Testantworten eingeflossen ist, wurde durch einen Vergleich der Rubriktexte mit den Testantworten derselben Frage geprüft. Abgesehen von Passagen aus Frage und Musterlösung teilen sie mit diesen Antworten höchstens kurze Wortfolgen, die längste mit $14$ Wörtern, und diese geben den erwarteten Inhalt wieder, etwa \enquote{oil is less dense than corn syrup}. Die Rubriktexte der UA-Fragen teilen mit ihren Testantworten Wortfolgen ähnlicher Länge, die längste mit $12$ Wörtern, und sind ähnlich lang wie die der UQ- und UD-Fragen. Der Vergleich findet keine über solche kurzen Wortfolgen hinaus übernommenen Testantworten, kann aber nicht ausschließen, dass sie als Beispiele dienten. Die in Kapitel~\ref{chap:experimente} geführten Vergleiche \emph{zwischen} Architekturvarianten wären ohnehin nicht betroffen, da sämtliche Varianten dieselben Rubriktexte verwenden. Wären Testantworten eingeflossen, wären dagegen die Eingabevergleiche von RQ1 auf diesen Splits betroffen, vor allem Rubriktext allein gegenüber Aufgabenkontext (Abschnitt~\ref{sec:limitationen}). Ein solcher Vorteil käme den Rubriktexten zugute. Der Befund, dass sie zusätzlich zum Kontext unter QWK nichts Nachweisbares beitragen, würde dadurch nicht geschwächt.
+
+Eine zweite Besonderheit betrifft die Sprache. In der verwendeten Fassung der Daten sind die Rubriktexte von fünf Beetle-Fragen auf Deutsch verfasst, obwohl der Benchmark englischsprachig ist. Eine davon (\texttt{PC.Q3}) gehört zu den Trainings- und UA-Fragen, mit $69$ der $3\,941$ Trainingsantworten und $7$ der $439$ Testantworten. Die anderen vier (\texttt{FF.Q3}, \texttt{FF.Q18}, \texttt{PC.Q11} und \texttt{SC.Q1}) gehören zu den neun UQ-Fragen und umfassen $310$ von deren $819$ Antworten. Abschnitt~\ref{sec:rubriktext} prüft, wie weit die Ergebnisse auf Beetle-UQ von ihnen abhängen. Die Rubriktexte von SciEntsBank und ASAP-SAS sind durchgehend englisch.
+
+% =====================================================================
+\section{Vergleich der Benchmarks und Auswahlbegründung}
+\label{sec:benchmarkvergleich}
+
+Abbildung~\ref{fig:benchmarks} stellt Umfang und Split-Struktur der drei Benchmarks im Größenvergleich dar, Tabelle~\ref{tab:benchmark-vergleich} ergänzt die qualitativen Merkmale. Die drei Benchmarks ergänzen sich in drei Hinsichten.
+
+\input{figures/f_benchmarks}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Gegenüberstellung der drei verwendeten ASAG-Benchmarks.}
+  \label{tab:benchmark-vergleich}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & \textbf{ASAP-SAS} & \textbf{Beetle} & \textbf{SciEntsBank} \\
+    \midrule
+    Domäne              & Naturwiss.\ / Sprache, & Elektrizitätslehre     & breites naturwiss.\ \\
+                         & 10 Einzelaufgaben      & (eng, 1 Domäne)        & Spektrum (15 Themen) \\
+    Native Rubriken      & ja (aufgabenspez.)     & nein (generiert)       & nein (generiert) \\
+    Native Musterlösung  & nein (generiert)       & ja                     & ja \\
+    Fragetext            & ja                     & ja                     & ja \\
+    Rubriktext, alle     & 72 Wörter & 187 Wörter & 126 Wörter \\
+    Stufen (Median)      &  &  & \\
+    Label-Skala          & variabel, $3$--$4$-stufig, & einheitlich, & überwiegend 3-stufig, \\
+                          & je Aufgabe fest & 3-stufig ordinal & 29 Fragen 2-stufig \\
+    Verfügbare Splits    & UA                     & UA, UQ                 & UA, UQ, UD \\
+    Antwortlänge (Median)& 39 Wörter              & 9 Wörter               & 11 Wörter \\
+    Trainingsumfang      & 17\,043                & 3\,941                 & 4\,969 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Variabilität der Label-Skala.} ASAP-SAS ist unter den drei Benchmarks der einzige, der drei- und vierstufige Aufgaben mischt, und stellt damit den unmittelbaren empirischen Testfall für die in Abschnitt~\ref{sec:asag-definition} motivierte rubrik-konditionierte Formulierung~\eqref{eq:rubric-scoring} dar. Ein fester Klassifikationskopf mit einem einzigen Labelraum deckt diesen Fall nur mit zusätzlichen Maßnahmen wie dem Maskieren ungenutzter Stufen ab. Beetle und SciEntsBank besitzen dagegen überwiegend eine einheitliche, dreistufige Skala und dienen so als Kontrollfälle, in denen der Vorteil der variablen Formulierung nicht aus einer unterschiedlichen Stufenzahl, sondern ausschließlich aus der semantischen Rubrik-Konditionierung selbst resultieren muss.
+
+\textbf{Verfügbarkeit von Generalisierungssplits.} Nur SciEntsBank stellt mit dem UD-Split eine echte Domänentransfer-Bedingung bereit. Beetle erlaubt mit UQ immerhin den Test auf neue Fragen innerhalb derselben engen Domäne, während ASAP-SAS ausschließlich die UA-Bedingung zulässt. Diese Abstufung erlaubt es, die in Kapitel~\ref{chap:experimente} berichteten Ergebnisse nach Generalisierungsanforderung gestaffelt zu interpretieren, anstatt sich auf eine einzelne, womöglich durch lexikalische Überlappung begünstigte Testbedingung zu verlassen.
+
+\textbf{Antwortlänge und Domänenbreite.} ASAP-SAS unterscheidet sich von Beetle und SciEntsBank auch strukturell: Die Antworten sind im Mittel mehr als dreimal so lang, die Aufgaben stammen aus unterschiedlichen Schulfächern statt aus einer einzelnen naturwissenschaftlichen Domäne, und die Zahl der Trainingsinstanzen ist deutlich größer. Beetle deckt mit seiner engen Fokussierung auf Elektrizitätslehre das gegenteilige Extrem ab, eine einzelne, in sich konsistente technische Domäne mit kurzen, präzisen Antworten, während SciEntsBank mit $15$ Themenblöcken eine mittlere Domänenbreite bei ebenfalls kurzen Antworten bietet. Die drei Benchmarks unterscheiden sich damit systematisch in Antwortlänge, Domänenbreite und Aufgabenfach, wodurch überprüft werden kann, ob die in Kapitel~\ref{chap:methodik} untersuchte Architektur robust über diese Variationsachsen hinweg funktioniert oder ob ihre Wirksamkeit an bestimmte strukturelle Eigenschaften eines Benchmarks gebunden ist.
+
+Weitere im RUSPAN-Software\-projekt verfügbare Benchmarks, insbesondere ein deutschsprachiger Datensatz (Alice~\cite{sun2026alice}), ein portugiesischsprachiger Datensatz (PT-ASAG~\cite{galhardi2018pt}) sowie iStudio~\cite{li2023asrrn}, werden im Rahmen dieser Arbeit nicht ausgewertet, da der Fokus auf dem monolingualen, englischsprachigen Vergleich der Fusionsmechanismen und der bidirektionalen Attention liegt. \textcite{sun2026rubric} verwenden sie sowohl als Einzelbenchmarks als auch in ihrem Transferexperiment. Ihre Auswertung wird in Kapitel~\ref{chap:conclusion} als mögliche Erweiterung angesprochen.
+
+% =====================================================================
+\section{Ergänzender Datensatz für RQ3: SemEval-2016 Task~6}
+\label{sec:stance-daten}
+
+Für die Übertragung des Span-Alignments auf eine Aufgabe außerhalb von ASAG wird der Datensatz zur Erkennung von Standpunkten in Tweets aus SemEval-2016 Task~6 verwendet~\cite{mohammad2016semeval}. Jeder Tweet ist einem \emph{Target} zugeordnet, also einem Gegenstand, zu dem er Stellung bezieht, und mit einer von drei Haltungen annotiert: \emph{Against}, \emph{None} oder \emph{Favor}. Die Aufgabe ist strukturell eng mit dem rubrik-geleiteten ASAG verwandt: Ein Text wird einer von mehreren Klassen zugeordnet, deren Bedeutung sich in Worte fassen lässt, und die Zuordnung hängt davon ab, worauf sich der Text bezieht.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SemEval-2016 Task~6: verwendete Splits. Die Trainingsdaten werden wie bei ASAG im Verhältnis 9:1 in Training und Validierung geteilt.}
+  \label{tab:stance-splits}
+  \begin{tabular}{@{}lrrl@{}}
+    \toprule
+    \textbf{Split} & \textbf{Tweets} & \textbf{Targets} & \textbf{Bezug zu Training} \\
+    \midrule
+    Train      & 2\,914 & 5 & davon $2\,622$ Training, $292$ Validierung \\
+    Test (UA)  & 1\,249 & 5 & dieselben Targets, neue Tweets \\
+    Test (UQ)  & 707    & 1 & ungesehenes Target (\emph{Donald Trump}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Splits.} Die Trainings- und Testdaten von Subtask~A umfassen fünf Targets: \emph{Atheism}, \emph{Climate Change is a Real Concern}, \emph{Feminist Movement}, \emph{Hillary Clinton} und \emph{Legalization of Abortion} (Tabelle~\ref{tab:stance-splits}). Der Testsplit verteilt sich mit $220$, $169$, $285$, $295$ und $280$ Tweets auf diese Targets. Als zweiter Testsplit dienen die $707$ gelabelten Tweets aus Subtask~B zum Target \emph{Donald Trump}, für das keine Trainingsdaten verwendet werden. In Analogie zu den ASAG-Benchmarks entspricht der erste Testsplit damit der UA-Bedingung (bekannte Targets, neue Tweets), der zweite der UQ-Bedingung (ungesehenes Target). Eine UD-Bedingung gibt es nicht. Die $2\,914$ Trainings-Tweets schließen die Trial-Daten des Wettbewerbs ein.
+
+\textbf{Klassenverteilung.} Im UA-Testsplit entfallen $715$ Tweets auf \emph{Against}, $230$ auf \emph{None} und $304$ auf \emph{Favor}. Die Mehrheitsschranke der Accuracy liegt damit bei $0{,}572$. Im UQ-Testsplit sind es $299$, $260$ und $148$ Tweets bei einer Mehrheitsschranke von $0{,}423$. Die drei Haltungen werden als Stufen $0$, $1$ und $2$ kodiert. Anders als die Bewertungsstufen in ASAG bilden sie keine ordinale Skala, \emph{None} liegt inhaltlich nicht zwischen \emph{Against} und \emph{Favor}.
+
+\textbf{Klassenbeschreibungen.} Der Datensatz enthält keine Beschreibungen der Klassen. Sie werden für diese Arbeit nach einer festen Vorlage formuliert, in die allein der Name des Targets eingesetzt wird, und nicht sprachmodellgestützt erzeugt. So ist ausgeschlossen, dass die Beschreibungen unbemerkt zusätzliches Wissen über einzelne Targets einbringen. Für ein Target \emph{T} lauten sie sinngemäß: \enquote{Against: The author of the tweet opposes \emph{T}. The tweet argues against it or supports an opposing position.}, \enquote{None: The tweet expresses neither support for nor opposition to \emph{T}, or no stance toward it can be inferred.} und \enquote{Favor: The author of the tweet supports \emph{T}. The tweet argues for it or defends it.} Im Unterschied zu den Rubriktexten der ASAG-Benchmarks sind die Beschreibungen damit über alle Targets hinweg gleich aufgebaut und unterscheiden sich nur im Namen des Targets.

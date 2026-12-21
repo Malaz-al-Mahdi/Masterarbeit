@@ -1,0 +1,2 @@
+Llama-1B fester Kopf mit Kontext, Beetle, Saat 114514 identisch mit beetle_seqclass_ctx_llama1b: ja
+RoBERTa Beetle lr 2e-5, Saat 114514 identisch mit beetle_condiff_roberta_batch16_lr2e5: nein

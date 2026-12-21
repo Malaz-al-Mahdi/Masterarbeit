@@ -1,0 +1,56 @@
+{
+    "lauf": "beetle_condiff_llama1b_seed1_v2",
+    "salz": "m3-rubrik-permutation-v1",
+    "splits": {
+        "test_ua": {
+            "metriken_gleich": true,
+            "vorhersagen_gleich": true,
+            "normal": {
+                "qwk": 0.7187151771785156,
+                "f1": 0.7385423653029287,
+                "accuracy": 0.7585421412300684
+            },
+            "permpos": {
+                "qwk": 0.35283432572294204,
+                "f1": 0.4287456273417925,
+                "accuracy": 0.4601366742596811
+            },
+            "permtext": {
+                "qwk": 0.04410390727311819,
+                "f1": 0.3958846414676804,
+                "accuracy": 0.4145785876993166
+            },
+            "anteil_fixpunktfrei": 1.0,
+            "fremd": {
+                "qwk": 0.2972169198440834,
+                "f1": 0.47447642371340154,
+                "accuracy": 0.5056947608200456
+            }
+        },
+        "test_uq": {
+            "metriken_gleich": true,
+            "vorhersagen_gleich": true,
+            "normal": {
+                "qwk": 0.5199621271895218,
+                "f1": 0.6156612204999302,
+                "accuracy": 0.6446886446886447
+            },
+            "permpos": {
+                "qwk": 0.32090717263385427,
+                "f1": 0.4171460377422436,
+                "accuracy": 0.45787545787545786
+            },
+            "permtext": {
+                "qwk": 0.08850438184646303,
+                "f1": 0.34216682212743876,
+                "accuracy": 0.37362637362637363
+            },
+            "anteil_fixpunktfrei": 1.0,
+            "fremd": {
+                "qwk": 0.2621839110105636,
+                "f1": 0.499674812896163,
+                "accuracy": 0.5238095238095238
+            }
+        }
+    }
+}

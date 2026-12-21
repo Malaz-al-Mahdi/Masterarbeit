@@ -1,0 +1,111 @@
+==================================================================
+run_m3m5.sh  Start 21.12. 01:29  Stufen: M A B  Saaten: 114514 1 2  TAG=gpu0  GPU=alle  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0 accelerate=1.16.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-21 01:29 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+torchvision=nicht installiert
+cuda_visible_devices=alle
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 620.73.04
+gpus_der_maschine=1
+Patches: ok (1 bis 10)
+Hugging Face: Zugriff ok
+=== Stufe M: M3 Rubrik-Permutation, Llama-3.2-1B 21.12. 01:29 ===
+=== beetle_condiff_llama1b_seed114514_v2 === 21.12. 01:29  (frei: 63 GB)
+    fertig nach 11 min: ua QWK 0.728  uq QWK 0.531
+--- gesichert: 1 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 01:40)
+=== M3-Auswertung beetle_condiff_llama1b_seed114514_v2 === 21.12. 01:40
+    fertig nach 0 min. M3 QWK normal/permpos/permtext/fremd: ua 0.728/0.434/-0.089/0.326  uq 0.531/0.302/-0.028/0.301
+--- gesichert: 1 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 01:41)
+--- Adapter gesichert: 1 Modelle in /workspace/results_m3_adapter.zip (160M)
+=== beetle_condiff_llama1b_seed1_v2 === 21.12. 01:41  (frei: 62 GB)
+    fertig nach 11 min: ua QWK 0.719  uq QWK 0.520
+--- gesichert: 2 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 01:53)
+=== M3-Auswertung beetle_condiff_llama1b_seed1_v2 === 21.12. 01:53
+    fertig nach 0 min. M3 QWK normal/permpos/permtext/fremd: ua 0.719/0.353/0.044/0.297  uq 0.520/0.321/0.089/0.262
+--- gesichert: 2 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 01:54)
+--- Adapter gesichert: 2 Modelle in /workspace/results_m3_adapter.zip (319M)
+=== beetle_condiff_llama1b_seed2_v2 === 21.12. 01:54  (frei: 62 GB)
+    fertig nach 11 min: ua QWK 0.712  uq QWK 0.536
+--- gesichert: 3 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:06)
+=== M3-Auswertung beetle_condiff_llama1b_seed2_v2 === 21.12. 02:06
+    fertig nach 0 min. M3 QWK normal/permpos/permtext/fremd: ua 0.712/0.446/-0.114/0.369  uq 0.536/0.233/0.005/0.276
+--- gesichert: 3 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:06)
+--- Adapter gesichert: 3 Modelle in /workspace/results_m3_adapter.zip (478M)
+=== scientsbank_condiff_llama1b_seed114514_v2 === 21.12. 02:07  (frei: 62 GB)
+    fertig nach 14 min: ua QWK 0.696  uq QWK 0.558  ud QWK 0.548
+--- gesichert: 4 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:21)
+=== M3-Auswertung scientsbank_condiff_llama1b_seed114514_v2 === 21.12. 02:21
+    fertig nach 2 min. M3 QWK normal/permpos/permtext/fremd: ua 0.696/0.171/0.270/0.112  ud 0.548/0.104/0.206/-0.025  uq 0.558/0.023/0.293/0.206
+--- gesichert: 4 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:24)
+--- Adapter gesichert: 4 Modelle in /workspace/results_m3_adapter.zip (637M)
+=== scientsbank_condiff_llama1b_seed1_v2 === 21.12. 02:24  (frei: 61 GB)
+    fertig nach 14 min: ua QWK 0.739  uq QWK 0.520  ud QWK 0.564
+--- gesichert: 5 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:38)
+=== M3-Auswertung scientsbank_condiff_llama1b_seed1_v2 === 21.12. 02:38
+    fertig nach 2 min. M3 QWK normal/permpos/permtext/fremd: ua 0.739/0.142/0.285/0.151  ud 0.564/0.104/0.189/-0.024  uq 0.520/0.039/0.229/0.253
+--- gesichert: 5 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:41)
+--- Adapter gesichert: 5 Modelle in /workspace/results_m3_adapter.zip (796M)
+=== scientsbank_condiff_llama1b_seed2_v2 === 21.12. 02:41  (frei: 61 GB)
+    fertig nach 14 min: ua QWK 0.684  uq QWK 0.518  ud QWK 0.545
+--- gesichert: 6 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:56)
+=== M3-Auswertung scientsbank_condiff_llama1b_seed2_v2 === 21.12. 02:56
+    fertig nach 2 min. M3 QWK normal/permpos/permtext/fremd: ua 0.684/0.151/0.228/0.126  ud 0.545/0.094/0.184/-0.020  uq 0.518/0.076/0.176/0.225
+--- gesichert: 6 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 02:58)
+--- Adapter gesichert: 6 Modelle in /workspace/results_m3_adapter.zip (956M)
+=== STUFE M FERTIG 21.12. 02:59 ===
+=== Stufe A: M5 ASAP-SAS, Llama-3.2-1B 21.12. 02:59 ===
+=== asap_seqclass_llama1b === 21.12. 02:59  (frei: 61 GB)
+    fertig nach 49 min: ua QWK 0.822
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 7 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 03:49)
+=== asap_condiff_llama1b_seed114514_v2 === 21.12. 03:49  (frei: 61 GB)
+    fertig nach 49 min: ua QWK 0.822
+--- gesichert: 8 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 04:38)
+=== asap_seqclass_llama1b_seed1 === 21.12. 04:38  (frei: 60 GB)
+    fertig nach 49 min: ua QWK 0.822
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 9 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 05:28)
+=== asap_condiff_llama1b_seed1_v2 === 21.12. 05:28  (frei: 60 GB)
+    fertig nach 49 min: ua QWK 0.832
+--- gesichert: 10 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 06:18)
+=== asap_seqclass_llama1b_seed2 === 21.12. 06:18  (frei: 60 GB)
+    fertig nach 49 min: ua QWK 0.816
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 11 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 07:07)
+=== asap_condiff_llama1b_seed2_v2 === 21.12. 07:07  (frei: 60 GB)
+    fertig nach 49 min: ua QWK 0.822
+--- gesichert: 12 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 07:56)
+    ua: neu QWK 0.8220 F1 0.7446 Acc 0.7716 | alt QWK 0.8184 F1 0.7285 Acc 0.7672
+Vergleich asap_condiff_llama1b_seed114514_v2 mit erster Welle: nein
+=== STUFE A FERTIG 21.12. 07:56 ===
+=== Stufe B: M5 ASAP-SAS, Llama-3.2-3B 21.12. 07:56 ===
+=== asap_seqclass_llama3b === 21.12. 07:56  (frei: 60 GB)
+    fertig nach 106 min: ua QWK 0.833
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 13 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 09:43)
+=== asap_condiff_llama3b_seed114514_v2 === 21.12. 09:43  (frei: 59 GB)
+    fertig nach 107 min: ua QWK 0.841
+--- gesichert: 14 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 11:31)
+=== asap_seqclass_llama3b_seed1 === 21.12. 11:31  (frei: 59 GB)
+    fertig nach 107 min: ua QWK 0.836
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 15 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 13:18)
+=== asap_condiff_llama3b_seed1_v2 === 21.12. 13:18  (frei: 59 GB)
+    fertig nach 107 min: ua QWK 0.833
+--- gesichert: 16 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 15:06)
+=== asap_seqclass_llama3b_seed2 === 21.12. 15:06  (frei: 58 GB)
+    fertig nach 108 min: ua QWK 0.835
+    Maske: Stufe 3 bei dreistufigen Items 0x vorhergesagt
+--- gesichert: 17 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 16:54)
+=== asap_condiff_llama3b_seed2_v2 === 21.12. 16:54  (frei: 58 GB)
+    fertig nach 108 min: ua QWK 0.842
+--- gesichert: 18 Laeufe in /workspace/results_m3m5_gpu0.zip (21.12. 18:43)
+=== STUFE B FERTIG 21.12. 18:43 ===

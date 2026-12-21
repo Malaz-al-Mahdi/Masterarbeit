@@ -1,0 +1,147 @@
+block                               vergleich          bm split  nA  nB  nQ  d_qwk urteil_qwk  lo_qwk  hi_qwk boot_qwk   d_f1 urteil_f1  lo_f1  hi_f1 boot_f1
+   K3                  GATE vs CONDIFF ctx 1b      beetle    ua   3   3  47 +0.012        ---  -0.012  +0.035     nein +0.009       --- -0.007 +0.026    nein
+   K3                  GATE vs CONDIFF ctx 1b      beetle    uq   3   3   9 +0.006        ---  -0.022  +0.034     nein -0.012       --- -0.030 +0.005    nein
+   K5             GATE vs CONDIFF ctx 1b (5S)      beetle    ua   5   5  47 +0.004        ---  -0.016  +0.023     nein +0.009       --- -0.007 +0.026    nein
+   K5             GATE vs CONDIFF ctx 1b (5S)      beetle    uq   5   5   9 -0.002        ---  -0.025  +0.020     nein -0.007       --- -0.020 +0.005    nein
+   K3                 bidir vs CONDIFF ctx 1b      beetle    ua   3   3  47 -0.032        ---  -0.072  +0.008     nein -0.020       --- -0.043 +0.005    nein
+   K3                 bidir vs CONDIFF ctx 1b      beetle    uq   3   3   9 -0.084     Effekt  -0.158  -0.025       ja -0.041       --- -0.082 -0.005      ja
+   K5            bidir vs CONDIFF ctx 1b (5S)      beetle    ua   5   5  47 -0.038        ---  -0.076  -0.002       ja -0.023       --- -0.044 +0.001    nein
+   K5            bidir vs CONDIFF ctx 1b (5S)      beetle    uq   5   5   9 -0.082     Effekt  -0.147  -0.031       ja -0.033       --- -0.069 -0.007      ja
+   K3           fester Kopf vs CONDIFF ctx 1b      beetle    ua   3   3  47 +0.014        ---  -0.014  +0.039     nein +0.011       --- -0.009 +0.034    nein
+   K3           fester Kopf vs CONDIFF ctx 1b      beetle    uq   3   3   9 -0.004        ---  -0.019  +0.009     nein +0.006       --- -0.014 +0.026    nein
+   K5      fester Kopf vs CONDIFF ctx 1b (5S)      beetle    ua   5   5  47 -0.001        ---  -0.026  +0.020     nein -0.000       --- -0.016 +0.017    nein
+   K5      fester Kopf vs CONDIFF ctx 1b (5S)      beetle    uq   5   5   9 -0.003        ---  -0.024  +0.015     nein +0.003       --- -0.014 +0.020    nein
+   U4              Span vs fester Kopf ctx 1b      beetle    ua   3   3  47 -0.014        ---  -0.039  +0.013     nein -0.011       --- -0.034 +0.009    nein
+   U4              Span vs fester Kopf ctx 1b      beetle    uq   3   3   9 +0.004        ---  -0.010  +0.019     nein -0.006       --- -0.025 +0.015    nein
+   U4                   Kontextgewinn Span 1b      beetle    ua   3   3  47 +0.018        ---  -0.024  +0.059     nein +0.002       --- -0.025 +0.028    nein
+   U4                   Kontextgewinn Span 1b      beetle    uq   3   3   9 +0.052        ---  -0.127  +0.239     nein +0.028       --- -0.079 +0.138    nein
+   U5 2x2 1b: Kontext allein vs Rubrik allein      beetle    ua   3   3  47 +0.157     Effekt  +0.095  +0.219       ja +0.097    Effekt +0.066 +0.129      ja
+   U5 2x2 1b: Kontext allein vs Rubrik allein      beetle    uq   3   3   9 +0.150     Effekt  +0.012  +0.332       ja +0.097    Effekt +0.015 +0.195      ja
+   U5              2x2 1b: Kontext zur Rubrik      beetle    ua   3   3  47 +0.120     Effekt  +0.060  +0.184       ja +0.070    Effekt +0.045 +0.097      ja
+   U5              2x2 1b: Kontext zur Rubrik      beetle    uq   3   3   9 +0.102     Effekt  -0.030  +0.273     nein +0.077    Effekt -0.005 +0.173    nein
+   U5              2x2 1b: Rubrik bei Kontext      beetle    ua   3   3  47 -0.036      Indiz  -0.063  -0.011       ja -0.027       --- -0.051 -0.004      ja
+   U5              2x2 1b: Rubrik bei Kontext      beetle    uq   3   3   9 -0.048     Effekt  -0.085  -0.003       ja -0.019     Indiz -0.035 -0.007      ja
+   U5         2x2 1b: Rubrik allein vs nichts      beetle    ua   3   3  47 +0.054      Indiz  +0.013  +0.092       ja +0.040    Effekt +0.005 +0.078      ja
+   U5         2x2 1b: Rubrik allein vs nichts      beetle    uq   3   3   9 -0.001        ---  -0.067  +0.061     nein -0.002       --- -0.048 +0.044    nein
+   K3                  GATE vs CONDIFF ctx 3b      beetle    ua   3   3  47 -0.011        ---  -0.028  +0.003     nein +0.001       --- -0.016 +0.018    nein
+   K3                  GATE vs CONDIFF ctx 3b      beetle    uq   3   3   9 -0.022        ---  -0.078  +0.024     nein -0.004       --- -0.032 +0.018    nein
+   K5             GATE vs CONDIFF ctx 3b (5S)      beetle    ua   5   5  47 -0.020        ---  -0.035  -0.007       ja -0.005       --- -0.017 +0.008    nein
+   K5             GATE vs CONDIFF ctx 3b (5S)      beetle    uq   5   5   9 -0.026        ---  -0.066  +0.013     nein -0.001       --- -0.016 +0.013    nein
+   K3                 bidir vs CONDIFF ctx 3b      beetle    ua   3   3  47 -0.123      Indiz  -0.168  -0.080       ja -0.048       --- -0.070 -0.025      ja
+   K3                 bidir vs CONDIFF ctx 3b      beetle    uq   3   3   9 -0.145      Indiz  -0.194  -0.103       ja -0.077     Indiz -0.115 -0.050      ja
+   K5            bidir vs CONDIFF ctx 3b (5S)      beetle    ua   5   5  47 -0.111        ---  -0.154  -0.067       ja -0.043       --- -0.065 -0.020      ja
+   K5            bidir vs CONDIFF ctx 3b (5S)      beetle    uq   5   5   9 -0.167      Indiz  -0.221  -0.113       ja -0.084     Indiz -0.129 -0.048      ja
+   K3           fester Kopf vs CONDIFF ctx 3b      beetle    ua   3   3  47 -0.021        ---  -0.045  +0.002     nein -0.003       --- -0.020 +0.016    nein
+   K3           fester Kopf vs CONDIFF ctx 3b      beetle    uq   3   3   9 -0.022        ---  -0.072  +0.019     nein -0.015     Indiz -0.042 +0.007    nein
+   K5      fester Kopf vs CONDIFF ctx 3b (5S)      beetle    ua   5   5  47 -0.016        ---  -0.037  +0.002     nein -0.001       --- -0.015 +0.013    nein
+   K5      fester Kopf vs CONDIFF ctx 3b (5S)      beetle    uq   5   5   9 -0.028        ---  -0.062  +0.004     nein -0.005       --- -0.023 +0.012    nein
+   U4              Span vs fester Kopf ctx 3b      beetle    ua   3   3  47 +0.021        ---  -0.002  +0.045     nein +0.003       --- -0.016 +0.019    nein
+   U4              Span vs fester Kopf ctx 3b      beetle    uq   3   3   9 +0.022        ---  -0.019  +0.070     nein +0.015     Indiz -0.008 +0.040    nein
+   U4                   Kontextgewinn Span 3b      beetle    ua   3   3  47 +0.048     Effekt  +0.006  +0.096       ja +0.029    Effekt -0.000 +0.057    nein
+   U4                   Kontextgewinn Span 3b      beetle    uq   3   3   9 +0.090     Effekt  +0.030  +0.154       ja +0.054    Effekt -0.011 +0.119    nein
+   U5 2x2 3b: Kontext allein vs Rubrik allein      beetle    ua   3   3  47 +0.080      Indiz  +0.041  +0.121       ja +0.053    Effekt +0.021 +0.087      ja
+   U5 2x2 3b: Kontext allein vs Rubrik allein      beetle    uq   3   3   9 +0.122     Effekt  +0.019  +0.243       ja +0.066    Effekt -0.009 +0.154    nein
+   U5              2x2 3b: Kontext zur Rubrik      beetle    ua   3   3  47 +0.060        ---  +0.017  +0.103       ja +0.042    Effekt +0.011 +0.074      ja
+   U5              2x2 3b: Kontext zur Rubrik      beetle    uq   3   3   9 +0.105     Effekt  +0.007  +0.211       ja +0.057    Effekt -0.008 +0.129    nein
+   U5              2x2 3b: Rubrik bei Kontext      beetle    ua   3   3  47 -0.020        ---  -0.047  +0.005     nein -0.011       --- -0.031 +0.009    nein
+   U5              2x2 3b: Rubrik bei Kontext      beetle    uq   3   3   9 -0.017        ---  -0.042  +0.008     nein -0.010       --- -0.034 +0.014    nein
+   U5         2x2 3b: Rubrik allein vs nichts      beetle    ua   3   3  47 +0.141     Effekt  +0.083  +0.202       ja +0.087    Effekt +0.042 +0.132      ja
+   U5         2x2 3b: Rubrik allein vs nichts      beetle    uq   3   3   9 +0.065      Indiz  -0.033  +0.155     nein +0.015       --- -0.040 +0.056    nein
+   U1                      bidir vs kausal 3B      beetle    ua   3   3  47 -0.067        ---  -0.107  -0.023       ja -0.016       --- -0.040 +0.009    nein
+   U1                      bidir vs kausal 3B      beetle    uq   3   3   9 -0.193     Effekt  -0.296  -0.098       ja -0.066    Effekt -0.118 -0.025      ja
+   U2                  t-concat vs CONDIFF 3B      beetle    ua   3   3  47 -0.011        ---  -0.035  +0.018     nein +0.011     Indiz -0.010 +0.034    nein
+   U2                  t-concat vs CONDIFF 3B      beetle    uq   3   3   9 -0.010        ---  -0.042  +0.018     nein +0.003       --- -0.010 +0.018    nein
+   U2       t-concat vs CONCAT 3B (Hauptlauf)      beetle    ua   3   3  47 +0.009        ---  -0.008  +0.025     nein +0.010       --- -0.005 +0.024    nein
+   U2       t-concat vs CONCAT 3B (Hauptlauf)      beetle    uq   3   3   9 -0.003        ---  -0.035  +0.022     nein -0.003       --- -0.019 +0.016    nein
+   U4                    3B vs 1B CONDIFF ctx      beetle    ua   3   3  47 +0.056     Effekt  +0.020  +0.094       ja +0.024     Indiz +0.003 +0.047      ja
+   U4                    3B vs 1B CONDIFF ctx      beetle    uq   3   3   9 +0.082     Effekt  +0.004  +0.188       ja +0.019       --- -0.011 +0.053    nein
+   K3                  GATE vs CONDIFF ctx 1b scientsbank    ua   3   3 135 -0.006        ---  -0.030  +0.016     nein -0.002       --- -0.022 +0.016    nein
+   K3                  GATE vs CONDIFF ctx 1b scientsbank    uq   3   3  15 +0.021     Effekt  -0.001  +0.051     nein +0.013       --- -0.002 +0.031    nein
+   K3                  GATE vs CONDIFF ctx 1b scientsbank    ud   3   3  46 -0.003        ---  -0.024  +0.016     nein -0.009       --- -0.023 +0.004    nein
+   K5             GATE vs CONDIFF ctx 1b (5S) scientsbank    ua   5   5 135 -0.007        ---  -0.025  +0.010     nein -0.003       --- -0.019 +0.012    nein
+   K5             GATE vs CONDIFF ctx 1b (5S) scientsbank    uq   5   5  15 +0.014      Indiz  -0.000  +0.030     nein +0.016       --- +0.002 +0.030      ja
+   K5             GATE vs CONDIFF ctx 1b (5S) scientsbank    ud   5   5  46 -0.012        ---  -0.032  +0.004     nein -0.010       --- -0.022 +0.001    nein
+   K3                 bidir vs CONDIFF ctx 1b scientsbank    ua   3   3 135 -0.032     Effekt  -0.069  +0.002     nein -0.022       --- -0.049 +0.005    nein
+   K3                 bidir vs CONDIFF ctx 1b scientsbank    uq   3   3  15 -0.055     Effekt  -0.086  -0.028       ja -0.053    Effekt -0.087 -0.026      ja
+   K3                 bidir vs CONDIFF ctx 1b scientsbank    ud   3   3  46 -0.031      Indiz  -0.063  -0.002       ja -0.032    Effekt -0.061 -0.004      ja
+   K5            bidir vs CONDIFF ctx 1b (5S) scientsbank    ua   5   5 135 -0.030      Indiz  -0.063  -0.001       ja -0.027       --- -0.052 -0.003      ja
+   K5            bidir vs CONDIFF ctx 1b (5S) scientsbank    uq   5   5  15 -0.065      Indiz  -0.091  -0.043       ja -0.043    Effekt -0.077 -0.015      ja
+   K5            bidir vs CONDIFF ctx 1b (5S) scientsbank    ud   5   5  46 -0.034        ---  -0.063  -0.006       ja -0.030    Effekt -0.060 -0.000      ja
+   K3           fester Kopf vs CONDIFF ctx 1b scientsbank    ua   3   3 135 +0.009        ---  -0.009  +0.029     nein +0.002       --- -0.018 +0.022    nein
+   K3           fester Kopf vs CONDIFF ctx 1b scientsbank    uq   3   3  15 +0.008        ---  -0.016  +0.033     nein +0.001       --- -0.020 +0.025    nein
+   K3           fester Kopf vs CONDIFF ctx 1b scientsbank    ud   3   3  46 -0.012        ---  -0.036  +0.010     nein -0.012     Indiz -0.029 +0.005    nein
+   K5      fester Kopf vs CONDIFF ctx 1b (5S) scientsbank    ua   5   5 135 +0.000        ---  -0.013  +0.015     nein -0.001       --- -0.015 +0.013    nein
+   K5      fester Kopf vs CONDIFF ctx 1b (5S) scientsbank    uq   5   5  15 +0.002        ---  -0.014  +0.017     nein +0.001       --- -0.022 +0.021    nein
+   K5      fester Kopf vs CONDIFF ctx 1b (5S) scientsbank    ud   5   5  46 -0.017        ---  -0.039  +0.000     nein -0.011       --- -0.025 +0.003    nein
+   U4              Span vs fester Kopf ctx 1b scientsbank    ua   3   3 135 -0.009        ---  -0.028  +0.010     nein -0.002       --- -0.022 +0.018    nein
+   U4              Span vs fester Kopf ctx 1b scientsbank    uq   3   3  15 -0.008        ---  -0.034  +0.015     nein -0.001       --- -0.026 +0.020    nein
+   U4              Span vs fester Kopf ctx 1b scientsbank    ud   3   3  46 +0.012        ---  -0.010  +0.037     nein +0.012     Indiz -0.005 +0.029    nein
+   U4                   Kontextgewinn Span 1b scientsbank    ua   3   3 135 +0.058     Effekt  +0.015  +0.105       ja +0.036    Effekt +0.005 +0.069      ja
+   U4                   Kontextgewinn Span 1b scientsbank    uq   3   3  15 +0.078     Effekt  +0.017  +0.146       ja +0.051    Effekt -0.009 +0.114    nein
+   U4                   Kontextgewinn Span 1b scientsbank    ud   3   3  46 +0.069     Effekt  +0.011  +0.127       ja +0.028    Effekt -0.003 +0.058    nein
+   U5 2x2 1b: Kontext allein vs Rubrik allein scientsbank    ua   3   3 135 +0.085     Effekt  +0.039  +0.136       ja +0.063    Effekt +0.028 +0.098      ja
+   U5 2x2 1b: Kontext allein vs Rubrik allein scientsbank    uq   3   3  15 +0.063     Effekt  +0.010  +0.120       ja +0.012       --- -0.050 +0.075    nein
+   U5 2x2 1b: Kontext allein vs Rubrik allein scientsbank    ud   3   3  46 +0.066     Effekt  +0.009  +0.119       ja +0.006       --- -0.040 +0.048    nein
+   U5              2x2 1b: Kontext zur Rubrik scientsbank    ua   3   3 135 +0.073     Effekt  +0.022  +0.124       ja +0.043    Effekt +0.008 +0.080      ja
+   U5              2x2 1b: Kontext zur Rubrik scientsbank    uq   3   3  15 +0.078     Effekt  +0.009  +0.134       ja +0.031     Indiz -0.021 +0.086    nein
+   U5              2x2 1b: Kontext zur Rubrik scientsbank    ud   3   3  46 +0.071     Effekt  +0.016  +0.125       ja +0.035    Effekt +0.002 +0.067      ja
+   U5              2x2 1b: Rubrik bei Kontext scientsbank    ua   3   3 135 -0.012        ---  -0.031  +0.006     nein -0.020       --- -0.039 -0.002      ja
+   U5              2x2 1b: Rubrik bei Kontext scientsbank    uq   3   3  15 +0.015        ---  -0.029  +0.054     nein +0.019     Indiz -0.006 +0.047    nein
+   U5              2x2 1b: Rubrik bei Kontext scientsbank    ud   3   3  46 +0.006        ---  -0.016  +0.030     nein +0.029    Effekt +0.005 +0.056      ja
+   U5         2x2 1b: Rubrik allein vs nichts scientsbank    ua   3   3 135 +0.231     Effekt  +0.163  +0.304       ja +0.125    Effekt +0.088 +0.160      ja
+   U5         2x2 1b: Rubrik allein vs nichts scientsbank    uq   3   3  15 +0.507     Effekt  +0.256  +0.746       ja +0.273    Effekt +0.141 +0.405      ja
+   U5         2x2 1b: Rubrik allein vs nichts scientsbank    ud   3   3  46 +0.403     Effekt  +0.326  +0.482       ja +0.273    Effekt +0.220 +0.326      ja
+   K3                  GATE vs CONDIFF ctx 3b scientsbank    ua   3   3 135 -0.001        ---  -0.025  +0.023     nein +0.006       --- -0.015 +0.028    nein
+   K3                  GATE vs CONDIFF ctx 3b scientsbank    uq   3   3  15 -0.022        ---  -0.048  +0.008     nein -0.040    Effekt -0.064 -0.016      ja
+   K3                  GATE vs CONDIFF ctx 3b scientsbank    ud   3   3  46 -0.025     Effekt  -0.058  +0.002     nein -0.019       --- -0.043 +0.003    nein
+   K5             GATE vs CONDIFF ctx 3b (5S) scientsbank    ua   5   5 135 +0.006        ---  -0.010  +0.022     nein +0.006       --- -0.010 +0.022    nein
+   K5             GATE vs CONDIFF ctx 3b (5S) scientsbank    uq   5   5  15 -0.009        ---  -0.027  +0.011     nein -0.029       --- -0.039 -0.018      ja
+   K5             GATE vs CONDIFF ctx 3b (5S) scientsbank    ud   5   5  46 -0.024     Effekt  -0.054  -0.001       ja -0.022       --- -0.040 -0.005      ja
+   K3                 bidir vs CONDIFF ctx 3b scientsbank    ua   3   3 135 -0.046      Indiz  -0.077  -0.016       ja -0.016       --- -0.038 +0.005    nein
+   K3                 bidir vs CONDIFF ctx 3b scientsbank    uq   3   3  15 -0.003        ---  -0.026  +0.024     nein -0.007       --- -0.034 +0.020    nein
+   K3                 bidir vs CONDIFF ctx 3b scientsbank    ud   3   3  46 -0.015        ---  -0.064  +0.033     nein -0.011       --- -0.037 +0.014    nein
+   K5            bidir vs CONDIFF ctx 3b (5S) scientsbank    ua   5   5 135 -0.137      Indiz  -0.165  -0.110       ja -0.068       --- -0.090 -0.048      ja
+   K5            bidir vs CONDIFF ctx 3b (5S) scientsbank    uq   5   5  15 -0.139        ---  -0.195  -0.072       ja -0.085       --- -0.118 -0.052      ja
+   K5            bidir vs CONDIFF ctx 3b (5S) scientsbank    ud   5   5  46 -0.143        ---  -0.189  -0.089       ja -0.076       --- -0.101 -0.053      ja
+   K3           fester Kopf vs CONDIFF ctx 3b scientsbank    ua   3   3 135 -0.013        ---  -0.031  +0.004     nein -0.012       --- -0.033 +0.008    nein
+   K3           fester Kopf vs CONDIFF ctx 3b scientsbank    uq   3   3  15 -0.018        ---  -0.048  +0.009     nein -0.030    Effekt -0.055 -0.003      ja
+   K3           fester Kopf vs CONDIFF ctx 3b scientsbank    ud   3   3  46 +0.003        ---  -0.021  +0.024     nein +0.007       --- -0.012 +0.026    nein
+   K5      fester Kopf vs CONDIFF ctx 3b (5S) scientsbank    ua   5   5 135 -0.007        ---  -0.020  +0.007     nein -0.009       --- -0.027 +0.008    nein
+   K5      fester Kopf vs CONDIFF ctx 3b (5S) scientsbank    uq   5   5  15 -0.026        ---  -0.052  -0.000       ja -0.036       --- -0.058 -0.013      ja
+   K5      fester Kopf vs CONDIFF ctx 3b (5S) scientsbank    ud   5   5  46 -0.005        ---  -0.024  +0.013     nein -0.006       --- -0.024 +0.011    nein
+   U4              Span vs fester Kopf ctx 3b scientsbank    ua   3   3 135 +0.013        ---  -0.004  +0.031     nein +0.012       --- -0.008 +0.033    nein
+   U4              Span vs fester Kopf ctx 3b scientsbank    uq   3   3  15 +0.018        ---  -0.008  +0.047     nein +0.030    Effekt +0.003 +0.054      ja
+   U4              Span vs fester Kopf ctx 3b scientsbank    ud   3   3  46 -0.003        ---  -0.023  +0.019     nein -0.007       --- -0.025 +0.011    nein
+   U4                   Kontextgewinn Span 3b scientsbank    ua   3   3 135 +0.068     Effekt  +0.034  +0.104       ja +0.029    Effekt -0.000 +0.060    nein
+   U4                   Kontextgewinn Span 3b scientsbank    uq   3   3  15 +0.083     Effekt  +0.016  +0.154       ja +0.038    Effekt +0.003 +0.074      ja
+   U4                   Kontextgewinn Span 3b scientsbank    ud   3   3  46 +0.039     Effekt  -0.019  +0.091     nein +0.007       --- -0.028 +0.041    nein
+   U5 2x2 3b: Kontext allein vs Rubrik allein scientsbank    ua   3   3 135 +0.063     Effekt  +0.025  +0.104       ja +0.023       --- -0.010 +0.058    nein
+   U5 2x2 3b: Kontext allein vs Rubrik allein scientsbank    uq   3   3  15 +0.137     Effekt  +0.066  +0.207       ja +0.028       --- -0.031 +0.089    nein
+   U5 2x2 3b: Kontext allein vs Rubrik allein scientsbank    ud   3   3  46 +0.002        ---  -0.060  +0.059     nein -0.003       --- -0.054 +0.046    nein
+   U5              2x2 3b: Kontext zur Rubrik scientsbank    ua   3   3 135 +0.043     Effekt  +0.006  +0.082       ja +0.005       --- -0.025 +0.036    nein
+   U5              2x2 3b: Kontext zur Rubrik scientsbank    uq   3   3  15 +0.104     Effekt  +0.011  +0.189       ja +0.025       --- -0.024 +0.081    nein
+   U5              2x2 3b: Kontext zur Rubrik scientsbank    ud   3   3  46 +0.016        ---  -0.040  +0.069     nein +0.028     Indiz -0.010 +0.066    nein
+   U5              2x2 3b: Rubrik bei Kontext scientsbank    ua   3   3 135 -0.020        ---  -0.037  -0.003       ja -0.018       --- -0.038 +0.002    nein
+   U5              2x2 3b: Rubrik bei Kontext scientsbank    uq   3   3  15 -0.033        ---  -0.072  -0.003       ja -0.003       --- -0.024 +0.027    nein
+   U5              2x2 3b: Rubrik bei Kontext scientsbank    ud   3   3  46 +0.014        ---  -0.002  +0.030     nein +0.032    Effekt +0.013 +0.054      ja
+   U5         2x2 3b: Rubrik allein vs nichts scientsbank    ua   3   3 135 +0.270     Effekt  +0.199  +0.349       ja +0.154    Effekt +0.114 +0.193      ja
+   U5         2x2 3b: Rubrik allein vs nichts scientsbank    uq   3   3  15 +0.460     Effekt  +0.176  +0.721       ja +0.250    Effekt +0.112 +0.387      ja
+   U5         2x2 3b: Rubrik allein vs nichts scientsbank    ud   3   3  46 +0.437     Effekt  +0.361  +0.518       ja +0.259    Effekt +0.202 +0.317      ja
+   U1                      bidir vs kausal 3B scientsbank    ua   3   3 135 -0.153        ---  -0.192  -0.118       ja -0.081       --- -0.107 -0.056      ja
+   U1                      bidir vs kausal 3B scientsbank    uq   3   3  15 -0.209        ---  -0.315  -0.092       ja -0.080       --- -0.134 -0.025      ja
+   U1                      bidir vs kausal 3B scientsbank    ud   3   3  46 -0.155        ---  -0.204  -0.107       ja -0.083       --- -0.107 -0.059      ja
+   U2                  t-concat vs CONDIFF 3B scientsbank    ua   3   3 135 -0.009        ---  -0.033  +0.014     nein -0.004       --- -0.020 +0.013    nein
+   U2                  t-concat vs CONDIFF 3B scientsbank    uq   3   3  15 -0.018        ---  -0.047  +0.014     nein -0.006       --- -0.019 +0.007    nein
+   U2                  t-concat vs CONDIFF 3B scientsbank    ud   3   3  46 +0.004        ---  -0.022  +0.030     nein +0.002       --- -0.010 +0.014    nein
+   U2       t-concat vs CONCAT 3B (Hauptlauf) scientsbank    ua   3   3 135 +0.003        ---  -0.019  +0.025     nein -0.004       --- -0.018 +0.011    nein
+   U2       t-concat vs CONCAT 3B (Hauptlauf) scientsbank    uq   3   3  15 -0.012        ---  -0.054  +0.030     nein -0.005       --- -0.026 +0.016    nein
+   U2       t-concat vs CONCAT 3B (Hauptlauf) scientsbank    ud   3   3  46 -0.002        ---  -0.027  +0.019     nein -0.002       --- -0.013 +0.009    nein
+   U4                    3B vs 1B CONDIFF ctx scientsbank    ua   3   3 135 +0.041     Effekt  +0.014  +0.070       ja +0.015     Indiz -0.011 +0.041    nein
+   U4                    3B vs 1B CONDIFF ctx scientsbank    uq   3   3  15 +0.050      Indiz  -0.009  +0.108     nein +0.032     Indiz -0.011 +0.081    nein
+   U4                    3B vs 1B CONDIFF ctx scientsbank    ud   3   3  46 +0.030     Effekt  -0.008  +0.066     nein +0.008       --- -0.018 +0.034    nein
+   U3                  Span vs fester Kopf 1b scientsbank    ua   3   3 135 +0.005        ---  -0.018  +0.029     nein +0.005       --- -0.013 +0.023    nein
+   U3                  Span vs fester Kopf 1b scientsbank    uq   3   3  15 -0.008        ---  -0.058  +0.028     nein -0.021       --- -0.041 -0.001      ja
+   U3                  Span vs fester Kopf 1b scientsbank    ud   3   3  46 +0.014        ---  -0.016  +0.044     nein +0.019    Effekt -0.001 +0.038    nein
+   U3                  Span vs fester Kopf 3b scientsbank    ua   3   3 135 -0.012        ---  -0.033  +0.010     nein -0.013       --- -0.033 +0.007    nein
+   U3                  Span vs fester Kopf 3b scientsbank    uq   3   3  15 +0.039        ---  -0.022  +0.099     nein +0.017       --- -0.005 +0.044    nein
+   U3                  Span vs fester Kopf 3b scientsbank    ud   3   3  46 -0.026     Effekt  -0.050  -0.004       ja +0.014    Effekt -0.012 +0.042    nein

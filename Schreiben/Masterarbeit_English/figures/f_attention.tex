@@ -1,0 +1,68 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ---- Eingabe ----
+    \node[boxplain, minimum width=26mm, minimum height=6mm] (x) at (0,6.6)
+      {Eingabe $X \in \mathbb{R}^{T\times d}$};
+
+    % ---- Projektionen ----
+    \node[boxgray, minimum width=17mm, minimum height=5.5mm] (q) at (-2.6,5.2) {$Q = X W_Q$};
+    \node[boxgray, minimum width=17mm, minimum height=5.5mm] (k) at ( 0.0,5.2) {$K = X W_K$};
+    \node[boxgray, minimum width=17mm, minimum height=5.5mm] (v) at ( 2.6,5.2) {$V = X W_V$};
+
+    \draw[flowthin] (x.south) -- (0,5.85) -- (-2.6,5.85) -- (q.north);
+    \draw[flowthin] (x.south) -- (k.north);
+    \draw[flowthin] (x.south) -- (0,5.85) -- ( 2.6,5.85) -- (v.north);
+
+    % ---- Kette ueber Q und K ----
+    \node[boxblue, minimum width=30mm, minimum height=5.5mm] (mm) at (0,3.9)
+      {$S = Q K^{\top}$};
+    \node[boxblue, minimum width=30mm, minimum height=5.5mm] (sc) at (0,2.8)
+      {Skalierung $S/\sqrt{d_k}$};
+    \node[boxred,  minimum width=30mm, minimum height=5.5mm] (msk) at (0,1.7)
+      {Maskierung $+\, M$};
+    \node[boxblue, minimum width=30mm, minimum height=5.5mm] (sm) at (0,0.6)
+      {$\operatorname{softmax}$ (zeilenweise)};
+    \node[boxteal, minimum width=30mm, minimum height=5.5mm] (al) at (0,-0.5)
+      {$\alpha \in \mathbb{R}^{T\times T}$};
+    \node[boxblue, minimum width=30mm, minimum height=5.5mm] (av) at (0,-1.8)
+      {$\alpha\, V$};
+    \node[boxplain, minimum width=30mm, minimum height=6mm] (o) at (0,-3.0)
+      {Ausgabe $\in \mathbb{R}^{T\times d_v}$};
+
+    \draw[flowthin] (q.south) -- (-2.6,4.45) -- (0,4.45) -- (mm.north);
+    \draw[flowthin] (k.south) -- (mm.north);
+    \draw[flowthin] (mm) -- (sc);
+    \draw[flowthin] (sc) -- (msk);
+    \draw[flowthin] (msk) -- (sm);
+    \draw[flowthin] (sm) -- (al);
+    \draw[flowthin] (al) -- (av);
+    \draw[flow] (av) -- (o);
+
+    % ---- Weg der Wertvektoren ----
+    \draw[semithick, draw=black!60] (v.south) -- (2.6,-1.8);
+    \draw[flow] (2.6,-1.8) -- (av.east);
+    \node[lblsmall, rotate=270, anchor=south] at (2.72,2.0) {Wertvektoren $V$};
+
+    % ---- Erlaeuterungen rechts ----
+    \node[lbl, anchor=west, text width=46mm] at (3.30,3.9)
+      {$S_{ij}$ ist ein unnormiertes Maß der Relevanz von Position $j$ für Position $i$};
+    \node[lbl, anchor=west, text width=46mm] at (3.30,2.6)
+      {hält die Varianz der Logits bei $1$ und verhindert, dass der Softmax in Sättigungsbereiche gerät};
+    \node[lbl, anchor=west, text width=46mm] at (3.30,-0.5)
+      {jede Zeile ist eine Verteilung: $\sum_j \alpha_{ij}=1$. Gesperrte Positionen erhalten exakt das Gewicht $0$};
+
+    % ---- Erlaeuterungen links ----
+    \node[lbl, anchor=east, text width=30mm] at (-3.75,5.2)
+      {drei lineare Projektionen derselben Eingabe};
+    \draw[flowthin, draw=black!45] (-3.75,5.2) -- (q.west);
+
+    \node[boxred, anchor=east, text width=44mm] at (-2.05,1.7)
+      {$M_{ij}=-\infty$ blocks access from position $i$ to position $j$. The only point of intervention for causal and bidirectional masks};
+    \draw[flowthin, draw=figred] (-2.05,1.7) -- (msk.west);
+
+  \end{tikzpicture}
+  \caption[Berechnungsweg der skalierten Punktprodukt-Attention]{Berechnungsweg der maskierten skalierten Punktprodukt-Attention nach~\eqref{eq:masked-attention}. Aus derselben Eingabe $X$ entstehen über drei lineare Projektionen die Anfrage-, Schlüssel- und Wertmatrizen. Das Produkt $QK^{\top}$ liefert für jedes Positionspaar ein Relevanzmaß, das mit $1/\sqrt{d_k}$ skaliert und um den additiven Maskenterm $M$ ergänzt wird. Erst nach dieser Addition wird der Softmax zeilenweise angewandt, sodass gesperrte Positionen exakt das Gewicht null erhalten. Die Maske ist damit der einzige Eingriffspunkt, über den sich das Sichtbarkeitsverhalten des Modells verändern lässt, ohne Gewichte oder Positionskodierung anzutasten.}
+  \label{fig:attention}
+\end{figure}

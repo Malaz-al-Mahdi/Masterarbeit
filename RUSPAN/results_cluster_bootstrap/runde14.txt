@@ -1,0 +1,77 @@
+
+=== 3. Gepoolte Seed-Varianz (Gruppen aus Anhang A), t-Test mit gepoolter Varianz, Holm
+Gruppen: 1b_condiff 1b_concat 1b_diff 1b_gate 1b_tconcat 1b_bidir 1b_head 1b_norub 1b_condiff_ctx 1b_gate_ctx 1b_bidir_ctx 1b_head_ctx 1b_ctx_norub 3b_condiff 3b_condiff_v2 3b_concat 3b_diff 3b_gate 3b_tconcat 3b_bidir 3b_head 3b_norub 3b_condiff_ctx 3b_gate_ctx 3b_bidir_ctx 3b_head_ctx 3b_ctx_norub 7b_condiff 7b_concat 7b_gate 7b_bidir 7b_head
+Kontrolle beetle_condiff_llama1b_seed114514_verified: gerechnet 0.4724, Metrikdatei 0.4724; n alle/en/de 819/509/310
+
+=== 1. Beetle UQ, alle neun Fragen | fuenf mit englischen | vier mit deutschen Rubriktexten
+QWK      1b Rubrik ohne Kontext (fester Kopf)             -0.001 (w 0.068) ---    | +0.049 (w 0.124) ---    | -0.060 (w 0.152) ---   
+QWK      3b Rubrik ohne Kontext (fester Kopf)             +0.065 (w 0.089) Indiz  | +0.152 (w 0.111) Effekt | -0.030 (w 0.106) ---     ANDERS
+QWK      1b Kontext bei vorhandener Rubrik (fester Kopf)  +0.102 (w 0.068) Effekt | -0.024 (w 0.124) ---    | +0.301 (w 0.152) Effekt  ANDERS
+QWK      3b Kontext bei vorhandener Rubrik (fester Kopf)  +0.105 (w 0.089) Effekt | +0.025 (w 0.111) ---    | +0.225 (w 0.106) Effekt  ANDERS
+QWK      1b Kontext ohne Rubrik (fester Kopf)             +0.149 (w 0.037) Effekt | +0.062 (w 0.058) Effekt | +0.313 (w 0.083) Effekt
+QWK      3b Kontext ohne Rubrik (fester Kopf)             +0.187 (w 0.022) Effekt | +0.177 (w 0.044) Effekt | +0.234 (w 0.083) Effekt
+QWK      1b Rubrik zusaetzlich zum Kontext (fester Kopf)  -0.048 (w 0.033) Effekt | -0.038 (w 0.044) ---    | -0.072 (w 0.091) Indiz   ANDERS
+QWK      3b Rubrik zusaetzlich zum Kontext (fester Kopf)  -0.017 (w 0.032) ---    | +0.001 (w 0.064) ---    | -0.039 (w 0.083) ---   
+QWK      1b Kontext allein gegen Rubrik allein            +0.150 (w 0.068) Effekt | +0.014 (w 0.124) ---    | +0.373 (w 0.152) Effekt  ANDERS
+QWK      3b Kontext allein gegen Rubrik allein            +0.122 (w 0.089) Effekt | +0.024 (w 0.111) ---    | +0.264 (w 0.106) Effekt  ANDERS
+QWK      1b Kontext bei CONDIFF                           +0.052 (w 0.073) ---    | -0.093 (w 0.119) Indiz  | +0.286 (w 0.119) Effekt  ANDERS
+QWK      3b Kontext bei CONDIFF                           +0.100 (w 0.044) Effekt | +0.054 (w 0.031) Effekt | +0.170 (w 0.136) Effekt
+QWK      1b Span gegen festen Kopf                        +0.054 (w 0.073) ---    | +0.089 (w 0.124) Indiz  | +0.011 (w 0.152) ---     ANDERS
+QWK      3b Span gegen festen Kopf                        +0.027 (w 0.089) ---    | +0.012 (w 0.111) ---    | +0.049 (w 0.136) ---   
+QWK      7b Span gegen festen Kopf                        +0.003 (w 0.039) ---    | +0.028 (w 0.076) ---    | -0.024 (w 0.032) ---   
+QWK      1b Span gegen festen Kopf, Kontext               +0.004 (w 0.072) ---    | +0.020 (w 0.119) ---    | -0.005 (w 0.119) ---   
+QWK      3b Span gegen festen Kopf, Kontext               +0.022 (w 0.032) ---    | +0.041 (w 0.064) ---    | -0.005 (w 0.073) ---   
+QWK      1b Span+Kontext gegen Kontext allein             -0.044 (w 0.072) Indiz  | -0.019 (w 0.119) ---    | -0.077 (w 0.119) ---     ANDERS
+QWK      3b Span+Kontext gegen Kontext allein             +0.005 (w 0.031) ---    | +0.041 (w 0.044) Indiz  | -0.045 (w 0.083) ---     ANDERS
+QWK      1b CONCAT gegen CONDIFF                          -0.006 (w 0.073) ---    | -0.026 (w 0.100) ---    | +0.019 (w 0.114) ---   
+QWK      3b CONCAT gegen CONDIFF                          +0.002 (w 0.046) ---    | -0.017 (w 0.081) ---    | +0.051 (w 0.136) ---   
+QWK      7b CONCAT gegen CONDIFF                          -0.000 (w 0.058) ---    | -0.005 (w 0.039) ---    | -0.000 (w 0.091) ---   
+QWK      1b DIFF gegen CONDIFF                            -0.010 (w 0.073) ---    | -0.023 (w 0.110) ---    | +0.017 (w 0.112) ---   
+QWK      3b DIFF gegen CONDIFF                            +0.028 (w 0.048) ---    | +0.059 (w 0.083) Indiz  | -0.007 (w 0.136) ---     ANDERS
+QWK      1b GATE gegen CONDIFF                            -0.038 (w 0.118) ---    | -0.058 (w 0.193) ---    | -0.009 (w 0.112) ---   
+QWK      3b GATE gegen CONDIFF                            +0.006 (w 0.044) ---    | -0.003 (w 0.054) ---    | +0.026 (w 0.136) ---   
+QWK      7b GATE gegen CONDIFF                            -0.038 (w 0.044) Indiz  | -0.058 (w 0.081) Indiz  | -0.021 (w 0.051) ---   
+QWK      1b t-concat gegen CONDIFF                        +0.004 (w 0.073) ---    | -0.014 (w 0.120) ---    | +0.044 (w 0.112) ---   
+QWK      3b t-concat gegen CONDIFF                        -0.001 (w 0.064) ---    | -0.014 (w 0.125) ---    | +0.033 (w 0.136) ---   
+QWK      1b Bidirektional gegen kausal                    -0.016 (w 0.073) ---    | -0.032 (w 0.060) ---    | +0.021 (w 0.112) ---   
+QWK      3b Bidirektional gegen kausal                    -0.184 (w 0.147) Effekt | -0.143 (w 0.071) Effekt | -0.214 (w 0.190) Effekt
+QWK      7b Bidirektional gegen kausal                    -0.089 (w 0.038) Effekt | -0.085 (w 0.024) Effekt | -0.114 (w 0.110) Effekt
+QWK: 11 von 32 Urteilen anders ohne die deutschen Fragen
+Macro-F1 1b Rubrik ohne Kontext (fester Kopf)             -0.002 (w 0.041) ---    | +0.040 (w 0.057) ---    | -0.063 (w 0.075) Indiz 
+Macro-F1 3b Rubrik ohne Kontext (fester Kopf)             +0.015 (w 0.055) ---    | +0.056 (w 0.063) ---    | -0.037 (w 0.062) ---   
+Macro-F1 1b Kontext bei vorhandener Rubrik (fester Kopf)  +0.077 (w 0.041) Effekt | +0.001 (w 0.057) ---    | +0.191 (w 0.075) Effekt  ANDERS
+Macro-F1 3b Kontext bei vorhandener Rubrik (fester Kopf)  +0.057 (w 0.055) Effekt | +0.009 (w 0.063) ---    | +0.119 (w 0.056) Effekt  ANDERS
+Macro-F1 1b Kontext ohne Rubrik (fester Kopf)             +0.095 (w 0.024) Effekt | +0.052 (w 0.034) Effekt | +0.165 (w 0.043) Effekt
+Macro-F1 3b Kontext ohne Rubrik (fester Kopf)             +0.081 (w 0.047) Effekt | +0.056 (w 0.049) Effekt | +0.120 (w 0.062) Effekt
+Macro-F1 1b Rubrik zusaetzlich zum Kontext (fester Kopf)  -0.019 (w 0.020) Indiz  | -0.012 (w 0.019) ---    | -0.037 (w 0.024) Effekt  ANDERS
+Macro-F1 3b Rubrik zusaetzlich zum Kontext (fester Kopf)  -0.010 (w 0.024) ---    | +0.008 (w 0.038) ---    | -0.037 (w 0.046) ---   
+Macro-F1 1b Kontext allein gegen Rubrik allein            +0.097 (w 0.041) Effekt | +0.013 (w 0.057) ---    | +0.228 (w 0.075) Effekt  ANDERS
+Macro-F1 3b Kontext allein gegen Rubrik allein            +0.066 (w 0.055) Effekt | +0.000 (w 0.063) ---    | +0.157 (w 0.056) Effekt  ANDERS
+Macro-F1 1b Kontext bei CONDIFF                           +0.028 (w 0.051) ---    | -0.065 (w 0.068) Indiz  | +0.160 (w 0.039) Effekt  ANDERS
+Macro-F1 3b Kontext bei CONDIFF                           +0.054 (w 0.027) Effekt | +0.006 (w 0.031) ---    | +0.108 (w 0.054) Effekt  ANDERS
+Macro-F1 1b Span gegen festen Kopf                        +0.044 (w 0.041) Effekt | +0.073 (w 0.057) Effekt | +0.016 (w 0.075) ---   
+Macro-F1 3b Span gegen festen Kopf                        +0.018 (w 0.055) ---    | +0.025 (w 0.063) ---    | +0.013 (w 0.056) ---   
+Macro-F1 7b Span gegen festen Kopf                        -0.013 (w 0.016) Indiz  | -0.000 (w 0.037) ---    | -0.030 (w 0.041) Indiz   ANDERS
+Macro-F1 1b Span gegen festen Kopf, Kontext               -0.006 (w 0.051) ---    | +0.008 (w 0.068) ---    | -0.015 (w 0.039) ---   
+Macro-F1 3b Span gegen festen Kopf, Kontext               +0.015 (w 0.024) Indiz  | +0.022 (w 0.031) Indiz  | +0.002 (w 0.048) ---   
+Macro-F1 1b Span+Kontext gegen Kontext allein             -0.025 (w 0.051) Indiz  | -0.004 (w 0.068) ---    | -0.052 (w 0.039) Effekt  ANDERS
+Macro-F1 3b Span+Kontext gegen Kontext allein             +0.005 (w 0.011) ---    | +0.031 (w 0.038) ---    | -0.036 (w 0.048) ---   
+Macro-F1 1b CONCAT gegen CONDIFF                          -0.005 (w 0.028) ---    | -0.008 (w 0.030) ---    | +0.001 (w 0.046) ---   
+Macro-F1 3b CONCAT gegen CONDIFF                          +0.006 (w 0.027) ---    | -0.008 (w 0.026) ---    | +0.030 (w 0.054) ---   
+Macro-F1 7b CONCAT gegen CONDIFF                          +0.004 (w 0.024) ---    | -0.000 (w 0.037) ---    | +0.009 (w 0.062) ---   
+Macro-F1 1b DIFF gegen CONDIFF                            -0.013 (w 0.039) ---    | -0.021 (w 0.047) ---    | -0.004 (w 0.037) ---   
+Macro-F1 3b DIFF gegen CONDIFF                            +0.009 (w 0.027) ---    | +0.015 (w 0.040) ---    | +0.002 (w 0.054) ---   
+Macro-F1 1b GATE gegen CONDIFF                            -0.041 (w 0.046) Indiz  | -0.055 (w 0.091) Indiz  | -0.033 (w 0.037) ---   
+Macro-F1 3b GATE gegen CONDIFF                            +0.012 (w 0.027) ---    | -0.005 (w 0.060) ---    | +0.035 (w 0.054) ---   
+Macro-F1 7b GATE gegen CONDIFF                            -0.013 (w 0.026) ---    | -0.025 (w 0.045) ---    | +0.001 (w 0.041) ---   
+Macro-F1 1b t-concat gegen CONDIFF                        -0.008 (w 0.040) ---    | -0.016 (w 0.035) ---    | +0.003 (w 0.063) ---   
+Macro-F1 3b t-concat gegen CONDIFF                        +0.003 (w 0.027) ---    | -0.002 (w 0.055) ---    | +0.016 (w 0.057) ---   
+Macro-F1 1b Bidirektional gegen kausal                    -0.041 (w 0.028) Effekt | -0.074 (w 0.026) Effekt | -0.008 (w 0.037) ---   
+Macro-F1 3b Bidirektional gegen kausal                    -0.066 (w 0.051) Effekt | -0.062 (w 0.031) Effekt | -0.082 (w 0.075) Effekt
+Macro-F1 7b Bidirektional gegen kausal                    -0.058 (w 0.030) Effekt | -0.054 (w 0.037) Effekt | -0.079 (w 0.041) Effekt
+Macro-F1: 9 von 32 Urteilen anders ohne die deutschen Fragen
+
+=== 2. Rubrikstufen gegen Stufen der Testantworten
+beetle uq: 9 von 9 Fragen mit genau denselben Stufen, zweistufig []
+scientsbank uq: 15 von 15 Fragen mit genau denselben Stufen, zweistufig ['EM.33b', 'PS.2b']
+scientsbank ud: 46 von 46 Fragen mit genau denselben Stufen, zweistufig ['HB.42b', 'WA.12a', 'WA.12b', 'WA.16b', 'WA.17b', 'WA.20b', 'WA.7b']

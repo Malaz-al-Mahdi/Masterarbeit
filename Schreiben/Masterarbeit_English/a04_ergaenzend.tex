@@ -1,0 +1,161 @@
+% Belegtabellen zu Kapitel 5: Einzellaeufe und Vergleiche mit abweichendem Urteil.
+\chapter{Supplementary Tables}
+\label{app:ergaenzend}
+
+Tables~\ref{tab:asap-fusion} to~\ref{tab:beetle-bidir} contain the single runs on the fusion mechanisms on ASAP-SAS and on the partial removal of the causal mask (Sections~\ref{sec:analyse-fusion} and~\ref{sec:analyse-bidir}). Tables~\ref{tab:metrik} to~\ref{tab:metrik-rq2} list the $55$ comparisons whose verdict differs between QWK and Macro-$F_1$ (Section~\ref{sec:metrikrobustheit}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): fusion mechanisms with causal attention. Single runs, seed $114\,514$. Bold: highest value per column.}
+  \label{tab:asap-fusion}
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Llama-3.2-1B}} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B}} & \multicolumn{3}{c}{\textbf{Mistral-7B}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+    & QWK & $F_1$ & Acc & QWK & $F_1$ & Acc & QWK & $F_1$ & Acc \\
+    \midrule
+    CONDIFF & 0.818 & 0.729 & 0.767 & 0.838 & 0.762 & 0.786 & \textbf{0.860} & \textbf{0.803} & \textbf{0.809} \\
+    CONCAT  & 0.828 & \textbf{0.750} & \textbf{0.781} & \textbf{0.842} & \textbf{0.769} & \textbf{0.796} & 0.855 & 0.788 & 0.800 \\
+    GATE    & \textbf{0.829} & \textbf{0.750} & 0.777 & 0.841 & 0.765 & 0.789 & 0.858 & 0.790 & 0.801 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): attention mask with CONDIFF, sorted by the number of bidirectional layers $n_{\text{bidir}}$. Single runs, seed $114\,514$. Three seeds in Tables~\ref{tab:bidirfull}, \ref{tab:bidirfull-1b} and~\ref{tab:bidirfull-7b}. Bold: highest value per column.}
+  \label{tab:asap-bidir}
+  \begin{tabular}{@{}lrccrccrcc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Llama-3.2-1B} ($L=16$)} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B} ($L=28$)} & \multicolumn{3}{c}{\textbf{Mistral-7B} ($L=32$)} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+    Condition & $n_{\text{bidir}}$ & QWK & $F_1$ & $n_{\text{bidir}}$ & QWK & $F_1$ & $n_{\text{bidir}}$ & QWK & $F_1$ \\
+    \midrule
+    $0$ (causal) & 0  & 0.818 & 0.729 & 0  & 0.838 & 0.762 & 0  & \textbf{0.860} & \textbf{0.803} \\
+    $1$ & 1  & 0.821 & 0.743 & 1  & \textbf{0.843} & \textbf{0.773} & 1  & 0.849 & 0.782 \\
+    $\lfloor 0.2L \rfloor$ & 3  & 0.822 & 0.745 & 5  & 0.836 & 0.764 & 6  & 0.851 & 0.784 \\
+    $\lfloor 0.4L \rfloor$ & 6  & 0.822 & 0.738 & 11 & 0.834 & 0.765 & 12 & 0.845 & 0.783 \\
+    $\lfloor 0.6L \rfloor$ & 9  & 0.819 & 0.744 & 16 & 0.834 & 0.765 & 19 & 0.855 & 0.792 \\
+    $\lfloor 0.8L \rfloor$ & 12 & 0.823 & 0.748 & 22 & 0.839 & 0.767 & 25 & 0.847 & 0.787 \\
+    $L$ (full)   & 16 & \textbf{0.825} & \textbf{0.754} & 28 & 0.840 & 0.770 & 32 & 0.853 & 0.782 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle and SciEntsBank, Llama-3.2-1B: attention mask with CONDIFF, QWK, sorted by $n_{\text{bidir}}$. Single runs, seed $114\,514$. The corresponding single runs of Llama-3.2-3B and Mistral-7B are not listed. Causal reference: the first run with seed $114\,514$ (Section~\ref{sec:seedvarianz}), from the same training round as the runs with a modified mask. Bold: highest value per column.}
+  \label{tab:beetle-bidir}
+  \begin{tabular}{@{}lrccrccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Beetle, Llama-3.2-1B}} & \multicolumn{4}{c}{\textbf{SciEntsBank, Llama-3.2-1B}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-8}
+    Condition & $n_{\text{bidir}}$ & UA & UQ & $n_{\text{bidir}}$ & UA & UQ & UD \\
+    \midrule
+    $0$ (causal) & 0  & 0.696 & 0.532 & 0  & \textbf{0.705} & \textbf{0.582} & 0.572 \\
+    $1$ & 1  & 0.707 & \textbf{0.544} & 1  & 0.691 & 0.547 & 0.558 \\
+    $\lfloor 0.2L \rfloor$ & 3  & 0.711 & 0.526 & 3  & 0.697 & 0.551 & 0.555 \\
+    $\lfloor 0.4L \rfloor$ & 6  & 0.691 & 0.472 & 6  & 0.683 & 0.571 & 0.561 \\
+    $\lfloor 0.6L \rfloor$ & 9  & 0.724 & 0.503 & 9  & 0.681 & 0.533 & 0.541 \\
+    $\lfloor 0.8L \rfloor$ & 12 & \textbf{0.750} & 0.413 & 12 & 0.704 & 0.567 & \textbf{0.589} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Pairwise comparisons with three seeds whose verdict differs between QWK and Macro-$F_1$. $\Delta$: first minus second condition, \enquote{---}: not demonstrable, context: question and reference answer.}
+  \label{tab:metrik}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Sect.} & \textbf{Comparison} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Verdict} & \textbf{$\Delta$ $F_1$} & \textbf{Verdict} \\
+    \midrule
+    \ref{sec:analyse-rq1} & Beetle 1B: span alignment vs.\ fixed head & UQ & $+0.054$ & --- & $+0.044$ & effect \\
+    \ref{sec:analyse-rq1} & Beetle 7B: span alignment vs.\ fixed head & UQ & $+0.003$ & --- & $-0.013$ & indication \\
+    \ref{sec:analyse-rq1} & SciEntsBank 7B: span alignment vs.\ fixed head & UA & $-0.010$ & --- & $-0.013$ & indication \\
+    \ref{sec:analyse-rq1} & SciEntsBank 1B: span alignment vs.\ fixed head & UD & $+0.014$ & --- & $+0.019$ & effect \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B: span alignment vs.\ fixed head & UD & $-0.026$ & effect & $+0.014$ & effect \\
+    \ref{sec:analyse-rq1} & SciEntsBank 1B with context: span alignment vs.\ fixed head & UD & $+0.012$ & --- & $+0.012$ & indication \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B with context: span alignment vs.\ fixed head & UQ & $+0.018$ & --- & $+0.030$ & effect \\
+    \ref{sec:analyse-rq1} & Beetle 3B with context: span alignment vs.\ fixed head & UQ & $+0.022$ & --- & $+0.015$ & indication \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B: context gain of span alignment & UD & $+0.039$ & effect & $+0.007$ & --- \\
+    \addlinespace
+    \ref{sec:analyse-encoder-llm} & Beetle: BERT vs.\ 1B & UA & $-0.193$ & indication & $-0.190$ & effect \\
+    \addlinespace
+    \ref{sec:analyse-transfer} & Beetle 1B: transfer from ASAP-SAS with vs.\ without context & UA & $+0.139$ & indication & $+0.072$ & effect \\
+    \ref{sec:analyse-transfer} & Beetle 1B: transfer from ASAP-SAS with vs.\ without context & UQ & $+0.112$ & indication & $+0.061$ & effect \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Continuation of Table~\ref{tab:metrik} (task information).}
+  \label{tab:metrik-rubrik}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Sect.} & \textbf{Comparison} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Verdict} & \textbf{$\Delta$ $F_1$} & \textbf{Verdict} \\
+    \midrule
+    \ref{sec:rubriktext} & SciEntsBank 1B: context with vs.\ without rubric & UQ & $+0.015$ & --- & $+0.019$ & indication \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: context with vs.\ without rubric & UD & $+0.006$ & --- & $+0.029$ & effect \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: context only vs.\ rubric only & UQ & $+0.063$ & effect & $+0.012$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: context only vs.\ rubric only & UD & $+0.066$ & effect & $+0.006$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: context and rubric vs.\ rubric only & UQ & $+0.078$ & effect & $+0.031$ & indication \\
+    \ref{sec:rubriktext} & Beetle 1B: context with vs.\ without rubric & UA & $-0.036$ & indication & $-0.027$ & --- \\
+    \ref{sec:rubriktext} & Beetle 1B: context with vs.\ without rubric & UQ & $-0.048$ & effect & $-0.019$ & indication \\
+    \ref{sec:rubriktext} & Beetle 1B: rubric vs.\ neither & UA & $+0.054$ & indication & $+0.040$ & effect \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context only vs.\ rubric only & UA & $+0.063$ & effect & $+0.023$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context only vs.\ rubric only & UQ & $+0.137$ & effect & $+0.028$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context and rubric vs.\ rubric only & UA & $+0.043$ & effect & $+0.005$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context and rubric vs.\ rubric only & UQ & $+0.104$ & effect & $+0.025$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context and rubric vs.\ rubric only & UD & $+0.016$ & --- & $+0.028$ & indication \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: context with vs.\ without rubric & UD & $+0.014$ & --- & $+0.032$ & effect \\
+    \ref{sec:rubriktext} & Beetle 3B: context only vs.\ rubric only & UA & $+0.080$ & indication & $+0.053$ & effect \\
+    \ref{sec:rubriktext} & Beetle 3B: context and rubric vs.\ rubric only & UA & $+0.060$ & --- & $+0.042$ & effect \\
+    \ref{sec:rubriktext} & Beetle 3B: rubric vs.\ neither & UQ & $+0.065$ & indication & $+0.015$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Continuation of Table~\ref{tab:metrik} (RQ2).}
+  \label{tab:metrik-rq2}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Sect.} & \textbf{Comparison} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Verdict} & \textbf{$\Delta$ $F_1$} & \textbf{Verdict} \\
+    \midrule
+    \ref{sec:analyse-fusion} & Beetle 1B: CONDIFF vs.\ CONCAT & UA & $+0.005$ & --- & $+0.006$ & indication \\
+    \ref{sec:analyse-fusion} & Beetle 1B: CONDIFF vs.\ GATE & UQ & $+0.038$ & --- & $+0.041$ & indication \\
+    \ref{sec:analyse-fusion} & Beetle 1B: CONCAT vs.\ GATE & UQ & $+0.032$ & --- & $+0.036$ & indication \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: CONDIFF vs.\ CONCAT & UD & $-0.017$ & --- & $-0.011$ & indication \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: CONCAT vs.\ GATE & UD & $+0.017$ & --- & $+0.019$ & indication \\
+    \ref{sec:analyse-fusion} & Beetle 1B: DIFF vs.\ CONDIFF & UA & $-0.019$ & --- & $-0.014$ & effect \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF vs.\ CONDIFF & UQ & $-0.016$ & --- & $-0.018$ & indication \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF vs.\ CONCAT & UQ & $-0.041$ & indication & $-0.027$ & effect \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF vs.\ GATE & UQ & $-0.036$ & effect & $-0.006$ & --- \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF vs.\ CONCAT & UD & $-0.012$ & --- & $-0.015$ & effect \\
+    \ref{sec:analyse-fusion} & Beetle 3B: DIFF vs.\ GATE & UA & $-0.017$ & indication & $-0.009$ & effect \\
+    \ref{sec:analyse-fusion} & SciEntsBank 3B: CONDIFF vs.\ GATE & UQ & $-0.049$ & indication & $-0.019$ & --- \\
+    \ref{sec:analyse-fusion} & SciEntsBank 3B: DIFF vs.\ GATE & UA & $-0.014$ & --- & $-0.012$ & indication \\
+    \ref{sec:analyse-fusion} & Beetle 7B: CONDIFF vs.\ GATE & UQ & $+0.038$ & indication & $+0.013$ & --- \\
+    \addlinespace
+    \ref{sec:analyse-anker} & SciEntsBank 1B: t-concat vs.\ CONCAT & UQ & $-0.033$ & --- & $-0.029$ & effect \\
+    \ref{sec:analyse-anker} & SciEntsBank 1B: t-concat vs.\ CONCAT & UD & $-0.011$ & --- & $-0.014$ & effect \\
+    \addlinespace
+    \ref{sec:analyse-bidir} & Beetle 1B: bidirectional vs.\ causal & UQ & $-0.016$ & --- & $-0.041$ & effect \\
+    \ref{sec:analyse-bidir} & Beetle 7B: bidirectional vs.\ causal & UA & $+0.023$ & --- & $+0.017$ & effect \\
+    \ref{sec:analyse-modellgroesse} & Beetle 3B: learning rate $2 \cdot 10^{-4}$ vs.\ $5 \cdot 10^{-5}$ & UQ & $+0.029$ & --- & $+0.026$ & indication \\
+    \ref{sec:analyse-modellgroesse} & Beetle: 7B vs.\ 1B & UQ & $+0.095$ & effect & $+0.025$ & indication \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank: 7B vs.\ 3B & UQ & $+0.064$ & effect & $+0.026$ & --- \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank: 7B vs.\ 3B & UD & $+0.024$ & indication & $+0.006$ & --- \\
+    \ref{sec:analyse-modellgroesse} & Beetle with context: 3B vs.\ 1B & UA & $+0.056$ & effect & $+0.024$ & indication \\
+    \ref{sec:analyse-modellgroesse} & Beetle with context: 3B vs.\ 1B & UQ & $+0.082$ & effect & $+0.019$ & --- \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank with context: 3B vs.\ 1B & UA & $+0.041$ & effect & $+0.015$ & indication \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank with context: 3B vs.\ 1B & UD & $+0.030$ & effect & $+0.008$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}

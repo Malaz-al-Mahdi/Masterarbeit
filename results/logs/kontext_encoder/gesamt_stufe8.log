@@ -1,0 +1,41 @@
+==================================================================
+run_kontext_encoder.sh  Start 03.12. 21:22  Stufen: 8  STUFE5=auto  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-03 21:22 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+Reproduktionsprobe: Llama=offen  Encoder=offen
+=== Stufe 8: ASAP-SAS mit Kontext, Llama-3.2-1B (in-domain und Transfer) 03.12. 21:22 ===
+=== transfer_asap_condiff_ctx_llama1b === 03.12. 21:22  (frei: 76 GB)
+    fertig nach 60 min: asap_sas_ua QWK 0.833  beetle_ua QWK 0.022  beetle_uq QWK 0.044  scientsbank_ua QWK 0.130  scientsbank_uq QWK 0.082  scientsbank_ud QWK 0.099
+--- gesichert: 1 Laeufe in /workspace/results_kontext_encoder.zip (03.12. 22:22)
+    ASAP-Testwerte abgelegt als asap_condiff_ctx_llama1b: ua QWK 0.833
+--- gesichert: 2 Laeufe in /workspace/results_kontext_encoder.zip (03.12. 22:22)
+=== transfer_asap_condiff_ctx_llama1b_seed1 === 03.12. 22:22  (frei: 76 GB)
+    fertig nach 59 min: asap_sas_ua QWK 0.839  beetle_ua QWK 0.233  beetle_uq QWK 0.117  scientsbank_ua QWK 0.208  scientsbank_uq QWK 0.106  scientsbank_ud QWK 0.184
+--- gesichert: 3 Laeufe in /workspace/results_kontext_encoder.zip (03.12. 23:22)
+    ASAP-Testwerte abgelegt als asap_condiff_ctx_llama1b_seed1: ua QWK 0.839
+--- gesichert: 4 Laeufe in /workspace/results_kontext_encoder.zip (03.12. 23:22)
+=== transfer_asap_condiff_ctx_llama1b_seed2 === 03.12. 23:22  (frei: 76 GB)
+    fertig nach 60 min: asap_sas_ua QWK 0.832  beetle_ua QWK 0.157  beetle_uq QWK 0.174  scientsbank_ua QWK 0.143  scientsbank_uq QWK 0.105  scientsbank_ud QWK 0.175
+--- gesichert: 5 Laeufe in /workspace/results_kontext_encoder.zip (04.12. 00:22)
+    ASAP-Testwerte abgelegt als asap_condiff_ctx_llama1b_seed2: ua QWK 0.832
+--- gesichert: 6 Laeufe in /workspace/results_kontext_encoder.zip (04.12. 00:22)
+=== STUFE 8 FERTIG 04.12. 00:22 ===
+--- gesichert: 6 Laeufe in /workspace/results_kontext_encoder.zip (04.12. 00:22)
+
+==================================================================
+Abschlusspruefung 04.12. 00:22: 6 erwartete Laeufe
+ALLE 6 LAEUFE VOLLSTAENDIG.
+Ergebnisse: /workspace/results_kontext_encoder.zip   Protokolle: logs_kontext/
+==================================================================

@@ -1,0 +1,162 @@
+==================================================================
+run_gutachten2.sh  Start 16.12. 17:08  Stufen: W R 7  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-16 17:08 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 615.71.09
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe W: warte auf run_gutachten.sh 16.12. 17:09 ===
+==================================================================
+run_gutachten2.sh  Start 17.12. 00:48  Stufen: W R 7  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-17 00:48 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 615.71.09
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe W: warte auf run_gutachten.sh 17.12. 00:48 ===
+==================================================================
+run_gutachten2.sh  Start 17.12. 00:51  Stufen: W R 7  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-17 00:51 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 615.71.09
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe W: warte auf run_gutachten.sh 17.12. 00:51 ===
+==================================================================
+run_gutachten2.sh  Start 17.12. 00:53  Stufen: W R 7  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-17 00:53 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 615.71.09
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe W: warte auf run_gutachten.sh 17.12. 00:53 ===
+==================================================================
+run_gutachten2.sh  Start 17.12. 04:17  Stufen: W R 7  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-17 04:17 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe W: warte auf run_gutachten.sh 17.12. 04:17 ===
+=== run_gutachten.sh beendet, Teil 2 beginnt 17.12. 13:11 ===
+=== Stufe R: Wiederholungstest 3B auf derselben Instanz 17.12. 13:11 ===
+=== beetle_bidirfull_llama3b_seed114514_v3 === 17.12. 13:11  (frei: 125 GB)
+    fertig nach 24 min: ua QWK 0.616  uq QWK 0.418
+--- gesichert: 55 Laeufe in /workspace/results_gutachten.zip (17.12. 13:36)
+--- gesichert: 55 Laeufe in /workspace/results_gutachten.zip (17.12. 13:36)
+Wiederholungstest bitgleich: ja
+Wiederholung auf derselben Instanz bitgleich (beetle_bidirfull_llama3b_seed114514_v3 vs beetle_bidirfull_llama3b_seed114514_v2): ja
+  ua: v2 QWK 0.6157  v3 QWK 0.6157
+  uq: v2 QWK 0.4182  v3 QWK 0.4182
+=== Stufe 7: 3B mit Kontext auf dieser Instanz 17.12. 13:36 ===
+=== beetle_condiff_ctx_llama3b_seed114514_v2 === 17.12. 13:36  (frei: 125 GB)
+    fertig nach 28 min: ua QWK 0.810  uq QWK 0.659
+--- gesichert: 56 Laeufe in /workspace/results_gutachten.zip (17.12. 14:04)
+=== beetle_condiff_ctx_llama3b_seed1_v2 === 17.12. 14:04  (frei: 124 GB)
+    fertig nach 28 min: ua QWK 0.801  uq QWK 0.629
+--- gesichert: 57 Laeufe in /workspace/results_gutachten.zip (17.12. 14:33)
+=== beetle_condiff_ctx_llama3b_seed2_v2 === 17.12. 14:33  (frei: 124 GB)
+    fertig nach 28 min: ua QWK 0.797  uq QWK 0.643
+--- gesichert: 58 Laeufe in /workspace/results_gutachten.zip (17.12. 15:01)
+=== scientsbank_condiff_ctx_llama3b_seed114514_v2 === 17.12. 15:01  (frei: 123 GB)
+    fertig nach 37 min: ua QWK 0.788  uq QWK 0.696  ud QWK 0.670
+--- gesichert: 59 Laeufe in /workspace/results_gutachten.zip (17.12. 15:39)
+=== scientsbank_condiff_ctx_llama3b_seed1_v2 === 17.12. 15:39  (frei: 123 GB)
+    fertig nach 37 min: ua QWK 0.806  uq QWK 0.675  ud QWK 0.654
+--- gesichert: 60 Laeufe in /workspace/results_gutachten.zip (17.12. 16:17)
+=== scientsbank_condiff_ctx_llama3b_seed2_v2 === 17.12. 16:17  (frei: 123 GB)
+    fertig nach 37 min: ua QWK 0.810  uq QWK 0.643  ud QWK 0.651
+--- gesichert: 61 Laeufe in /workspace/results_gutachten.zip (17.12. 16:54)
+=== beetle_seqclass_ctx_llama3b_seed114514_v2 === 17.12. 16:54  (frei: 122 GB)
+    fertig nach 28 min: ua QWK 0.806  uq QWK 0.638
+--- gesichert: 62 Laeufe in /workspace/results_gutachten.zip (17.12. 17:23)
+=== beetle_seqclass_ctx_llama3b_seed1_v2 === 17.12. 17:23  (frei: 122 GB)
+    fertig nach 28 min: ua QWK 0.751  uq QWK 0.606
+--- gesichert: 63 Laeufe in /workspace/results_gutachten.zip (17.12. 17:51)
+=== beetle_seqclass_ctx_llama3b_seed2_v2 === 17.12. 17:51  (frei: 122 GB)
+    fertig nach 28 min: ua QWK 0.789  uq QWK 0.622
+--- gesichert: 64 Laeufe in /workspace/results_gutachten.zip (17.12. 18:19)
+=== scientsbank_seqclass_ctx_llama3b_seed114514_v2 === 17.12. 18:19  (frei: 121 GB)
+    fertig nach 37 min: ua QWK 0.799  uq QWK 0.650  ud QWK 0.669
+--- gesichert: 65 Laeufe in /workspace/results_gutachten.zip (17.12. 18:57)
+=== scientsbank_seqclass_ctx_llama3b_seed1_v2 === 17.12. 18:57  (frei: 121 GB)
+    fertig nach 37 min: ua QWK 0.780  uq QWK 0.630  ud QWK 0.648
+--- gesichert: 66 Laeufe in /workspace/results_gutachten.zip (17.12. 19:34)
+=== scientsbank_seqclass_ctx_llama3b_seed2_v2 === 17.12. 19:34  (frei: 121 GB)
+    fertig nach 37 min: ua QWK 0.785  uq QWK 0.682  ud QWK 0.669
+--- gesichert: 67 Laeufe in /workspace/results_gutachten.zip (17.12. 20:12)
+=== beetle_seqclass_ctx_norub_llama3b_seed114514_v2 === 17.12. 20:12  (frei: 120 GB)
+    fertig nach 16 min: ua QWK 0.788  uq QWK 0.653
+--- gesichert: 68 Laeufe in /workspace/results_gutachten.zip (17.12. 20:29)
+=== beetle_seqclass_ctx_norub_llama3b_seed1_v2 === 17.12. 20:29  (frei: 120 GB)
+    fertig nach 16 min: ua QWK 0.818  uq QWK 0.632
+--- gesichert: 69 Laeufe in /workspace/results_gutachten.zip (17.12. 20:45)
+=== beetle_seqclass_ctx_norub_llama3b_seed2_v2 === 17.12. 20:45  (frei: 119 GB)
+    fertig nach 16 min: ua QWK 0.801  uq QWK 0.632
+--- gesichert: 70 Laeufe in /workspace/results_gutachten.zip (17.12. 21:01)
+=== scientsbank_seqclass_ctx_norub_llama3b_seed114514_v2 === 17.12. 21:01  (frei: 119 GB)
+    fertig nach 23 min: ua QWK 0.798  uq QWK 0.688  ud QWK 0.642
+--- gesichert: 71 Laeufe in /workspace/results_gutachten.zip (17.12. 21:25)
+=== scientsbank_seqclass_ctx_norub_llama3b_seed1_v2 === 17.12. 21:25  (frei: 119 GB)
+    fertig nach 22 min: ua QWK 0.809  uq QWK 0.678  ud QWK 0.642
+--- gesichert: 72 Laeufe in /workspace/results_gutachten.zip (17.12. 21:48)
+=== scientsbank_seqclass_ctx_norub_llama3b_seed2_v2 === 17.12. 21:48  (frei: 118 GB)
+    fertig nach 22 min: ua QWK 0.816  uq QWK 0.693  ud QWK 0.658
+--- gesichert: 73 Laeufe in /workspace/results_gutachten.zip (17.12. 22:10)
+=== STUFE 7 FERTIG 17.12. 22:10 ===
+--- gesichert: 73 Laeufe in /workspace/results_gutachten.zip (17.12. 22:10)
+
+==================================================================
+Abschlusspruefung 17.12. 22:10: 19 erwartete Laeufe
+ALLE 19 LAEUFE VOLLSTAENDIG.
+--- Wiederholungstest:
+Wiederholung auf derselben Instanz bitgleich (beetle_bidirfull_llama3b_seed114514_v3 vs beetle_bidirfull_llama3b_seed114514_v2): ja
+  ua: v2 QWK 0.6157  v3 QWK 0.6157
+  uq: v2 QWK 0.4182  v3 QWK 0.4182
+Ergebnisse: /workspace/results_gutachten.zip   Protokolle: logs_gutachten/
+==================================================================

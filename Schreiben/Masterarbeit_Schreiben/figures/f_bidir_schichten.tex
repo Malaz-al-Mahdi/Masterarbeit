@@ -1,0 +1,48 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ---- Legende ----
+    \fill[figblue!45] (0.0,4.30) rectangle ++(0.5,0.26);
+    \draw[black!35, line width=0.15pt] (0.0,4.30) rectangle ++(0.5,0.26);
+    \node[lbl, anchor=west] at (0.65,4.43) {Schicht rechnet kausal};
+    \fill[figorange!65] (4.2,4.30) rectangle ++(0.5,0.26);
+    \draw[black!35, line width=0.15pt] (4.2,4.30) rectangle ++(0.5,0.26);
+    \node[lbl, anchor=west] at (4.85,4.43) {Schicht rechnet bidirektional};
+
+    % ---- Spalten ----
+    \foreach \cc/\rhotext/\nb in {0/{kausal}/0, 1/{$1$}/1, 2/{$\lfloor 0{,}2L \rfloor$}/3,
+                                  3/{$\lfloor 0{,}4L \rfloor$}/6, 4/{$\lfloor 0{,}6L \rfloor$}/9, 5/{$\lfloor 0{,}8L \rfloor$}/12,
+                                  6/{$L$}/16} {
+      \pgfmathsetmacro{\xx}{\cc*1.55}
+      \foreach \ll in {1,...,16} {
+        \pgfmathtruncatemacro{\isbi}{(\ll > 16-\nb) ? 1 : 0}
+        \ifnum\isbi=1\relax
+          \fill[figorange!65] (\xx,\ll*0.22) rectangle ++(0.95,0.20);
+        \else
+          \fill[figblue!45] (\xx,\ll*0.22) rectangle ++(0.95,0.20);
+        \fi
+        \draw[black!30, line width=0.15pt] (\xx,\ll*0.22) rectangle ++(0.95,0.20);
+      }
+      \node[lbl, anchor=north] at (\xx+0.475,-0.05) {\rhotext};
+      \node[lblsmall, anchor=north] at (\xx+0.475,-0.5) {$n_{\text{bidir}}=\nb$};
+    }
+
+    % ---- Achsenbeschriftung ----
+    \node[lblsmall, anchor=east] at (-0.12,0.32) {Schicht $1$};
+    \node[lblsmall, anchor=east] at (-0.12,3.62) {Schicht $16$};
+    \node[lbl, anchor=south, rotate=90] at (-1.30,2.0) {Schichtstapel des Backbones};
+
+    % ---- Hinweis auf den Randfall ----
+    \node[boxred, anchor=north, text width=44mm] at (1.75,-1.15)
+      {Kleinste Bedingung: Nur die oberste Schicht rechnet bidirektional.};
+    \draw[flowthin, draw=figred] (1.75,-1.15) -- (1.55,-0.85);
+
+    \node[boxgreen, anchor=north, text width=40mm] at (9.30,-1.15)
+      {Vollständig bidirektional: alle $L = 16$ Schichten.};
+    \draw[flowthin, draw=figgreen] (9.30,-1.15) -- (9.775,-0.85);
+
+  \end{tikzpicture}
+  \caption[Schichtweise Aufhebung der kausalen Maske]{Anteilige Aufhebung der Kausalität am Beispiel von Llama-3.2-1B ($L=16$): Die bidirektionalen Schichten bilden stets die oberste Gruppe. $\lfloor \cdot \rfloor$: abgerundeter Anteil der Schichtzahl (vgl.~\eqref{eq:bidir-normalize}).}
+  \label{fig:bidir-schichten}
+\end{figure}

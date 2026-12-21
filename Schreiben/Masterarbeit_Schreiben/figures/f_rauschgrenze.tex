@@ -1,0 +1,49 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ---- Legende ----
+    \draw[black!65, thick] (0.20,4.55) -- (0.20,4.95);
+    \node[lbl, anchor=west] at (0.40,4.75) {$=$ ein Trainingslauf mit einer bestimmten Zufallssaat};
+
+    % ---- Variante A ----
+    \foreach \x in {2.30, 3.10, 4.50} {
+      \draw[figblue, thick] (\x,3.30) -- (\x,3.90);
+    }
+    \draw[decorate, decoration={brace, amplitude=4pt}, draw=figblue]
+      (2.30,4.02) -- (4.50,4.02);
+    \node[lbl, text=figblue, anchor=south] at (3.40,4.18) {Spannweite $w_A$};
+    \node[grouplbl, text=figblue, anchor=east] at (2.10,3.60) {Variante A};
+
+    % ---- Variante B ----
+    \foreach \x in {3.20, 3.80, 4.70} {
+      \draw[figorange, thick] (\x,2.10) -- (\x,2.70);
+    }
+    \draw[decorate, decoration={brace, mirror, amplitude=4pt}, draw=figorange]
+      (3.20,1.98) -- (4.70,1.98);
+    \node[lbl, text=figorange, anchor=west] at (4.85,1.98) {Spannweite $w_B$};
+    \node[grouplbl, text=figorange, anchor=east] at (3.00,2.40) {Variante B};
+
+    % ---- Mittelwerte und deren Differenz ----
+    \draw[densely dashed, black!45] (3.30,3.30) -- (3.30,0.80);
+    \draw[densely dashed, black!45] (3.90,2.10) -- (3.90,0.80);
+    \draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}, semithick, black]
+      (3.30,1.05) -- (3.90,1.05);
+    \node[lbl, anchor=west, text width=44mm] at (4.30,1.05)
+      {Differenz der beiden Mittelwerte};
+
+    % ---- Achse ----
+    \draw[flow] (0,0.55) -- (11.2,0.55);
+    \node[lbl, anchor=west] at (11.3,0.55) {QWK};
+    \node[lbl, anchor=north] at (4.5,0.35) {schematisch, die Achse trägt bewusst keine Skalenwerte};
+
+    % ---- Fazit ----
+    \node[boxred, anchor=north west, text width=45mm] at (6.70,4.35)
+      {Die Differenz ist \emph{kleiner} als die Streuung innerhalb einer einzelnen Variante.};
+    \node[lbl, anchor=north west, text width=47mm] at (6.65,3.05)
+      {$\Rightarrow$ Sie lässt sich durch bloßen Wechsel der Zufallssaat erklären und wird nicht als Effekt der Architektur gewertet.};
+
+  \end{tikzpicture}
+  \caption[Rauschgrenze und Interpretierbarkeit von Unterschieden]{Schematische Auswertungsregel: Striche markieren Läufe mit unterschiedlicher Zufallssaat, Klammern die Spannweite~\eqref{eq:seedspread}. Liegt die Differenz der Mittelwerte unterhalb der Spannweite, wird sie nicht als Effekt interpretiert. Die vollständige Regel (Abschnitt~\ref{sec:seedvarianz}) vergleicht mit der größeren der beiden Spannweiten und vermerkt disjunkte Spannweiten zusätzlich als schwachen Hinweis.}
+  \label{fig:rauschgrenze}
+\end{figure}

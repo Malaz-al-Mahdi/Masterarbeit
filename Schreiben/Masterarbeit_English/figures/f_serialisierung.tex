@@ -1,0 +1,50 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ============ Sequenzstreifen ============
+    \foreach \xa/\tw/\st/\txt in {
+        0.00/20mm/boxgray/{\ttfamily <question> $q$ </question>},
+        2.30/22mm/boxgray/{\ttfamily <sample solution> $a^{\ast}$ </sample solution>},
+        4.80/17mm/boxorange/{\ttfamily <answer> $a$ </answer>},
+        6.80/16mm/boxteal/{\ttfamily <rubric> $\tau_0$ </rubric>},
+        8.70/16mm/boxteal/{\ttfamily <rubric> $\tau_1$ </rubric>},
+        10.60/16mm/boxteal/{\ttfamily <rubric> $\tau_2$ </rubric>}} {
+      \node[\st, anchor=north west, minimum height=10mm, text width=\tw, font=\tiny, align=center]
+        at (\xa,0.5) {\txt};
+    }
+
+    % Pooling-Anker
+    \foreach \xb in {8.55, 10.45, 12.35} {
+      \fill[figteal] (\xb,-0.55) -- (\xb-0.13,-0.82) -- (\xb+0.13,-0.82) -- cycle;
+    }
+    \fill[figblue] (12.35,0.55) -- (12.22,0.82) -- (12.48,0.82) -- cycle;
+
+    % ============ gepoolte Repraesentationen ============
+    \node[boxteal, minimum width=11mm, minimum height=5.5mm, font=\scriptsize] (r0) at (8.55,-1.55) {$r_0$};
+    \node[boxteal, minimum width=11mm, minimum height=5.5mm, font=\scriptsize] (r1) at (10.45,-1.55) {$r_1$};
+    \node[boxteal, minimum width=11mm, minimum height=5.5mm, font=\scriptsize] (r2) at (12.35,-1.55) {$r_2$};
+    \node[boxblue, minimum width=11mm, minimum height=5.5mm, font=\scriptsize] (zz) at (12.35,1.60) {$z$};
+
+    \draw[flowthin, draw=figteal] (8.55,-0.85) -- (r0.north);
+    \draw[flowthin, draw=figteal] (10.45,-0.85) -- (r1.north);
+    \draw[flowthin, draw=figteal] (12.35,-0.85) -- (r2.north);
+    \draw[flowthin, draw=figblue] (12.35,0.85) -- (zz.south);
+
+    % ============ Beschriftungen ============
+    \node[lbl, anchor=east, text width=32mm] at (7.85,-1.55)
+      {rubric representations according to~\eqref{eq:rubric-pooling}};
+    \node[lbl, anchor=east, text width=34mm] at (11.55,1.60)
+      {sequence representation according to~\eqref{eq:seq-pooling}};
+    \node[lbl, anchor=south west, text width=44mm] at (0,0.75)
+      {task context and student answer come \emph{before} all rubrics};
+
+    \node[lbl, anchor=north west, text width=70mm] at (0,-2.35)
+      {\textbf{Pooling anchor} ($\blacktriangle$): the \emph{last} token of each span. It falls on a token of the closing tag \texttt{</rubric>} and is thus structurally identical for all levels and all benchmarks.};
+    \node[lbl, anchor=north west, text width=70mm] at (7.60,-2.35)
+      {\textbf{Order:} under causal attention, each $r_k$ has seen the entire task context including the student answer. The rubric representation is thus a \emph{contextualised} representation of the scoring level in view of this concrete answer.};
+
+  \end{tikzpicture}
+  \caption[Serialisation and span pooling]{Serialisation of an instance with three scoring levels. Pooling takes place at the last token of each rubric span ($r_k$) and of the entire sequence ($z$). Thus, $z$ has also seen all rubric texts.}
+  \label{fig:serialisierung}
+\end{figure}

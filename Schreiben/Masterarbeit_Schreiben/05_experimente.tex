@@ -1,0 +1,1254 @@
+\chapter{Experimente und Ergebnisse}
+\label{chap:experimente}
+
+Dieses Kapitel berichtet die empirischen Ergebnisse entlang der drei Forschungsfragen. Abschnitt~\ref{sec:exp-design} beschreibt das experimentelle Design, Abschnitt~\ref{sec:seedvarianz} bestimmt die Rauschgrenze, an der anschließend jeder berichtete Unterschied gemessen wird. Abschnitt~\ref{sec:ergebnisse-rq1} beantwortet RQ1. Er vergleicht das Span-Alignment mit einem festen Klassifikationskopf und mit Encoder-Modellen, prüft die Übertragung eines trainierten Modells auf andere Benchmarks und variiert die aufgabenbezogene Information in der Eingabe. Abschnitt~\ref{sec:ergebnisse-rq2} beantwortet RQ2 und untersucht die Ausgestaltung des Alignments, die Attention-Maske und die Backbone-Größe. Abschnitt~\ref{sec:ergaenzende-analysen} sichert die Befunde durch eine aufgabenweise Auswertung, einen Test mit permutierten Rubriktexten, die Diagnose instabiler Läufe, eine Prüfung unter Macro-$F_1$ und einen Cluster-Bootstrap über die Testfragen ab. Abschnitt~\ref{sec:ergebnisse-rq3} beantwortet RQ3 und überträgt das Span-Alignment auf die Erkennung von Standpunkten in Tweets, Abschnitt~\ref{sec:ergebnis-zusammenfassung} fasst die Befunde zusammen.
+
+Sofern nicht anders angegeben, sind sämtliche Zahlen kaufmännisch auf drei Nachkommastellen gerundet. Differenzen und die Urteile der Auswertungsregel (Abschnitt~\ref{sec:seedvarianz}) werden aus den ungerundeten Werten gebildet. Wo eine Differenz und die größere Spannweite oder die Grenzen zweier Spannweiten auf drei Nachkommastellen übereinstimmen, hängt das Urteil daher an der vierten Nachkommastelle. Die Rohwerte liegen den Auswertungsdateien der jeweiligen Läufe bei, die zusammen mit Code, Auswertungsskripten und einer Übersicht aller Einzelläufe je Saat mit ihrer Trainingsrunde unter \url{https://github.com/Malaz-al-Mahdi/Masterarbeit} verfügbar sind. Die QWK-Werte je Saat der Gruppen in den Ergebnistabellen stehen in Anhang~\ref{app:einzelwerte}.
+
+% =====================================================================
+\section{Experimentelles Design}
+\label{sec:exp-design}
+
+\subsection*{Untersuchte Bedingungen}
+
+Untersucht werden fünf Variationsachsen. Die erste betrifft die Eingabe, die Achsen zwei bis vier die Architektur, die fünfte das Backbone:
+
+\begin{enumerate}
+  \item \textbf{Verfügbarkeit des Rubriktexts.} Der Kontrast zwischen einem Modell, dem die Rubriktexte als Eingabe zur Verfügung stehen, und einem sonst identischen Modell, dem sie entzogen werden (Abschnitt~\ref{sec:rubriktext}).
+  \item \textbf{Fusionsmechanismus} bei unveränderter kausaler Attention: CONDIFF, CONCAT, DIFF und GATE (Abschnitt~\ref{sec:fusionsmechanismen}), DIFF wurde mit den beiden Llama-Größen untersucht.
+  \item \textbf{Bezugsgröße der Fusion}: die Sequenzrepräsentation $z$ gegenüber der Repräsentation des Antwort-Spans (Abschnitt~\ref{sec:analyse-anker}).
+  \item \textbf{Attention-Maske} bei fest auf CONDIFF gesetztem Fusionsmechanismus: die Schichtzahlen $n_{\text{bidir}} = 1$, $\lfloor 0{,}2L \rfloor$, $\lfloor 0{,}4L \rfloor$, $\lfloor 0{,}6L \rfloor$ und $\lfloor 0{,}8L \rfloor$ sowie die vollständig bidirektionale Bedingung $n_{\text{bidir}} = L$ (Abschnitt~\ref{sec:bidir-umsetzung}).
+  \item \textbf{Backbone}: Llama-3.2-1B, Llama-3.2-3B und Mistral-7B als Decoder-Modelle sowie BERT-base-uncased und RoBERTa-base als Encoder-Vergleichsbasis (Abschnitt~\ref{sec:backbones}).
+\end{enumerate}
+
+Die erste Achse dient der Beantwortung von RQ1. Ergänzt wird sie durch den Vergleich gegenüber dem festen Klassifikationskopf (Abschnitt~\ref{sec:seqclass}), den Encoder-Modellen und einem Transferexperiment, das ausschließlich auf ASAP-SAS trainiert und auf Beetle und SciEntsBank testet, zusammen mit der umgekehrten Richtung (Abschnitt~\ref{sec:ablation-transfer}). Die Achsen zwei bis vier sowie der Vergleich der Decoder-Backbones dienen der Beantwortung von RQ2. Für RQ3 werden der Vergleich mit dem festen Kopf und die Ablation der Klassenbeschreibungen auf einer Stance-Detection-Aufgabe wiederholt (Abschnitt~\ref{sec:methodik-stance}).
+
+Da die Läufe mit variierter Maske durchgängig CONDIFF verwenden, ist der Lauf mit CONDIFF und unveränderter kausaler Maske zugleich die Referenzbedingung $n_{\text{bidir}} = 0$ für die vierte Achse. Fusions- und Maskeneffekte sind damit gegeneinander abgrenzbar.
+
+Nicht als eigene Bedingungen trainiert wurden paarweise Verfahren im Sinne des Rubric Retrieval (Abschnitt~\ref{sec:rubrik-scoring}) und die generative Bewertung durch Prompting (Abschnitt~\ref{sec:llm-asag}). Die Fragestellung betrifft Varianten innerhalb der Span-Alignment-Architektur. Als Vergleichsbasis außerhalb dieser Architektur dienen der feste Klassifikationskopf (Abschnitt~\ref{sec:seqclass}) und die Encoder-Modelle.
+
+\subsection*{Bezeichnung der Maskenbedingungen}
+
+Die Bedingungen der vierten Achse werden nach ihrer Zahl bidirektionaler Schichten $n_{\text{bidir}}$ bezeichnet, die vom Backbone abhängt (Tabelle~\ref{tab:bidir-layers}). In der verwendeten Implementierung werden sie über den Parameter $\rho$ aus Abschnitt~\ref{sec:bidir-umsetzung} gesetzt, dessen Wert $1{,}0$ eine einzige bidirektionale Schicht bezeichnet und nicht das vollständig bidirektionale Modell. Geordnet nach dem tatsächlichen Grad der Bidirektionalität reichen die Bedingungen von $n_{\text{bidir}} = 0$ über $1$, $\lfloor 0{,}2L \rfloor$, $\lfloor 0{,}4L \rfloor$, $\lfloor 0{,}6L \rfloor$ und $\lfloor 0{,}8L \rfloor$ bis $L$. Sämtliche Ergebnistabellen dieses Kapitels folgen dieser Reihenfolge und geben $n_{\text{bidir}}$ explizit an.
+
+\subsection*{Vollständigkeit der Auswertung}
+
+Nicht jede Bedingung wurde für jedes Backbone und jeden Benchmark trainiert, vor allem wegen des Rechenaufwands. Vorrang hatten die Vergleiche mit drei Zufallssaaten. Die anteiligen Maskenstufen auf allen Benchmarks und die Fusionsvarianten auf ASAP-SAS wurden je Backbone einmal trainiert. DIFF und die Bezugsgröße wurden unter drei Saaten nur mit den beiden Llama-Größen untersucht, der Transfer in umgekehrter Richtung nur mit Llama-3.2-1B. Mistral-7B wurde nicht mit Frage und Musterlösung trainiert, auf ASAP-SAS allein CONDIFF mit Llama-3.2-1B. Die Ablation des Rubriktexts fehlt für Mistral-7B auf Beetle und für alle Backbones auf ASAP-SAS. Die Encoder wurden auf Beetle und SciEntsBank bei drei Lernraten mit je drei Saaten trainiert und auf ASAP-SAS einmal (Abschnitt~\ref{sec:trainingskonfiguration}). Fehlende Zellen sind in den Tabellen mit \enquote{---} gekennzeichnet.
+
+Der Einzellauf der Bezugsgrößen-Variante auf Mistral-7B wird nicht in einer eigenen Tabelle geführt, da er mit einer Zufallssaat keine Interpretation trägt. Dasselbe gilt für t-concat auf ASAP-SAS ($0{,}814$, $0{,}837$ und $0{,}852$ QWK für Llama-3.2-1B, -3B und Mistral-7B gegenüber $0{,}828$, $0{,}842$ und $0{,}855$ für CONCAT).
+
+Wo mehrere Zufallssaaten vorliegen, wird der Mittelwert über die Saaten berichtet und die Spannweite mitgeführt. Wo nur ein Lauf vorliegt, ist dies in der Tabellenunterschrift vermerkt. Solche Werte dienen der Dokumentation, nicht der Interpretation. Fett gesetzte Werte markieren den höchsten Wert einer Zeile oder Spalte und sagen nichts darüber aus, ob ein Unterschied nachweisbar ist.
+
+% =====================================================================
+\section{Rauschgrenze: Streuung zwischen Läufen}
+\label{sec:seedvarianz}
+
+Bevor einzelne Konfigurationen verglichen werden, ist die in Abschnitt~\ref{sec:asag-metriken} eingeführte Rauschgrenze empirisch zu bestimmen. Andernfalls ließe sich nicht entscheiden, ob ein beobachteter Unterschied auf die untersuchte Variation oder auf die stochastischen Anteile des Trainings zurückgeht.
+
+\subsection*{Reproduzierbarkeit bei identischer Zufallssaat}
+
+Zwei Konfigurationen wurden unter identischer Zufallssaat, identischen Hyperparametern und identischer Softwareumgebung ein zweites Mal trainiert. Die resultierenden Vorhersagedateien sind \emph{byte-identisch} zu denen des ersten Laufs. Für diese Konfigurationen ist das Training innerhalb einer festen Umgebung also vollständig deterministisch. Die in Abschnitt~\ref{sec:asag-metriken} als mögliche Störquelle genannte nicht-assoziative Gleitkommaaddition auf dem Grafikprozessor schlägt hier nicht durch.
+
+Ein weiteres Paar mit derselben Zufallssaat stimmt nicht überein, weil es aus zwei verschiedenen Softwareumgebungen stammt. Für CONDIFF mit Llama-3.2-1B auf Beetle ergab die Wiederholung $0{,}718$ statt $0{,}696$ QWK auf UA und $0{,}472$ statt $0{,}532$ auf UQ. Innerhalb einer Softwareumgebung ist die weiter unten bestimmte Spannweite über mehrere Zufallssaaten daher ein reiner Saat-Effekt. Stammen die Läufe einer Gruppe aus verschiedenen Umgebungen, enthält sie zusätzlich den Umgebungseffekt (Abschnitt~\ref{sec:trainingskonfiguration}).
+
+\subsection*{Maschine und Softwareversion}
+
+Der Determinismus innerhalb einer Umgebung überträgt sich nicht ohne Weiteres auf andere Maschinen. Mit Llama-3.2-1B waren vier auf einer anderen Maschine wiederholte Läufe auf Beetle bitgleich (t-concat und drei Bedingungen des festen Kopfes). Neun später auf einer weiteren Maschine wiederholte CONDIFF-Läufe weichen dagegen alle vom Original ab, im Median um $0{,}012$ QWK und höchstens um $0{,}059$. Mit Llama-3.2-3B waren ein auf derselben Maschine und ein auf einer zweiten RTX 4090 mit anderem Treiber wiederholter Lauf ebenfalls bitgleich. Dagegen weichen $28$ Läufe von zwei früheren Maschinen, auf der Maschine des späteren Trainings wiederholt, in jedem Fall vom Original ab. Die Abweichungen betragen im Median $0{,}011$ QWK und höchstens $0{,}052$. Mit beiden Llama-Größen liegt die typische Abweichung damit unter dem Median der weiter unten bestimmten Rauschgrenze, einzelne Abweichungen übersteigen ihn. Die Ursache ließ sich nicht weiter eingrenzen. Bei Llama-3.2-3B werden neu trainierte Gruppen deshalb mit Gruppen derselben Maschine verglichen, wo solche vorliegen (Abschnitt~\ref{sec:trainingskonfiguration}).
+
+Die acht mit transformers 4.57.6 neu trainierten Gruppen erlauben zudem einen Vergleich der beiden Versionen bei gleicher Saat ($18$ Paare mit $50$ Werten: die Saaten $1$ und $2$ der acht Gruppen und die Läufe mit der Saat $114\,514$ des festen Kopfes mit und ohne Rubriktext von Llama-3.2-3B auf SciEntsBank). Bei Llama-3.2-1B beträgt der Unterschied über diese Paare im Median $0{,}020$ QWK und höchstens $0{,}048$. Da wiederholte Läufe auch zwischen Maschinen abweichen können, lässt er sich nicht allein der Version zuschreiben. Auch bei Llama-3.2-3B überlagern sich Version und Maschine. Abgesehen von einem Lauf, der in der neuen Umgebung scheitert (Abschnitt~\ref{sec:ausreisser}), liegt der Median dort bei $0{,}026$ und das Maximum bei $0{,}139$. Ein Wechsel der Trainingsumgebung kann einzelne Ergebnisse damit etwa so stark verschieben wie ein Wechsel der Zufallssaat.
+
+\subsection*{Höhe der Rauschgrenze}
+
+Zur Bestimmung der Streuung wurden Konfigurationen unter je drei Zufallssaaten wiederholt. Über sämtliche Benchmarks, Backbones, Varianten und Splits hinweg liegen dadurch $122$ Zellen aus $52$ Gruppen mit drei Läufen vor. Nicht einbezogen sind die Transferläufe (Abschnitt~\ref{sec:analyse-transfer}), deren Vorhersagen nahezu konstant sind und deren Spannweite daher nichts über die Streuung eines funktionierenden Trainings aussagt. Ebenfalls nicht einbezogen sind die später trainierten Läufe mit Aufgabenkontext für das Span-Alignment und für das $2\times 2$-Design mit Llama-3.2-3B, die Läufe zu DIFF und t-concat mit Llama-3.2-1B und die Encoder-Gruppen, die Schwelle stand also vor diesen Läufen fest. Die Kontextläufe des festen Kopfes mit Llama-3.2-1B wurden früher trainiert und gehören zu den $122$ Zellen. Tabelle~\ref{tab:seedspread} fasst die Verteilung der Spannweiten~\eqref{eq:seedspread} zusammen.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Spannweite $w$ des QWK über drei Zufallssaaten, aggregiert über $122$ Zellen.}
+  \label{tab:seedspread}
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    \textbf{Kennwert} & \textbf{Spannweite $w$ (QWK)} \\
+    \midrule
+    Median         & 0{,}037 \\
+    Mittelwert     & 0{,}043 \\
+    1.\ Quartil    & 0{,}020 \\
+    3.\ Quartil    & 0{,}052 \\
+    Minimum        & 0{,}004 \\
+    Maximum        & 0{,}206 \\
+    \midrule
+    Anteil der Zellen mit $w \leq 0{,}05$ & $72\,\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die typische Spannweite beträgt rund $0{,}037$ QWK, knapp drei Viertel aller Zellen liegen bei höchstens $0{,}05$. Der Maximalwert von $0{,}206$ entfällt auf die vollständig bidirektionale Bedingung mit Mistral-7B auf dem SciEntsBank-UQ-Split und geht auf einen einzelnen schwachen Lauf zurück (Abschnitt~\ref{sec:ausreisser}). Ohne diese Gruppe liegt das Maximum bei $0{,}182$ (CONDIFF mit Llama-3.2-1B bei der Lernrate $2 \cdot 10^{-4}$ auf SciEntsBank-UQ). Die Verteilung selbst ist breit. Sie reicht von $0{,}004$ bis $0{,}206$, sodass eine pauschale Schwelle nicht ausreicht. Im Folgenden wird daher zweistufig geprüft: gegen den Median $0{,}037$ als Orientierung und, wo drei Saaten vorliegen, gegen die tatsächliche Spannweite der betroffenen Zellen.
+
+Die später trainierten Läufe ändern dieses Bild nicht. Mit den $14$ späteren Gruppen mit Aufgabenkontext, zum $2\times 2$-Schema und zu DIFF und t-concat mit Llama-3.2-1B ($33$ Zellen) liegt der Median über alle $155$ Zellen bei $0{,}033$, das dritte Quartil bei $0{,}051$ und das Maximum unverändert bei $0{,}206$. Die $24$ Gruppen des späteren Trainings auf einer Maschine (Abschnitt~\ref{sec:trainingskonfiguration}) haben $62$ Zellen mit einer Spannweite von im Median $0{,}031$. Spannweiten über $0{,}082$ treten dort nur bei vollständiger Bidirektionalität auf, deren gescheiterte Läufe Spannweiten bis $0{,}650$ erzeugen (Abschnitt~\ref{sec:ausreisser}). Die Encoder-Gruppen streuen deutlich stärker, mit Spannweiten bis $0{,}701$, da mehrere ihrer Läufe auf Zufallsniveau fallen (Abschnitt~\ref{sec:trainingskonfiguration}).
+
+\subsection*{Auswertungsregel}
+
+Aus den vorstehenden Befunden folgt die Regel, nach der dieses Kapitel durchgängig verfährt. Ein Unterschied zwischen zwei Konfigurationen wird nur dann als Effekt bezeichnet, wenn die Differenz der Mittelwerte die größere der beiden Spannweiten übersteigt. Liegt sie darunter, überlappen die Spannweiten aber nicht, wird dies als schwacher Hinweis vermerkt und nicht als Ergebnis behauptet. Überlappen die Spannweiten, gilt der Unterschied als nicht nachweisbar. Abbildung~\ref{fig:rauschgrenze} stellt ihren Grundgedanken schematisch dar. Die Regel ist nicht frei von Fehlalarmen. Unterscheiden sich zwei Konfigurationen nicht und ist das Rauschen zwischen den Saaten normalverteilt, ergeben drei Saaten je Bedingung in etwa $5\,\%$ der Fälle das Urteil Effekt und in weiteren etwa $5\,\%$ einen schwachen Hinweis (Simulation mit $400\,000$ Ziehungen). Über die $248$ Vergleiche dieser Arbeit (Abschnitt~\ref{sec:metrikrobustheit}) sind daher auch ohne echten Unterschied etwa zwölf vereinzelte Effekte und ebenso viele schwache Hinweise zu erwarten. Kleine, vereinzelte Effekte werden entsprechend gelesen. Die Regel erfasst nur die Streuung zwischen Trainingsläufen. Abschnitt~\ref{sec:cluster-bootstrap} prüft die Effekte zusätzlich gegen die Unsicherheit durch die Auswahl der Testfragen. Die Regel ist das primäre Entscheidungskriterium dieser Arbeit. Der Cluster-Bootstrap, der Welch-Test mit fünf Saaten (Abschnitt~\ref{sec:analyse-kontext-architektur}) und der gepoolte Test (Abschnitt~\ref{sec:cluster-bootstrap}) dienen als Sensitivitätsprüfungen ihrer Urteile und ersetzen sie nicht.
+
+\subsection*{Verlässlichkeit von drei Saaten}
+
+Drei Läufe erlauben nur eine grobe Schätzung der Streuung, und die Spannweite einer kleinen Stichprobe unterschätzt die Streuung der zugrunde liegenden Verteilung systematisch. Um abzuschätzen, wie stark, wurde eine Gruppe (CONDIFF mit Llama-3.2-1B auf Beetle) um fünf weitere Saaten ($3$ bis $7$) auf insgesamt acht Läufe erweitert. Die zusätzlichen Läufe stammen aus derselben Umgebung wie die Läufe mit den Saaten~$1$ und~$2$. Tabelle~\ref{tab:acht-saaten} stellt die Streuung über alle acht Läufe der Streuung gegenüber, die sich für die $56$ möglichen Dreiergruppen aus diesen acht Läufen ergibt.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, Llama-3.2-1B, CONDIFF: Streuung des QWK über acht Saaten und über die $56$ daraus bildbaren Dreiergruppen. \emph{Ursprünglich}: Saaten $114\,514$, $1$ und $2$.}
+  \label{tab:acht-saaten}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{acht Läufe}} & \multicolumn{4}{c}{\textbf{Spannweite über drei Läufe}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-8}
+    \textbf{Split} & Mittel & Spannw. & Std.-abw. & ursprünglich & Median & Min. & Max. \\
+    \midrule
+    UA & 0{,}732 & 0{,}079 & 0{,}025 & 0{,}023 & 0{,}039 & 0{,}013 & 0{,}079 \\
+    UQ & 0{,}525 & 0{,}073 & 0{,}024 & 0{,}073 & 0{,}034 & 0{,}003 & 0{,}073 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Erweiterung führt zu zwei Befunden. Erstens bestätigt sie die Höhe der Rauschgrenze als typischen Wert: Die Spannweite der Dreiergruppen beträgt im Median $0{,}039$ (UA) und $0{,}034$ QWK (UQ) und liegt damit nahe am globalen Median von $0{,}037$. Zweitens zeigt sie, wie weit eine einzelne Dreiergruppe davon abweichen kann. Auf UA reicht die Spannweite der Dreiergruppen von $0{,}013$ bis $0{,}079$. Die ursprüngliche Gruppe lag mit $0{,}023$ im unteren Bereich, über alle acht Läufe beträgt die Spannweite mehr als das Dreifache. Allein der Lauf mit der Saat~$6$ erreicht $0{,}781$ QWK und liegt damit $0{,}040$ über dem besten der drei ursprünglichen Läufe. Auf UQ war die ursprüngliche Gruppe dagegen bereits die breiteste mögliche.
+
+Eine enge Spannweite über drei Saaten ist demnach kein verlässlicher Beleg für eine enge Streuung. Befunde, die die Auswertungsregel nur bestehen, weil die betroffenen Zellen ungewöhnlich eng streuen, sind entsprechend vorsichtig zu lesen. Für die Paarvergleiche, an denen diese Gruppe beteiligt ist, wurde die Auswertungsregel daher mit allen acht Läufen wiederholt (Tabelle~\ref{tab:acht-vergleiche}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Paarvergleiche mit CONDIFF, Llama-3.2-1B, Beetle: Urteil mit drei und mit acht Saaten der CONDIFF-Bedingung, QWK. Die Vergleichsbedingung beruht auf drei Saaten. \enquote{---}: nicht nachweisbar.}
+  \label{tab:acht-vergleiche}
+  \begin{tabular}{@{}llrlrl@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{drei Saaten}} & \multicolumn{2}{c}{\textbf{acht Saaten}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    \textbf{Vergleich} & \textbf{Split} & $\Delta$ & Urteil & $\Delta$ & Urteil \\
+    \midrule
+    Span-Alignment gegen festen Kopf & UA & $+0{,}088$ & Effekt & $+0{,}092$ & Effekt \\
+                                     & UQ & $+0{,}054$ & --- & $+0{,}069$ & --- \\
+    \addlinespace
+    bidirektional gegen kausal       & UA & $+0{,}036$ & Effekt & $+0{,}033$ & --- \\
+                                     & UQ & $-0{,}016$ & --- & $-0{,}032$ & --- \\
+    \addlinespace
+    CONDIFF gegen CONCAT             & UA & $+0{,}005$ & --- & $+0{,}008$ & --- \\
+                                     & UQ & $+0{,}006$ & --- & $+0{,}022$ & --- \\
+    \addlinespace
+    CONDIFF gegen GATE               & UA & $+0{,}033$ & --- & $+0{,}036$ & --- \\
+                                     & UQ & $+0{,}038$ & --- & $+0{,}054$ & --- \\
+    \addlinespace
+    Mistral-7B gegen Llama-3.2-1B    & UA & $+0{,}050$ & Effekt & $+0{,}047$ & --- \\
+                                     & UQ & $+0{,}095$ & Effekt & $+0{,}080$ & Effekt \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Unter QWK ändern sich zwei Urteile. Der Gewinn des kleinsten Backbones durch vollständig bidirektionale Attention auf Beetle-UA, der die Regel mit drei Saaten knapp bestand, ist mit acht Saaten nicht mehr nachweisbar (Abschnitt~\ref{sec:analyse-bidir}), ebenso der Vorsprung von Mistral-7B vor Llama-3.2-1B auf Beetle-UA (Abschnitt~\ref{sec:analyse-modellgroesse}). Die übrigen Vergleiche mit dieser Gruppe, mit DIFF, t-concat, Aufgabenkontext, der höheren Lernrate und Llama-3.2-3B, behalten ihr Urteil unter QWK. Der Vorsprung des Span-Alignments vor dem festen Kopf auf Beetle-UA bleibt dagegen bestehen und übersteigt auch die Spannweite über acht Läufe (Abschnitt~\ref{sec:analyse-rq1}). Unter Macro-$F_1$ entfallen mit acht Saaten drei weitere Urteile, der Gewinn durch bidirektionale Attention auf UA, ein schwacher Hinweis zugunsten von CONDIFF gegenüber CONCAT auf UA und der Vorsprung von Mistral-7B auf UA. Die übrigen Macro-$F_1$-Urteile dieser Vergleiche bleiben unverändert. Die Ergebnistabellen berichten für diese Gruppe weiterhin die drei ursprünglichen Saaten, damit alle Gruppen auf derselben Zahl von Läufen beruhen. Wo das Urteil mit acht Saaten abweicht, ist dies an der jeweiligen Stelle vermerkt.
+
+% =====================================================================
+\section{RQ1: Span-Alignment gegenüber den Vergleichsbedingungen}
+\label{sec:ergebnisse-rq1}
+
+Die erste Forschungsfrage lautet, ob das Span-Alignment die Vergleichsbedingungen übertrifft. Sie hat zwei Teile, die getrennt beantwortet werden. RQ1a betrifft die \emph{Architektur}. Das Span-Alignment wird mit einem festen Ausgabekopf verglichen, der dieselbe Eingabe erhält (Abschnitt~\ref{sec:analyse-rq1}), und mit den Encoder-Modellen BERT und RoBERTa (Abschnitt~\ref{sec:analyse-encoder-llm}). Abschnitt~\ref{sec:analyse-transfer} prüft anschließend eine Eigenschaft, die sich aus der Architektur ergibt, die Anwendung eines trainierten Modells auf einen anderen Benchmark mit anderen Rubriken. RQ1b betrifft die \emph{Information}. Abschnitt~\ref{sec:rubriktext} hält die Architektur fest und variiert, ob Rubriktexte sowie Frage und Musterlösung in der Eingabe stehen.
+
+% =====================================================================
+\subsection{Span-Alignment gegenüber einem festen Klassifikationskopf}
+\label{sec:analyse-rq1}
+
+Die naheliegendste Vergleichsbasis ist ein Modell, das die Rubriktexte zwar in der Eingabe sieht, sie aber nicht als Spans extrahiert, sondern die Bewertung über einen festen Kopf mit $C$ Ausgaben aus der Sequenzrepräsentation ableitet (Abschnitt~\ref{sec:seqclass}). Der Unterschied zum Span-Alignment liegt damit ausschließlich im Scoring-Mechanismus. Beide Bedingungen enthalten wie alle Hauptläufe keinen Aufgabenkontext. Der feste Kopf entspricht der Bedingung \enquote{ohne Kontext, mit Rubriktext} aus Abschnitt~\ref{sec:rubriktext}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Span-Alignment (CONDIFF) gegenüber festem Klassifikationskopf, beide mit Rubriktexten und ohne Aufgabenkontext. Mittelwerte über drei Saaten, Spannweiten in Klammern. Urteile nach der Auswertungsregel (Abschnitt~\ref{sec:seedvarianz}), \enquote{---}: nicht nachweisbar. SciEntsBank mit Llama-3.2-3B: beide Bedingungen aus dem späteren Training auf einer Maschine (Abschnitt~\ref{sec:trainingskonfiguration}).}
+  \label{tab:rq1}
+  \begin{tabular}{@{}lllccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{Span} & \textbf{fester Kopf} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & \textbf{0{,}729} (0{,}023) & 0{,}641 (0{,}055) & $+0{,}088$ & Effekt \\
+                &              & UQ & \textbf{0{,}509} (0{,}073) & 0{,}456 (0{,}068) & $+0{,}054$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0{,}730} (0{,}041) & 0{,}722 (0{,}081) & $+0{,}008$ & --- \\
+                &              & UQ & \textbf{0{,}544} (0{,}044) & 0{,}517 (0{,}089) & $+0{,}027$ & --- \\
+    \addlinespace
+                & Mistral-7B   & UA & 0{,}779 (0{,}046) & \textbf{0{,}811} (0{,}033) & $-0{,}032$ & --- \\
+                &              & UQ & \textbf{0{,}605} (0{,}007) & 0{,}602 (0{,}039) & $+0{,}003$ & --- \\
+    \addlinespace
+    SciEntsBank & Llama-3.2-1B & UA & \textbf{0{,}702} (0{,}007) & 0{,}697 (0{,}030) & $+0{,}005$ & --- \\
+                &              & UQ & 0{,}544 (0{,}058) & \textbf{0{,}552} (0{,}027) & $-0{,}008$ & --- \\
+                &              & UD & \textbf{0{,}560} (0{,}026) & 0{,}545 (0{,}015) & $+0{,}014$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & 0{,}733 (0{,}016) & \textbf{0{,}745} (0{,}037) & $-0{,}012$ & --- \\
+                &              & UQ & \textbf{0{,}588} (0{,}039) & 0{,}550 (0{,}055) & $+0{,}039$ & --- \\
+                &              & UD & 0{,}620 (0{,}021) & \textbf{0{,}646} (0{,}017) & $-0{,}026$ & Effekt \\
+    \addlinespace
+                & Mistral-7B   & UA & 0{,}755 (0{,}030) & \textbf{0{,}765} (0{,}016) & $-0{,}010$ & --- \\
+                &              & UQ & \textbf{0{,}639} (0{,}063) & 0{,}627 (0{,}070) & $+0{,}013$ & --- \\
+                &              & UD & 0{,}641 (0{,}011) & \textbf{0{,}655} (0{,}022) & $-0{,}014$ & Hinweis \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:rq1} zeigt ein nach Benchmark und Backbone unterschiedliches Bild. Der deutlichste Befund betrifft Beetle: Mit Llama-3.2-1B liegt das Span-Alignment auf UA um $0{,}088$ QWK vor dem festen Kopf. Die Spannweiten der beiden Bedingungen sind disjunkt, und die Differenz übersteigt nicht nur beide Spannweiten, sondern auch den globalen Median von $0{,}037$ QWK deutlich. Beide Gruppen stammen zudem aus derselben Softwareumgebung (Abschnitt~\ref{sec:seedvarianz}). Der Befund besteht auch, wenn die Span-Bedingung auf acht Saaten erweitert wird: Die Differenz beträgt dann $+0{,}092$ und übersteigt auch die Spannweite über alle acht Läufe ($0{,}079$). Auf Beetle-UQ liegt das Span-Alignment nominell um $0{,}054$ QWK vorn. Da die Spannweiten überlappen, ist der Unterschied unter QWK nicht nachweisbar. Unter Macro-$F_1$ bestehen dagegen beide Beetle-Vorteile als Effekt (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Auf SciEntsBank ist kein Vorteil des Span-Alignments nachweisbar. Beim kleinsten Backbone liegt es auf UA und UD nominell um $0{,}005$ und $0{,}014$ QWK vorn, beides im Rauschen. Bei Llama-3.2-3B liegt auf UD der feste Kopf um $0{,}026$ QWK vorn. Die Differenz übersteigt beide Spannweiten und ist auch bezüglich der Testfragen gesichert (Abschnitt~\ref{sec:cluster-bootstrap}). Unter Macro-$F_1$ liegt auf demselben Split dagegen das Span-Alignment als Effekt vorn ($+0{,}014$). Die Richtung dieses Unterschieds hängt also von der Metrik ab. Bei Mistral-7B liegen UA und UQ ebenfalls im Rauschen. Auf UD liegt dort der feste Kopf mit disjunkten Spannweiten um $0{,}014$ QWK vorn, ein schwacher Hinweis zugunsten des festen Kopfs. Zudem haben $29$ der $196$ SciEntsBank-Fragen nur zwei Stufen (Abschnitt~\ref{sec:scientsbank}). Der feste Kopf wählt dort dennoch unter drei Klassen, das Span-Alignment nur unter den vorhandenen Stufen. Das begünstigt das Span-Alignment leicht, was bei diesen kleinen Unterschieden ins Gewicht fällt.
+
+Bei Llama-3.2-3B verschwindet der Vorteil auch auf Beetle. Das Span-Alignment liegt dort nominell um $0{,}008$ (UA) und $0{,}027$ QWK (UQ) vorn, beide Differenzen liegen im Rauschen. Der feste Kopf streut dabei stark, mit Spannweiten von $0{,}081$ und $0{,}089$, mehr als das Doppelte des globalen Medians. Ein Unterschied in der Größenordnung des Befunds beim kleinsten Backbone wäre auf UA damit gleichwohl nachweisbar gewesen. Unter Macro-$F_1$ fällt das Urteil gleich aus. Mit Mistral-7B ist auf Beetle ebenfalls kein Unterschied nachweisbar. Auf UA liegt dort nominell der feste Kopf vorn ($-0{,}032$), auf UQ beträgt der Unterschied nur $+0{,}003$. Unter Macro-$F_1$ ergeben sich für Mistral-7B drei schwache Hinweise zugunsten des festen Kopfs (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Bei der Deutung ist zu beachten, dass beide Bedingungen die Rubriktexte in der Eingabe enthalten. Der Vergleich misst also nicht den Wert der Rubrikinformation, der Gegenstand von Abschnitt~\ref{sec:rubriktext} ist und um ein Vielfaches größer ist, sondern lediglich den Wert ihrer expliziten Extraktion als Span. Dieser Zusatznutzen ist beim kleinsten Backbone auf Beetle deutlich und auf SciEntsBank sowie bei den beiden größeren Backbones nicht nachweisbar. Letzteres legt die Lesart nahe, ein hinreichend großes Sprachmodell verdichte die relevante Rubrikinformation bereits in der Sequenzrepräsentation, sodass das gezielte Auslesen der einzelnen Stufen keinen weiteren Beitrag liefere. Direkt geprüft ist sie nicht.
+
+\subsubsection*{Auf ASAP-SAS}
+
+Auf ASAP-SAS braucht der feste Kopf eine Vorkehrung für die je Aufgabe wechselnde Stufenzahl. Er hat dort vier Ausgaben, und bei den sechs dreistufigen Aufgaben wird der Logit der ungenutzten Stufe maskiert (Abschnitt~\ref{sec:seqclass}). Beide Llama-Größen wurden unter je drei Saaten trainiert, zusammen mit einer CONDIFF-Referenz auf derselben Maschine. Wie in den Hauptläufen enthält die Eingabe die Rubriktexte, aber keinen Aufgabenkontext. Tabelle~\ref{tab:rq1-asap} stellt beide Bedingungen unter beiden Metriken gegenüber.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Span-Alignment gegen festen Klassifikationskopf auf ASAP-SAS]{Span-Alignment (CONDIFF) gegen festen Klassifikationskopf mit vier Ausgaben und Maskierung der ungenutzten Stufe auf ASAP-SAS-UA, beide mit Rubriktexten und ohne Aufgabenkontext. Mittelwerte über drei Saaten, Spannweiten in Klammern. Alle Läufe von einer Maschine.}
+  \label{tab:rq1-asap}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Metrik} & \textbf{Span} & \textbf{fester Kopf} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    Llama-3.2-1B & QWK         & \textbf{0{,}825} (0{,}010) & 0{,}820 (0{,}006) & $+0{,}005$ & --- \\
+                 & Macro-$F_1$ & \textbf{0{,}745} (0{,}012) & 0{,}737 (0{,}002) & $+0{,}007$ & Hinweis \\
+    \addlinespace
+    Llama-3.2-3B & QWK         & \textbf{0{,}839} (0{,}009) & 0{,}835 (0{,}003) & $+0{,}004$ & --- \\
+                 & Macro-$F_1$ & \textbf{0{,}768} (0{,}009) & 0{,}757 (0{,}012) & $+0{,}011$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Auf ASAP-SAS ist kein Unterschied zwischen Span-Alignment und festem Kopf nachweisbar. Mit beiden Llama-Größen liegt das Span-Alignment nominell um $0{,}005$ und $0{,}004$ QWK vorn. Beide Differenzen liegen im Rauschen und sind gegenüber den zehn Testaufgaben nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}). Unter Macro-$F_1$ bleibt für Llama-3.2-1B ein schwacher Hinweis zugunsten des Span-Alignments, der ebenfalls nicht gesichert ist. Mit der Maske sagt der feste Kopf bei keiner dreistufigen Aufgabe die vierte Stufe vorher. Die wechselnde Stufenzahl verhindert das Training des festen Kopfs damit nicht, und ein Verlust an Bewertungsqualität gegenüber dem Span-Alignment ist nicht nachweisbar. Die CONDIFF-Referenz dieser Maschine liegt nahe an den früheren CONDIFF-Gruppen ($0{,}825$ gegenüber $0{,}827$ QWK mit Llama-3.2-1B, $0{,}839$ gegenüber $0{,}835$ mit Llama-3.2-3B).
+
+\subsubsection*{Mit Aufgabenkontext}
+
+Alle bisherigen Vergleiche beruhen auf Eingaben ohne Frage und Musterlösung. \textcite{sun2026rubric} legen dagegen beides in die Eingabe. Um zu prüfen, ob die Befunde von dieser Festlegung abhängen, wurden Span-Alignment und fester Kopf für beide Llama-Größen zusätzlich mit Aufgabenkontext trainiert (Abschnitt~\ref{sec:ablation-kontext}). Tabelle~\ref{tab:rq1-kontext} stellt beide Bedingungen gegenüber und ergänzt den Gewinn des Span-Alignments durch den Kontext.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Span-Alignment (CONDIFF) gegenüber festem Klassifikationskopf, beide mit Aufgabenkontext und Rubriktexten. Mittelwerte über drei Saaten, Spannweiten in Klammern. $\Delta_{\text{Kontext}}$: Gewinn des Span-Alignments durch den Kontext (mit minus ohne, für Llama-3.2-1B wie in Tabelle~\ref{tab:rq1}). \enquote{---}: nicht nachweisbar, $^{b}$: gegenüber den Testfragen nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}). Llama-3.2-3B: alle Läufe aus dem späteren Training auf einer Maschine, $\Delta_{\text{Kontext}}$ gegenüber CONDIFF ohne Kontext aus demselben Training.}
+  \label{tab:rq1-kontext}
+  \begin{tabular}{@{}lllccrlrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{Span} & \textbf{fester Kopf} & \textbf{$\Delta$} & \textbf{Urteil} & \textbf{$\Delta_{\text{Kontext}}$} & \textbf{Urteil} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & 0{,}747 (0{,}032) & \textbf{0{,}761} (0{,}037) & $-0{,}014$ & --- & $+0{,}018$ & --- \\
+                &              & UQ & \textbf{0{,}561} (0{,}072) & 0{,}557 (0{,}033) & $+0{,}004$ & --- & $+0{,}052$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0{,}803} (0{,}013) & 0{,}782 (0{,}055) & $+0{,}021$ & --- & $+0{,}048$ & Effekt \\
+                &              & UQ & \textbf{0{,}644} (0{,}031) & 0{,}622 (0{,}032) & $+0{,}022$ & --- & $+0{,}090$ & Effekt \\
+    \addlinespace
+    SciEntsBank & Llama-3.2-1B & UA & 0{,}760 (0{,}002) & \textbf{0{,}769} (0{,}024) & $-0{,}009$ & --- & $+0{,}058$ & Effekt \\
+                &              & UQ & 0{,}622 (0{,}005) & \textbf{0{,}630} (0{,}026) & $-0{,}008$ & --- & $+0{,}078$ & Effekt \\
+                &              & UD & \textbf{0{,}629} (0{,}027) & 0{,}617 (0{,}016) & $+0{,}012$ & --- & $+0{,}069$ & Effekt \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0{,}801} (0{,}023) & 0{,}788 (0{,}020) & $+0{,}013$ & --- & $+0{,}068$ & Effekt \\
+                &              & UQ & \textbf{0{,}672} (0{,}053) & 0{,}654 (0{,}052) & $+0{,}018$ & --- & $+0{,}083$ & Effekt \\
+                &              & UD & 0{,}658 (0{,}020) & \textbf{0{,}662} (0{,}022) & $-0{,}003$ & --- & $+0{,}039$ & Effekt$^{b}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Mit Aufgabenkontext ist zwischen Span-Alignment und festem Kopf kein Unterschied nachweisbar. Für Llama-3.2-1B ist keiner der fünf Unterschiede nachweisbar, alle liegen zwischen $-0{,}014$ und $+0{,}012$ QWK. Insbesondere entfällt der Vorsprung von $+0{,}088$ auf Beetle-UA. Dort liegt der feste Kopf mit Kontext nominell um $0{,}014$ vorn. Für Llama-3.2-3B liegen die fünf Unterschiede zwischen $-0{,}003$ und $+0{,}022$ QWK und sind ebenfalls nicht nachweisbar. Mit fünf Saaten je Bedingung ist für keinen der beiden Backbones ein Unterschied nachweisbar (Abschnitt~\ref{sec:analyse-kontext-architektur}). Unter Macro-$F_1$ bleibt mit Llama-3.2-3B ein Effekt zugunsten des Span-Alignments auf SciEntsBank-UQ (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Dass der Vorsprung entfällt, liegt am festen Kopf, nicht am Span-Alignment. Das Span-Alignment gewinnt durch den Kontext in acht von zehn Zellen. Auf ASAP-SAS ist sein Kontextgewinn mit Llama-3.2-1B nicht nachweisbar ($+0{,}008$, Abschnitt~\ref{sec:analyse-transfer}). Auch der feste Kopf gewinnt, mit Llama-3.2-1B auf Beetle-UA um $0{,}120$ QWK (Abschnitt~\ref{sec:rubriktext}), dort deutlich mehr als das Span-Alignment ($+0{,}018$, nicht nachweisbar). Naheliegend ist die Lesart, dass das explizite Auslesen der Stufen ohne Kontext die fehlende Aufgabenbeschreibung teilweise ausgleicht, eine Hilfe, die entfällt, sobald Frage und Musterlösung in der Eingabe stehen. Diese Lesart ist plausibel, direkt geprüft ist sie nicht.
+
+Abbildung~\ref{fig:saaten} zeigt die Einzelwerte hinter diesen Mittelwerten. Nur auf Beetle-UA mit Llama-3.2-1B und ohne Aufgabenkontext liegen alle Läufe des Span-Alignments über allen Läufen des festen Kopfs. Mit Aufgabenkontext überlappen die Werte beider Bedingungen in jeder Zelle.
+
+\input{figures/f_saaten}
+
+\subsubsection*{Vergleich mit den veröffentlichten Werten}
+
+Tabelle~\ref{tab:vergleich-paper} stellt die Macro-$F_1$-Werte von \textcite{sun2026rubric} neben die dieser Arbeit. Sie verwenden denselben festen Kopf mit angehängtem Rubriktext als Vergleichsverfahren und folgern, dass Rubriktext hilft, wenn er an Kandidatenstufen gebunden wird (dort im Anhang).
+
+\input{figures/t_vergleich_paper}
+
+Mit Aufgabenkontext, wie in ihrem Aufbau, stimmt das nominelle Vorzeichen des Unterschieds zwischen Span-Alignment und festem Kopf in fünf von sechs Zellen mit ihrem überein. Die Ausnahme ist SciEntsBank-UD mit Llama-3.2-3B. In fünf der sechs Zellen fällt der Unterschied hier jedoch kleiner aus, und nur die sechste, SciEntsBank-UQ mit Llama-3.2-3B, ist ein Effekt. Ohne Aufgabenkontext ist das Vorzeichen auf Beetle-UQ mit Llama-3.2-1B sowie auf Beetle-UQ und SciEntsBank-UD mit Mistral-7B umgekehrt. In beiden UQ-Zellen von Llama-3.2-1B, in denen CONDIFF dort hinter dem festen Kopf liegt, liegt mindestens eine ihrer übrigen Varianten vor ihm.
+
+Die Werte sind nur eingeschränkt vergleichbar. Die von \textcite{sun2026rubric} beruhen auf einer Zufallssaat, auf instruktionsoptimierten Llama-Varianten, einer Eingabe, die auch eine Anweisung enthält, einer Lernrate von $2 \cdot 10^{-4}$ für beide Llama-Größen und einer Checkpoint-Auswahl nach Macro-$F_1$ statt nach Accuracy. Die Tabelle zeigt daher, ob sich das Muster unter den Bedingungen dieser Arbeit wiederholt, und nicht, ob sich einzelne Werte reproduzieren lassen.
+
+\subsubsection*{Einordnung}
+
+Der Wert der Span-Architektur liegt damit zum einen in ihrer strukturellen Eigenschaft, mit einer zur Laufzeit variablen Stufenzahl umgehen zu können (Abschnitt~\ref{sec:systemarchitektur}). Dem festen Kopf fehlt diese Eigenschaft, er braucht auf ASAP-SAS eine Maske für die ungenutzte Stufe. Mit dieser Maske ist er dort allerdings nicht nachweisbar schlechter (Tabelle~\ref{tab:rq1-asap}), sodass die Eigenschaft innerhalb eines Benchmarks keinen messbaren Vorteil bringt. Ob diese Eigenschaft auch eine Übertragung zwischen Benchmarks ermöglicht, prüft Abschnitt~\ref{sec:analyse-transfer}. Zum anderen zeigt sich unter bestimmten Bedingungen, auf Beetle mit dem kleinsten Backbone und ohne Aufgabenkontext, auch ein deutlicher Bewertungsvorteil. Mit Aufgabenkontext entfällt er. Ein über Benchmarks, Backbones und Eingaben hinweg verlässlicher Vorteil ist dagegen nicht belegt.
+
+% =====================================================================
+\subsection{Encoder- gegenüber LLM-basierten Ansätzen}
+\label{sec:analyse-encoder-llm}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Encoder-Baselines gegenüber Llama-3.2-1B (CONDIFF, kausal), QWK. Beetle und SciEntsBank: Mittelwerte über drei Saaten bei der nach Validierungsgenauigkeit gewählten Lernrate (Tabelle~\ref{tab:lr-sweep}), Spannweiten in Klammern. ASAP-SAS: Encoder Einzelläufe. Urteil: RoBERTa gegenüber Llama-3.2-1B. $^{\ddagger}$Ergebnis auf Zufallsniveau, nicht gedeutet. \enquote{---}: nicht nachweisbar, $^{b}$: gegenüber den Testfragen nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}).}
+  \label{tab:encoder-vs-llm}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{BERT-base} & \textbf{RoBERTa-base} & \textbf{Llama-3.2-1B} & \textbf{Urteil} \\
+    \midrule
+    ASAP-SAS    & UA & 0{,}788 & 0{,}821 & 0{,}827 & \\
+    \midrule
+    Beetle      & UA & 0{,}536 (0{,}259) & 0{,}723 (0{,}054) & 0{,}729 (0{,}023) & --- \\
+                & UQ & 0{,}223 (0{,}209) & 0{,}365 (0{,}057) & 0{,}509 (0{,}073) & Effekt \\
+    \midrule
+    SciEntsBank & UA & 0{,}001$^{\ddagger}$ (0{,}045) & 0{,}649 (0{,}020) & 0{,}702 (0{,}007) & Effekt \\
+                & UQ & $-0{,}007^{\ddagger}$ (0{,}088) & 0{,}483 (0{,}022) & 0{,}544 (0{,}058) & Effekt$^{b}$ \\
+                & UD & $-0{,}007^{\ddagger}$ (0{,}016) & 0{,}447 (0{,}013) & 0{,}560 (0{,}026) & Effekt \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Der Vergleich in Tabelle~\ref{tab:encoder-vs-llm} zeigt erneut, wie stark das Ergebnis vom Evaluationssplit abhängt.
+
+Auf den UA-Splits von ASAP-SAS und Beetle sind Encoder konkurrenzfähig. Auf ASAP-SAS erreicht RoBERTa im Einzellauf mit $0{,}821$ QWK nahezu das Niveau von Llama-3.2-1B ($0{,}827$), bei einem Bruchteil der Parameter und ohne LoRA-Overhead. Auf Beetle-UA ist zwischen RoBERTa und Llama-3.2-1B kein Unterschied nachweisbar ($0{,}723$ gegenüber $0{,}729$). Auf SciEntsBank-UA gilt dies nicht: Dort beträgt der Rückstand $0{,}053$ QWK und ist ein Effekt.
+
+Auf Transfersplits fallen die Encoder zurück. Auf Beetle-UQ fällt RoBERTa auf $0{,}365$ QWK, während Llama-3.2-1B $0{,}509$ hält. Der Abstand von $0{,}144$ ist ein Effekt, und der Abfall von UA zu UQ beträgt für RoBERTa $0{,}358$, für Llama-3.2-1B lediglich $0{,}220$. Bei RoBERTa werden allerdings $201$ der $819$ Beetle-UQ-Eingaben innerhalb der Rubriktexte abgeschnitten (Abschnitt~\ref{sec:trainingskonfiguration}). Fast alle davon gehören zu zwei Fragen. Auf den $618$ vollständig erhaltenen Eingaben erreicht RoBERTa im Mittel $0{,}507$ QWK (Spannweite $0{,}108$) und Llama-3.2-1B $0{,}547$ (Spannweite $0{,}040$). Diese Differenz von $-0{,}040$ ist nicht nachweisbar. Der Abstand auf Beetle-UQ geht damit großteils auf die Kürzung zurück und sagt wenig über die Fähigkeit des Encoders aus, auf neue Fragen zu übertragen.
+
+Auf SciEntsBank, wo keine Eingabe gekürzt wird, liegt Llama-3.2-1B auf allen drei Splits vorn, um $0{,}053$ auf UA, $0{,}061$ auf UQ und $0{,}113$ auf UD. Alle drei Differenzen sind Effekte, auch unter Macro-$F_1$. Diejenige auf UQ ist gegenüber den $15$ Testfragen nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}). Nominell wächst der Abstand damit von bekannten Fragen zu einer neuen Domäne, wobei der Wert auf UQ nicht gesichert ist. Das ist mit der in Abschnitt~\ref{sec:llm-asag} referierten Motivation vereinbar: Je weniger vertraut Frage und Domäne sind, desto eher könnte das im Vortraining erworbene Wissen des größeren Sprachmodells den Ausschlag geben. Belegt ist dieser Mechanismus mit den vorliegenden Läufen nicht, da sich Encoder und Decoder zugleich in Architektur, Parameterzahl, Kontextlänge und Trainingskonfiguration unterscheiden (Abschnitt~\ref{sec:trainingskonfiguration}).
+
+BERT liegt auf Beetle deutlich hinter RoBERTa und schwankt stark zwischen den Saaten (Spannweiten bis $0{,}259$). Gegenüber Llama-3.2-1B ist sein Rückstand auf UQ ($-0{,}286$) ein Effekt. Auf UA ($-0{,}193$) ist er wegen dieser Spannweite nur ein Hinweis, unter Macro-$F_1$ ein Effekt. Auf SciEntsBank bleibt BERT bei jeder Lernrate und mit jeder Saat auf Zufallsniveau (Abschnitt~\ref{sec:ausreisser}). Das Bild hängt nicht von der gewählten Lernrate ab, da beide Encoder auf Beetle bei jeder Rate hinter Llama-3.2-1B liegen (Tabelle~\ref{tab:lr-sweep}).
+
+% =====================================================================
+\subsection{Übertragung zwischen Benchmarks}
+\label{sec:analyse-transfer}
+
+Die bisherigen Vergleiche messen die Leistung auf festen Labelräumen. Eine strukturelle Eigenschaft des Span-Alignments kann sich dort nicht zeigen: Da die Stufen als Rubrik-Spans in der Eingabe stehen, sind sie an Texte statt an Indizes gebunden, und ein trainiertes Modell lässt sich ohne vorab festgelegte Höchstzahl auf Aufgaben mit anderen Rubriken und anderer Stufenzahl anwenden (Abschnitt~\ref{sec:systemarchitektur}). Ob diese strukturelle Übertragbarkeit zu einer brauchbaren Bewertung führt, prüft das Transferexperiment aus Abschnitt~\ref{sec:ablation-transfer}. Llama-3.2-1B, Llama-3.2-3B und Mistral-7B wurden mit CONDIFF und kausaler Attention ausschließlich auf ASAP-SAS trainiert und validiert und anschließend ohne weiteres Training auf den Testsplits von Beetle und SciEntsBank ausgewertet, jeweils mit den Rubriktexten des Zielbenchmarks. Ein fester Klassifikationskopf mit vier Ausgaben und Maske wurde in diesem Aufbau nicht geprüft, sodass eine Kontrolle für diesen Vergleich fehlt. Als Vergleichsmaßstab dienen die auf dem jeweiligen Zielbenchmark trainierten CONDIFF-Läufe desselben Backbones.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Übertragung von ASAP-SAS auf Beetle und SciEntsBank (CONDIFF, kausal), QWK. \emph{Transfer}: nur auf ASAP-SAS trainiert, \emph{In-Domain}: auf dem Zielbenchmark trainiert. Mittelwerte über drei Saaten, beim Transfer mit Spannweiten in Klammern.}
+  \label{tab:transfer}
+  \setlength{\tabcolsep}{3.4pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Transfer}} & \multicolumn{3}{c}{\textbf{In-Domain}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}
+    \textbf{Benchmark} & \textbf{Split} & Llama-1B & Llama-3B & Mistral-7B & Llama-1B & Llama-3B & Mistral-7B \\
+    \midrule
+    Beetle      & UA & $-0{,}001$ (0{,}003) & $-0{,}004$ (0{,}011) & $\phantom{-}0{,}001$ (0{,}003) & 0{,}729 & 0{,}730 & 0{,}779 \\
+                & UQ & $\phantom{-}0{,}000$ (0{,}001) & $-0{,}017$ (0{,}060) & $\phantom{-}0{,}000$ (0{,}003) & 0{,}509 & 0{,}544 & 0{,}605 \\
+    \addlinespace
+    SciEntsBank & UA & $\phantom{-}0{,}008$ (0{,}012) & $\phantom{-}0{,}022$ (0{,}014) & $\phantom{-}0{,}017$ (0{,}006) & 0{,}702 & 0{,}734 & 0{,}755 \\
+                & UQ & $\phantom{-}0{,}005$ (0{,}014) & $\phantom{-}0{,}008$ (0{,}005) & $\phantom{-}0{,}004$ (0{,}013) & 0{,}544 & 0{,}576 & 0{,}639 \\
+                & UD & $\phantom{-}0{,}003$ (0{,}008) & $\phantom{-}0{,}017$ (0{,}015) & $\phantom{-}0{,}011$ (0{,}009) & 0{,}560 & 0{,}617 & 0{,}641 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Übertragung scheitert vollständig. Auf allen fünf Splits und allen drei Backbones liegt das QWK zwischen $-0{,}017$ und $0{,}022$ und damit auf Zufallsniveau (Tabelle~\ref{tab:transfer}). Der Abstand zu den In-Domain-Läufen beträgt $0{,}510$ bis $0{,}778$ QWK und übersteigt die Rauschgrenze in jeder Zelle um ein Vielfaches. Unter Macro-$F_1$ besteht er ebenso in allen fünfzehn Zellen als Effekt.
+
+Ursache ist ein Kollaps auf die unterste Stufe. Llama-3.2-1B ordnet in jeder der $15$ Auswertungen (drei Saaten, fünf Splits) zwischen $97{,}2$ und $100\,\%$ der Antworten der Stufe \emph{incorrect} zu, Llama-3.2-3B zwischen $80{,}2$ und $97{,}1\,\%$ und Mistral-7B zwischen $97{,}0$ und $100\,\%$. Die Accuracy der Einzelläufe von $0{,}303$ bis $0{,}374$ entspricht damit annähernd dem Anteil dieser Stufe in den Referenzdaten und liegt durchgängig unter der Mehrheitsschranke von $0{,}401$ bis $0{,}431$, die auf die Stufe \emph{correct} entfällt. Anders als die Modelle ohne jede Aufgabeninformation in Abschnitt~\ref{sec:rubriktext}, die alle drei Stufen vorhersagen, ist dies ein degenerierter Klassifikator.
+
+Das größte Backbone kollabiert ebenso vollständig wie das kleinste. Zusätzliche Modellkapazität behebt das Scheitern der Übertragung demnach nicht.
+
+Eine naheliegende Erklärung liefert die Antwortlänge. Im Trainingssplit von ASAP-SAS hängt die Stufe stark von der Länge der Antwort ab: Von den Antworten mit höchstens zehn Wörtern erhalten $89{,}8\,\%$ die Stufe~$0$, von denen mit $11$ bis $20$ Wörtern $66{,}9\,\%$, von denen mit mehr als $40$ Wörtern nur $19{,}3\,\%$. Die Antworten der Zielbenchmarks sind dagegen kurz, mit einer Medianlänge von $9$ (Beetle) und $11$ Wörtern (SciEntsBank) gegenüber $39$ auf ASAP-SAS (Tabelle~\ref{tab:benchmark-vergleich}). Von den Testantworten umfassen $95$ bis $96\,\%$ (Beetle) und $86$ bis $89\,\%$ (SciEntsBank) höchstens $20$ Wörter. Ein Modell, das auf ASAP-SAS kurze Antworten mit niedrigen Stufen zu verbinden gelernt hat, ordnet auf den Zielbenchmarks nahezu jede Antwort der untersten Stufe zu. Dazu passt, dass die wenigen Antworten, denen die Transfermodelle eine höhere Stufe zuweisen, im Mittel länger sind: $24{,}0$ gegenüber $11{,}1$ Wörtern bei Llama-3.2-1B, $15{,}2$ gegenüber $10{,}9$ Wörtern bei Llama-3.2-3B und $24{,}6$ gegenüber $11{,}0$ Wörtern bei Mistral-7B. Begünstigt wird dieser Zusammenhang durch die Bewertungsrichtlinien von ASAP-SAS, die bei vier der zehn Aufgaben (Items~1, 2, 5 und~6) die Stufe über die Zahl genannter Inhaltselemente festlegen, für Item~5 etwa \enquote{Four key elements} für die höchste Stufe.
+
+Die Längenerklärung ist eine Hypothese. Sie wurde nicht kausal geprüft, etwa durch eine Auswertung bei kontrollierter Antwortlänge. Eine korrelative Prüfung an den vorhandenen Vorhersagen ist mit ihr vereinbar, kann sie aber nicht bestätigen. Innerhalb jeder Aufgabe von ASAP-SAS hängt die Länge der Antworten mit der Stufe zusammen (Spearmans $\rho$, Median $0{,}45$). Innerhalb der Referenzstufen der Zieldaten steigt die vorhergesagte Stufe auf SciEntsBank nur schwach mit der Länge ($\rho$ zwischen $0{,}04$ und $0{,}17$) und auf Beetle nicht durchgängig ($-0{,}11$ bis $0{,}13$). Da fast alle Vorhersagen in der untersten Stufe liegen, kann diese Prüfung die Längenerklärung nicht von den Alternativen trennen. Zum Scheitern können ebenso die Unterschiede in Domäne und Bewertungskonvention beitragen sowie die Herkunft der Rubriktexte, die auf ASAP-SAS von den Aufgabenerstellern stammen und auf den Zielbenchmarks sprachmodellgestützt erzeugt wurden (Kapitel~\ref{chap:datensaetze}).
+
+Die Übertragung scheitert auch in umgekehrter Richtung. Um zu prüfen, ob das Scheitern an ASAP-SAS als Trainingsbenchmark liegt, wurde Llama-3.2-1B zusätzlich ausschließlich auf Beetle beziehungsweise SciEntsBank trainiert und ohne Nachtraining auf ASAP-SAS ausgewertet, mit dessen Bewertungsrichtlinien als Rubriktexten (Tabelle~\ref{tab:transfer-rev}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Umgekehrte Übertragung, Llama-3.2-1B (CONDIFF, kausal): nur auf Beetle beziehungsweise SciEntsBank trainiert, auf ASAP-SAS (UA) getestet. Mittelwerte über drei Saaten, Spannweiten in Klammern. Stufe~$0$: Anteil der Antworten mit vorhergesagter unterster Stufe, Bereich über die Saaten.}
+  \label{tab:transfer-rev}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Training} & \textbf{QWK} & \textbf{Macro-$F_1$} & \textbf{Accuracy} & \textbf{Stufe~$0$} \\
+    \midrule
+    Beetle & $-0{,}020$ (0{,}226) & 0{,}189 (0{,}008) & 0{,}354 (0{,}124) & $52$ bis $90\,\%$ \\
+    SciEntsBank & $0{,}157$ (0{,}227) & 0{,}280 (0{,}120) & 0{,}358 (0{,}061) & $19$ bis $30\,\%$ \\
+    \addlinespace
+    ASAP-SAS (In-Domain) & 0{,}827 (0{,}016) & 0{,}744 (0{,}030) & 0{,}776 (0{,}016) & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Von Beetle aus liegt das QWK im Mittel bei $-0{,}020$, und zwei der drei Läufe ordnen $89$ bis $90\,\%$ der Antworten der untersten Stufe zu. Von SciEntsBank aus fällt das Ergebnis weniger extrem aus: Das QWK liegt im Mittel bei $0{,}157$, die Vorhersagen verteilen sich auf mehrere Stufen, am häufigsten auf Stufe~$1$, und nur $19$ bis $30\,\%$ entfallen auf die unterste. Brauchbar ist die Bewertung auch dort nicht. Die Accuracy liegt in allen sechs Läufen zwischen $0{,}275$ und $0{,}399$, höchstens knapp oberhalb der Mehrheitsschranke von $0{,}393$. In beiden Richtungen beträgt der Abstand zum auf ASAP-SAS trainierten Modell ein Vielfaches der Rauschgrenze und besteht unter beiden Metriken als Effekt. Die Spannweiten über die Saaten sind mit $0{,}226$ und $0{,}227$ QWK groß. Dass die Übertragung auch in diese Richtung scheitert, spricht dafür, dass die Längenheuristik nicht die einzige Ursache ist: Ein auf Beetle trainiertes Modell ordnet auch die deutlich längeren Antworten von ASAP-SAS überwiegend der untersten Stufe zu, was sich mit einer Längenheuristik nicht erklären lässt.
+
+\subsubsection*{Transfer mit Aufgabenkontext}
+
+Mit Llama-3.2-1B wurde der Transfer von ASAP-SAS mit Frage und Musterlösung in der Eingabe wiederholt, erneut mit drei Saaten (Tabelle~\ref{tab:transfer-ctx}). Auf ASAP-SAS selbst ändert der Kontext nichts Nachweisbares ($0{,}835$ gegenüber $0{,}827$ QWK). Auf den Zielbenchmarks schwächt er den Einbruch ab, verhindert ihn aber nicht. Weiterhin fallen $55$ bis $94\,\%$ der Antworten auf die unterste Stufe, deren Anteil in den Referenzdaten bei $34$ bis $37\,\%$ liegt. Der QWK steigt im Mittel auf $0{,}098$ bis $0{,}160$. Gegenüber dem Transfer ohne Kontext ist dieser Gewinn auf allen drei SciEntsBank-Splits ein Effekt und auf Beetle ein Hinweis, wo die Saaten stark streuen ($0{,}022$ bis $0{,}233$ auf UA). Unter Macro-$F_1$ besteht er auf allen fünf Splits als Effekt. Der Abstand zu den In-Domain-Läufen mit Kontext bleibt mit $0{,}450$ bis $0{,}610$ QWK groß, und die Accuracy liegt mit $0{,}330$ bis $0{,}423$ höchstens knapp über der Mehrheitsschranke. Frage und Musterlösung geben dem Modell auf den neuen Aufgaben damit etwas Halt, die Bewertung bleibt aber unbrauchbar.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Transfer von ASAP-SAS mit Llama-3.2-1B (CONDIFF, kausal) ohne und mit Aufgabenkontext, QWK. Mittelwerte über drei Saaten, Spannweiten in Klammern. Stufe~$0$: Anteil der auf der untersten Stufe vorhergesagten Antworten mit Kontext, Spannweite über die Saaten.}
+  \label{tab:transfer-ctx}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{Transfer}} & \textbf{In-Domain} & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-5}
+    \textbf{Benchmark} & \textbf{Split} & ohne Kontext & mit Kontext & mit Kontext & \textbf{Stufe~$0$} \\
+    \midrule
+    Beetle      & UA & $-0{,}001$ (0{,}003) & 0{,}137 (0{,}211) & 0{,}747 (0{,}032) & $55$ bis $94\,\%$ \\
+                & UQ & $\phantom{-}0{,}000$ (0{,}001) & 0{,}112 (0{,}130) & 0{,}561 (0{,}072) & $56$ bis $90\,\%$ \\
+    \addlinespace
+    SciEntsBank & UA & $\phantom{-}0{,}008$ (0{,}012) & 0{,}160 (0{,}078) & 0{,}760 (0{,}002) & $69$ bis $79\,\%$ \\
+                & UQ & $\phantom{-}0{,}005$ (0{,}014) & 0{,}098 (0{,}023) & 0{,}622 (0{,}005) & $70$ bis $79\,\%$ \\
+                & UD & $\phantom{-}0{,}003$ (0{,}008) & 0{,}152 (0{,}085) & 0{,}629 (0{,}027) & $66$ bis $81\,\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Strukturelle Übertragbarkeit führt in diesem Aufbau nicht zu inhaltlicher Übertragung. Für RQ1 trennt das Experiment zwei Eigenschaften, die in der Motivation der Architektur zusammenfallen. Strukturell gelingt die Übertragung: Dasselbe Modell bewertet ohne jede Anpassung Aufgaben mit drei, vier und auf den Zielbenchmarks erneut drei Stufen. Der feste Kopf, der eine konstante Stufenzahl voraussetzt, braucht bereits für das gemeinsame Training auf ASAP-SAS eine Maske für die ungenutzte Stufe. Inhaltlich findet dagegen kaum eine Übertragung statt, auch nicht mit Aufgabenkontext. Die Rubriktexte des Zielbenchmarks werden nicht so genutzt, dass sie die auf ASAP-SAS gelernte Heuristik überstimmen. Die strukturelle Übertragbarkeit ist demnach keine hinreichende Bedingung für eine Bewertung über Benchmarks hinweg. Wie sich dieser Aufbau vom Transferexperiment von \textcite{sun2026rubric} unterscheidet, wird in Abschnitt~\ref{sec:diskussion-einordnung} diskutiert.
+
+% =====================================================================
+\subsection{Der Beitrag aufgabenbezogener Information}
+\label{sec:rubriktext}
+
+RQ1b betrifft nicht die Architektur, sondern die Eingabe: Welchen Beitrag leisten die Rubriktexte, und was geschieht, wenn dem Modell jede aufgabenbezogene Information fehlt? Zur Beantwortung wird eine Ablation im Sinne von Abschnitt~\ref{sec:asag-metriken} durchgeführt: Aus einer funktionierenden Konfiguration wird gezielt eine Informationsquelle entfernt, während Serialisierung, Backbone, Pooling, Scoring-Kopf, Verlustfunktion und sämtliche Hyperparameter unverändert bleiben.
+
+Die Architektur ist in allen Bedingungen dieses Abschnitts dieselbe, auch in denen ohne Rubriktext: der feste Klassifikationskopf aus Abschnitt~\ref{sec:seqclass}. Die Bedingungen unterscheiden sich allein darin, welche Felder vor der Serialisierung in der Eingabe verbleiben (Abschnitte~\ref{sec:ablation-rubrik} und~\ref{sec:ablation-kontext}), in der Bedingung \emph{mit} Rubriktext sind die Rubriktexte Teil der Eingabe und wirken ausschließlich über $z$. Der Vergleich ist damit nicht durch die Fusionsarchitektur konfundiert.
+
+Die Anlage des Experiments ergibt sich aus der in Abschnitt~\ref{sec:eingabeformat} dokumentierten Festlegung, dass die Hauptläufe dieser Arbeit \emph{weder Frage noch Musterlösung} enthalten. Die Rubriktexte sind dort die einzige aufgabenbezogene Information. Ihr Entzug lässt allein den Antworttext übrig. Eine Ablation unter dieser Bedingung kann daher nicht zwischen dem spezifischen Beitrag der Kriterienbeschreibung und dem allgemeinen Beitrag \emph{irgendeiner} Aufgabeninformation unterscheiden. Um beides zu trennen, wird die Ablation hier in einem vollständigen $2\times 2$-Schema durchgeführt, das zusätzlich die Verfügbarkeit von Frage und Musterlösung variiert. Das Schema wurde mit Llama-3.2-1B und Llama-3.2-3B trainiert. Die Diskussion betrifft zunächst das kleinere Backbone.
+
+\subsubsection*{Das vollständige Schema}
+
+\begin{table}[htbp]
+  \centering
+  \caption{SciEntsBank, fester Kopf: Aufgabenkontext (Frage und Musterlösung) und Rubriktext im $2\times 2$-Schema. Mittelwerte über drei Saaten, Spannweiten in Klammern. Fett: höchster Wert je Spalte und Backbone. Llama-3.2-3B: alle Zeilen aus dem späteren Training auf einer Maschine.}
+  \label{tab:kontext2x2}
+  \begin{tabular}{@{}lllccc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Kontext} & \textbf{Rubriktext} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    Llama-3.2-1B & ja   & ja   & 0{,}769 (0{,}024) & \textbf{0{,}630} (0{,}026) & \textbf{0{,}617} (0{,}016) \\
+                 & ja   & nein & \textbf{0{,}782} (0{,}041) & 0{,}615 (0{,}022) & 0{,}611 (0{,}038) \\
+                 & nein & ja   & 0{,}697 (0{,}030) & 0{,}552 (0{,}027) & 0{,}545 (0{,}015) \\
+                 & nein & nein & 0{,}465 (0{,}038) & 0{,}045 (0{,}035) & 0{,}142 (0{,}082) \\
+    \addlinespace
+    Llama-3.2-3B & ja   & ja   & 0{,}788 (0{,}020) & 0{,}654 (0{,}052) & \textbf{0{,}662} (0{,}022) \\
+                 & ja   & nein & \textbf{0{,}808} (0{,}017) & \textbf{0{,}686} (0{,}015) & 0{,}647 (0{,}016) \\
+                 & nein & ja   & 0{,}745 (0{,}037) & 0{,}550 (0{,}055) & 0{,}646 (0{,}017) \\
+                 & nein & nein & 0{,}475 (0{,}013) & 0{,}089 (0{,}056) & 0{,}209 (0{,}051) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:kontext2x2} führt zu einem Befund, der die naheliegende Deutung der einfachen Ablation korrigiert.
+
+Aufgabenbezogene Information ist unverzichtbar. Fehlt sie vollständig, bricht die Leistung zusammen: auf UQ von $0{,}552$ auf $0{,}045$ QWK, auf UD von $0{,}545$ auf $0{,}142$. Der Effekt beträgt $+0{,}231$ / $+0{,}507$ / $+0{,}403$ und übersteigt die Rauschgrenze um das Sechs- bis Vierzehnfache. Die Spannweiten der beiden Bedingungen überlappen in keiner der drei Zellen.
+
+Der Rubriktext leistet jedoch keinen nachweisbaren Beitrag, sobald Frage und Musterlösung vorliegen. Die Differenz zwischen den beiden oberen Zeilen beträgt $-0{,}012$ / $+0{,}015$ / $+0{,}006$ QWK. Alle drei Werte liegen unterhalb der Rauschgrenze, und in allen drei Fällen überlappen die Spannweiten. Nach der in Abschnitt~\ref{sec:seedvarianz} formulierten Regel ist ein Beitrag des Rubriktexts unter dieser Bedingung nicht nachweisbar. Unter Macro-$F_1$ gilt dies nur eingeschränkt: Dort trägt der Rubriktext bei vorhandenem Kontext auf UD nachweisbar bei (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Frage und Musterlösung sind dem Rubriktext sogar überlegen. Der Vergleich der zweiten mit der dritten Zeile, also Kontext ohne Rubrik gegen Rubrik ohne Kontext, ergibt $+0{,}085$ / $+0{,}063$ / $+0{,}066$ QWK zugunsten des Kontexts. Alle drei Werte übersteigen die Rauschgrenze. Umgekehrt bringt das Hinzufügen des Kontexts zu einer bereits vorhandenen Rubrik $+0{,}073$ / $+0{,}078$ / $+0{,}071$ QWK, ebenfalls durchgängig oberhalb der Rauschgrenze. Auf UA bestehen beide Befunde auch unter Macro-$F_1$. Auf den Transfersplits beruht der Vorsprung des Kontexts dagegen vor allem darauf, dass grobe Fehlbewertungen seltener werden. Unter Macro-$F_1$ ist er dort meist nicht oder nur als schwacher Hinweis nachweisbar. Nur der Gewinn durch den Kontext bei vorhandener Rubrik besteht auch auf UD (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Schließlich erreicht die beste Konfiguration dieses Schemas mit Llama-3.2-1B, Kontext ohne Rubriktext, auf dem UA-Split im Mittel $0{,}782$ QWK. Ein Llama-3.2-1B mit Frage, Musterlösung und Antwort liegt damit im Mittel vor sämtlichen Konfigurationen von Llama-3.2-3B und Mistral-7B ohne Aufgabenkontext. Mit Aufgabenkontext erreicht Llama-3.2-3B in derselben Konfiguration $0{,}808$. Der direkte Vergleich mit dem Span-Alignment weist in dieselbe Richtung. Mit Aufgabenkontext liegt das Span-Alignment mit Rubriktexten unter QWK in keiner Zelle vor dem festen Kopf ohne Rubriktexte, weder als Effekt noch als Hinweis. Mit Llama-3.2-1B auf Beetle-UA liegt es als Effekt zurück ($0{,}747$ gegenüber $0{,}797$, gegenüber der Auswahl der Testfragen gesichert), auf Beetle-UQ bleibt ein Hinweis zugunsten des festen Kopfes. Unter Macro-$F_1$ liegt das Span-Alignment mit Llama-3.2-1B auf SciEntsBank-UD ($+0{,}041$) und mit Llama-3.2-3B auf SciEntsBank-UQ ($+0{,}026$) als Effekt vorn (Tabelle~\ref{tab:urteilsmatrix}).
+
+\subsubsection*{Konsequenz für die Deutung}
+
+Der in der einfachen Ablation gemessene Effekt von bis zu $0{,}60$ QWK ist demnach \emph{nicht} als Beitrag der Kriterienbeschreibung zu lesen, sondern als Beitrag aufgabenbezogener Information überhaupt. Rubriktext einerseits sowie Frage und Musterlösung andererseits tragen weitgehend dieselbe Information, austauschbar sind sie aber nicht. Liegt der Kontext vor, trägt der Rubriktext unter QWK nichts Nachweisbares mehr bei, während der Kontext zu einem vorhandenen Rubriktext weiterhin beiträgt. Sein Vorteil gegenüber dem Rubriktext zeigt sich unter QWK auf allen Splits, unter Macro-$F_1$ nur auf UA. Dieser Befund ist konsistent mit der Herkunft der Rubriktexte: Für Beetle und SciEntsBank liegen keine originalen Bewertungsrichtlinien vor, die verwendeten Texte wurden sprachmodellgestützt aus Frage, Musterlösung und bis zu zehn Schülerantworten je Stufe erzeugt (Abschnitt~\ref{sec:rubrikherkunft}) und nehmen den Inhalt von Frage und Musterlösung erkennbar mit auf. Das Beispiel in Abschnitt~\ref{sec:rubrikherkunft} veranschaulicht dies.
+
+Damit ist die Prämisse der rubrik-konditionierten Formulierung~\eqref{eq:rubric-scoring} empirisch eingeschränkt. Ihr Nutzen liegt nach diesen Daten nicht darin, dass Kriterienbeschreibungen eine der Aufgabenbeschreibung überlegene Informationsquelle wären.
+
+\subsubsection*{Zwei Präzisierungen zum Zusammenbruch}
+
+Der Zusammenbruch ohne jede Aufgabeninformation geht nicht auf einen degenerierten Klassifikator zurück. Alle neun betroffenen Läufe, drei je Backbone (Tabelle~\ref{tab:rubriktext}), sagen sämtliche drei Stufen vorher, und der Anteil der häufigsten vorhergesagten Stufe übersteigt in keinem Fall $58\,\%$.
+
+Auf den Transfersplits liegt die Leistung dann auf oder unter dem Zufallsniveau. Ohne jede Aufgabeninformation erreichen die Modelle auf dem UQ-Split eine Accuracy zwischen $0{,}360$ und $0{,}445$ gegenüber einer Mehrheitsschranke von $0{,}411$. In acht der neun Läufe liegt sie \emph{unter} dieser Schranke. Auf UD ergibt sich mit $0{,}365$ bis $0{,}434$ gegenüber einer Schranke von $0{,}420$ dasselbe Bild. Auf UA dagegen bleibt die Accuracy mit $0{,}572$ bis $0{,}622$ deutlich über der dortigen Schranke von $0{,}431$. Ohne Aufgabeninformation kann das Modell die Bewertungskonvention bekannter Fragen weiterhin teilweise reproduzieren, offenbar über sprachliche Regelmäßigkeiten der Antworten, während es auf neuen Fragen und Domänen jede Grundlage verliert. Damit ist empirisch belegt, was in Abschnitt~\ref{sec:asag-definition} als methodisches Argument eingeführt wurde: UA und UQ messen verschiedene Fähigkeiten.
+
+\subsubsection*{Modellgröße und die Ablation}
+
+Die einfache Ablation ohne Kontext wurde zusätzlich auf Llama-3.2-3B und Mistral-7B durchgeführt (Tabelle~\ref{tab:rubriktext}). Der Effekt bleibt dort von gleicher Größenordnung. Auf UD fällt er mit $0{,}437$ (Llama-3.2-3B) und $0{,}477$ QWK (Mistral-7B) gegenüber $0{,}403$ nominell größer aus, und auf UQ erreicht er mit Mistral-7B $0{,}604$ QWK, den größten Wert der einfachen Ablation. Die Zunahme ist nominell und wird hier nicht als Größeneffekt gedeutet. Sicher ist allein das Vorzeichen des Vergleichs \emph{innerhalb} jeder Größe: Zusätzliche Modellkapazität kompensiert fehlende Aufgabeninformation nicht. Ohne sie liegen alle drei Backbones gleichermaßen am Boden, Mistral-7B fällt auf UQ auf $0{,}023$ QWK.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SciEntsBank, fester Kopf ohne Aufgabenkontext: Ablation der Rubriktexte. Mittelwerte über drei Saaten, Spannweiten in Klammern. \emph{Lücke}: schlechtester Lauf mit minus bester Lauf ohne Rubriktext. Llama-3.2-1B, -3B: Läufe aus der einheitlichen Umgebung.}
+  \label{tab:rubriktext}
+  \begin{tabular}{@{}llccrc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Split} & \textbf{mit Rubriktext} & \textbf{ohne} & \textbf{$\Delta$} & \textbf{Lücke} \\
+    \midrule
+    Llama-3.2-1B & UA & 0{,}697 (0{,}030) & 0{,}465 (0{,}038) & $+0{,}231$ & 0{,}194 \\
+                 & UQ & 0{,}552 (0{,}027) & 0{,}045 (0{,}035) & $+0{,}507$ & 0{,}481 \\
+                 & UD & 0{,}545 (0{,}015) & 0{,}142 (0{,}082) & $+0{,}403$ & 0{,}353 \\
+    \addlinespace
+    Llama-3.2-3B & UA & 0{,}745 (0{,}037) & 0{,}475 (0{,}013) & $+0{,}270$ & 0{,}250 \\
+                 & UQ & 0{,}550 (0{,}055) & 0{,}089 (0{,}056) & $+0{,}460$ & 0{,}405 \\
+                 & UD & 0{,}646 (0{,}017) & 0{,}209 (0{,}051) & $+0{,}437$ & 0{,}404 \\
+    \addlinespace
+    Mistral-7B   & UA & 0{,}765 (0{,}016) & 0{,}508 (0{,}053) & $+0{,}257$ & 0{,}224 \\
+                 & UQ & 0{,}627 (0{,}070) & 0{,}023 (0{,}052) & $+0{,}604$ & 0{,}542 \\
+                 & UD & 0{,}655 (0{,}022) & 0{,}179 (0{,}043) & $+0{,}477$ & 0{,}445 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{Eine Ausnahme auf Beetle}
+
+Auf Beetle fällt die Ablation ohne Kontext anders aus als auf SciEntsBank (Tabelle~\ref{tab:beetle-rubriktext}). Auch dieser Vergleich beruht auf je drei Zufallssaaten derselben Umgebung.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, Llama-3.2-1B, fester Kopf ohne Aufgabenkontext: Ablation der Rubriktexte. Mittelwerte über drei Saaten, Spannweiten in Klammern. \enquote{---}: nicht nachweisbar.}
+  \label{tab:beetle-rubriktext}
+  \begin{tabular}{@{}lccrl@{}}
+    \toprule
+    \textbf{Split} & \textbf{mit Rubriktext} & \textbf{ohne} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    UA & 0{,}641 (0{,}055) & 0{,}587 (0{,}011) & $+0{,}054$ & Hinweis \\
+    UQ & 0{,}456 (0{,}068) & 0{,}457 (0{,}037) & $-0{,}001$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Auf UA liegen alle drei Läufe mit Rubriktext über allen drei Läufen ohne, die Differenz von $0{,}054$ QWK bleibt allerdings knapp unter der Spannweite der rubrikhaltigen Bedingung und gilt nach der Auswertungsregel daher als Hinweis, nicht als gesicherter Effekt. Unter Macro-$F_1$ besteht derselbe Vergleich die Regel als Effekt ($+0{,}040$). Auf UQ ist der Unterschied mit $-0{,}001$ QWK praktisch null, und beide Bedingungen liegen mit einer Accuracy von $0{,}581$ bis $0{,}611$ beziehungsweise $0{,}586$ bis $0{,}602$ klar über der Mehrheitsschranke von $0{,}420$.
+
+Auf Beetle generalisiert das Modell also auch ohne jede Aufgabeninformation auf ungesehene Fragen, während es auf SciEntsBank vollständig scheitert. Eine plausible Erklärung liegt in der Domänenstruktur: Beetle umfasst $47$ Trainingsfragen aus einer einzigen, eng umgrenzten Domäne (Elektrizitätslehre), deren neun UQ-Fragen aus derselben engen Domäne stammen wie die Trainingsfragen. SciEntsBank verteilt $135$ Trainingsfragen über zwölf Themenblöcke (Kapitel~\ref{chap:datensaetze}). Je enger die Domäne, desto eher lässt sich eine Bewertungskonvention allein aus dem Antworttext von einer Frage auf die nächste übertragen.
+
+\subsubsection*{Das Schema auf dem zweiten Benchmark}
+
+Um zu prüfen, ob der Befund zur Überschneidung beider Informationsquellen auf SciEntsBank beschränkt ist, wurde das $2\times 2$-Schema auf Beetle wiederholt, mit je drei Zufallssaaten, alle aus derselben Softwareumgebung.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, fester Kopf: Aufgabenkontext und Rubriktext im $2\times 2$-Schema. Mittelwerte über drei Saaten, Spannweiten in Klammern. Fett: höchster Wert je Spalte und Backbone. Llama-3.2-3B mit Kontext: späteres Training auf einer Maschine.}
+  \label{tab:beetle2x2}
+  \begin{tabular}{@{}lllcc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Kontext} & \textbf{Rubriktext} & \textbf{UA} & \textbf{UQ} \\
+    \midrule
+    Llama-3.2-1B & ja   & ja   & 0{,}761 (0{,}037) & 0{,}557 (0{,}033) \\
+                 & ja   & nein & \textbf{0{,}797} (0{,}025) & \textbf{0{,}606} (0{,}009) \\
+                 & nein & ja   & 0{,}641 (0{,}055) & 0{,}456 (0{,}068) \\
+                 & nein & nein & 0{,}587 (0{,}011) & 0{,}457 (0{,}037) \\
+    \addlinespace
+    Llama-3.2-3B & ja   & ja   & 0{,}782 (0{,}055) & 0{,}622 (0{,}032) \\
+                 & ja   & nein & \textbf{0{,}802} (0{,}030) & \textbf{0{,}639} (0{,}022) \\
+                 & nein & ja   & 0{,}722 (0{,}081) & 0{,}517 (0{,}089) \\
+                 & nein & nein & 0{,}581 (0{,}050) & 0{,}452 (0{,}005) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:beetle2x2} bestätigt das Muster von SciEntsBank und verschärft es in einem Punkt. Der Aufgabenkontext wirkt auch hier deutlich: Er bringt $+0{,}120$ / $+0{,}102$ QWK bei vorhandener Rubrik und $+0{,}210$ / $+0{,}149$ ohne sie. Kontext allein übertrifft Rubrik allein um $+0{,}157$ / $+0{,}150$ und damit noch klarer als auf SciEntsBank. Sämtliche dieser Differenzen übersteigen die Spannweiten der beteiligten Bedingungen und bestehen auch unter Macro-$F_1$ als Effekt. Bezüglich der neun Testfragen von UQ ist allein der Gewinn durch den Kontext bei vorhandener Rubrik nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}).
+
+Der Rubriktext dagegen leistet bei vorhandenem Kontext nicht nur keinen nachweisbaren Beitrag, sondern kostet: $-0{,}036$ auf UA und $-0{,}048$ auf UQ. Auf UQ übersteigt der Verlust die Spannweiten beider Bedingungen und ist damit ein Effekt, auf UA bleibt es bei einem schwachen Hinweis. Unter Macro-$F_1$ fallen beide Urteile eine Stufe schwächer aus (Abschnitt~\ref{sec:metrikrobustheit}). Auf beiden Benchmarks spricht damit das Vorzeichen gegen einen zusätzlichen Nutzen der Rubriktexte, sobald die Aufgabe selbst beschrieben ist. Auf Beetle-UQ ist der Schaden mit Llama-3.2-1B nachweisbar. Er beruht auf dieser einen Zelle, tritt mit Llama-3.2-3B nicht wieder auf und ist ohne die Fragen mit deutschen Rubriktexten kein Effekt mehr (siehe unten).
+
+Abbildung~\ref{fig:kontext2x2} stellt beide Schemata nebeneinander.
+
+\input{figures/f_kontext2x2}
+
+Auch auf Beetle ist damit, wie schon auf SciEntsBank, die stärkste untersuchte Konfiguration mit Llama-3.2-1B diejenige \emph{ohne} Rubriktexte. Ein Llama-3.2-1B mit Frage, Musterlösung und Antwort erreicht auf UA im Mittel $0{,}797$ QWK und übertrifft damit sämtliche Konfigurationen von Llama-3.2-3B ohne Aufgabenkontext.
+
+\subsubsection*{Das Schema mit Llama-3.2-3B}
+
+Um zu prüfen, ob das Muster von der Größe des Backbones abhängt, wurden beide Schemata mit Llama-3.2-3B wiederholt (untere Teile der Tabellen~\ref{tab:kontext2x2} und~\ref{tab:beetle2x2}). Das Muster bleibt bestehen. Kontext allein übertrifft Rubrik allein auf Beetle um $+0{,}080$ / $+0{,}122$ QWK und auf SciEntsBank-UA und -UQ um $+0{,}063$ / $+0{,}137$, auf Beetle-UA als Hinweis und sonst als Effekt. Auf SciEntsBank-UD beträgt der Unterschied nur $+0{,}002$. Der Kontext zusätzlich zur Rubrik bringt einen Effekt auf Beetle-UQ ($+0{,}105$) sowie auf SciEntsBank-UA und -UQ ($+0{,}043$ und $+0{,}104$), aber keinen nachweisbaren Unterschied auf Beetle-UA und SciEntsBank-UD.
+
+Liegt der Kontext vor, trägt der Rubriktext unter QWK erneut nichts Nachweisbares bei. Die Differenzen betragen auf Beetle $-0{,}020$ und $-0{,}017$ und auf SciEntsBank $-0{,}020$, $-0{,}033$ und $+0{,}014$. Unter Macro-$F_1$ trägt der Rubriktext auf SciEntsBank-UD als Effekt bei ($+0{,}032$), wie bei Llama-3.2-1B (Abschnitt~\ref{sec:metrikrobustheit}). Auf beiden Backbones und beiden Benchmarks ist die Bedingung mit Kontext, aber ohne Rubriktext damit die stärkste oder gleichauf mit der stärksten. Ohne jede Aufgabeninformation verhält sich Llama-3.2-3B auf Beetle wie das kleinste Backbone. Es bricht nicht ein ($0{,}581$ / $0{,}452$ QWK), und der Rubriktext allein bringt auf UA einen Effekt ($+0{,}141$) und auf UQ einen Hinweis ($+0{,}065$).
+
+Die Ergebnisse auf Beetle-UQ hängen teilweise an den vier Fragen mit deutschen Rubriktexten (Abschnitt~\ref{sec:rubrikherkunft}). Die Vergleiche wurden deshalb ohne neues Training auch allein auf den fünf Fragen mit englischen Rubriktexten berechnet ($509$ Antworten). Dort unterscheiden sich Kontext allein und Rubrik allein nicht mehr nachweisbar ($+0{,}014$ QWK mit Llama-3.2-1B und $+0{,}024$ mit Llama-3.2-3B, gegenüber $+0{,}150$ und $+0{,}122$ auf allen neun Fragen). Auch der Gewinn durch den Kontext bei vorhandener Rubrik ist nicht mehr nachweisbar ($-0{,}024$ und $+0{,}025$), und der Verlust durch den Rubriktext mit Llama-3.2-1B sinkt auf $-0{,}038$ und ist kein Effekt mehr. Der Gewinn durch den Kontext ohne Rubrik bleibt mit beiden Größen ein Effekt ($+0{,}062$ und $+0{,}177$). Macro-$F_1$ ergibt dasselbe Bild. Die Überlegenheit des Kontexts gegenüber dem Rubriktext auf Beetle-UQ beruht damit auf den Fragen mit deutschen Rubriktexten. Ob die Sprache selbst die Ursache ist, bleibt offen, da sich beide Fragengruppen auch inhaltlich unterscheiden. Der Befund, dass der Rubriktext bei vorhandenem Kontext keinen nachweisbaren positiven Beitrag leistet, gilt auf beiden Gruppen.
+
+Eine Einschränkung bleibt für beide Benchmarks bestehen: Frage und Musterlösung werden in der verwendeten Implementierung gemeinsam zu- oder abgeschaltet. Ob der beobachtete Kontext-Effekt auf die Aufgabenstellung, auf die Musterlösung oder auf beide zurückgeht, lässt sich mit den vorliegenden Läufen nicht entscheiden und bleibt offen (Kapitel~\ref{chap:conclusion}).
+
+\subsubsection*{Einordnung}
+
+Dieser Abschnitt liefert den mit Abstand größten Effekt dieser Arbeit und zugleich eine Einschränkung ihrer Ausgangsannahme. Es kommt also vor allem darauf an, \emph{dass} dem Modell aufgabenbezogene Information zur Verfügung steht. Ihre Form spielt eine geringere Rolle, wobei Frage und Musterlösung als alleinige Quelle dem Rubriktext überlegen sind. Wie diese Information anschließend extrahiert und verrechnet wird, ist Gegenstand von RQ2 (Abschnitt~\ref{sec:ergebnisse-rq2}).
+
+\textcite{sun2026rubric} berichten verwandte Ablationen mit instruktionsabgestimmten Backbones und Macro-$F_1$ (dort im Anhang). Beim festen Kopf ändert das Entfernen der Rubriktexte die Leistung dort oft nicht, was mit den Befunden dieses Abschnitts übereinstimmt. Das Entfernen der generierten Musterlösung, dort nur auf ASAP-SAS untersucht, ändert Macro-$F_1$ im Mittel nur um $-0{,}001$. Frage und Musterlösung auf Beetle und SciEntsBank werden dort nicht ablatiert. Hier gewinnt das Span-Alignment mit Llama-3.2-1B auf allen drei Splits von SciEntsBank durch den Kontext, auf Beetle UQ ist der Gewinn dagegen nicht nachweisbar ($+0{,}052$ QWK innerhalb der Spannweiten, Tabelle~\ref{tab:rq1-kontext}). Neu ist hier die Trennung der beiden Informationsquellen in einem Schema und die Prüfung jeder Differenz gegen die Streuung zwischen Läufen.
+
+% =====================================================================
+\section{RQ2: Anpassung von Decoder-only-Modellen}
+\label{sec:ergebnisse-rq2}
+
+Die zweite Forschungsfrage lautet, ob und wie sich Decoder-only-Sprachmodelle an das Span-Alignment anpassen lassen. Untersucht werden die Ausgestaltung des Alignments, also der Fusionsmechanismus (Abschnitt~\ref{sec:analyse-fusion}) und die Bezugsgröße der Fusion (Abschnitt~\ref{sec:analyse-anker}), ferner die Attention-Maske (Abschnitt~\ref{sec:analyse-bidir}), Fusion und Maske mit Aufgabenkontext (Abschnitt~\ref{sec:analyse-kontext-architektur}) und die Größe des Backbones (Abschnitt~\ref{sec:analyse-modellgroesse}).
+
+% =====================================================================
+\subsection{Fusionsmechanismen}
+\label{sec:analyse-fusion}
+
+\subsubsection*{Einzelläufe je Benchmark}
+
+Die Tabellen~\ref{tab:asap-fusion} und~\ref{tab:fusion-condiff-concat} dokumentieren die Ergebnisse der Fusionsvarianten, auf ASAP-SAS als Einzelläufe, auf Beetle und SciEntsBank als Mittelwerte über drei Zufallssaaten, dort für alle drei Decoder-Backbones. DIFF wurde mit den beiden Llama-Größen untersucht. Die Tabellen dienen der Vollständigkeit. Die Interpretation erfolgt anschließend auf Grundlage der Mittelwerte über drei Zufallssaaten.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle und SciEntsBank: Fusionsmechanismen mit kausaler Attention, QWK. Mittelwerte über drei Saaten, Spannweiten in Klammern, DIFF nur mit den Llama-Größen. Fett: höchster Mittelwert je Spalte und Backbone.}
+  \label{tab:fusion-condiff-concat}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-7}
+    \textbf{Backbone} & \textbf{Fusion} & UA & UQ & UA & UQ & UD \\
+    \midrule
+    Llama-3.2-1B & CONDIFF & \textbf{0{,}729} (0{,}023) & \textbf{0{,}509} (0{,}073) & 0{,}702 (0{,}007) & 0{,}544 (0{,}058) & 0{,}560 (0{,}026) \\
+                 & CONCAT  & 0{,}725 (0{,}016) & 0{,}503 (0{,}021) & 0{,}698 (0{,}034) & \textbf{0{,}569} (0{,}043) & \textbf{0{,}577} (0{,}025) \\
+                 & GATE    & 0{,}696 (0{,}051) & 0{,}471 (0{,}118) & \textbf{0{,}718} (0{,}039) & 0{,}564 (0{,}032) & 0{,}559 (0{,}047) \\
+                 & DIFF    & 0{,}710 (0{,}027) & 0{,}499 (0{,}069) & 0{,}703 (0{,}028) & 0{,}528 (0{,}023) & 0{,}565 (0{,}023) \\
+    \addlinespace
+    Llama-3.2-3B & CONDIFF & 0{,}730 (0{,}041) & 0{,}544 (0{,}044) & 0{,}734 (0{,}047) & 0{,}576 (0{,}009) & 0{,}617 (0{,}028) \\
+                 & CONCAT  & 0{,}735 (0{,}042) & 0{,}546 (0{,}046) & 0{,}720 (0{,}042) & 0{,}582 (0{,}049) & 0{,}626 (0{,}035) \\
+                 & GATE    & \textbf{0{,}757} (0{,}022) & 0{,}550 (0{,}044) & \textbf{0{,}737} (0{,}030) & \textbf{0{,}624} (0{,}060) & \textbf{0{,}630} (0{,}011) \\
+                 & DIFF    & 0{,}740 (0{,}010) & \textbf{0{,}572} (0{,}048) & 0{,}722 (0{,}014) & 0{,}579 (0{,}048) & 0{,}623 (0{,}018) \\
+    \addlinespace
+    Mistral-7B   & CONDIFF & 0{,}779 (0{,}046) & \textbf{0{,}605} (0{,}007) & 0{,}755 (0{,}030) & 0{,}639 (0{,}063) & 0{,}641 (0{,}011) \\
+                 & CONCAT  & 0{,}772 (0{,}037) & 0{,}604 (0{,}058) & 0{,}750 (0{,}050) & \textbf{0{,}652} (0{,}046) & \textbf{0{,}647} (0{,}037) \\
+                 & GATE    & \textbf{0{,}781} (0{,}020) & 0{,}567 (0{,}044) & \textbf{0{,}758} (0{,}014) & 0{,}632 (0{,}015) & 0{,}638 (0{,}031) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{Der Unterschied zwischen den Varianten liegt unterhalb der Rauschgrenze}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Abstand zwischen den Fusionsmechanismen (Spannweite ihrer Mittelwerte) gegenüber der größten Saat-Spannweite derselben Zelle.}
+  \label{tab:fusion-vs-noise}
+  \begin{tabular}{@{}lllccc@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{zw.\ Varianten} & \textbf{max.\ Saat-$w$} & \textbf{Verhältnis} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & 0{,}033 & 0{,}051 & $1{,}5\times$ \\
+    Beetle      & Llama-3.2-1B & UQ & 0{,}038 & 0{,}118 & $3{,}1\times$ \\
+    Beetle      & Llama-3.2-3B & UA & 0{,}027 & 0{,}042 & $1{,}6\times$ \\
+    Beetle      & Llama-3.2-3B & UQ & 0{,}028 & 0{,}048 & $1{,}7\times$ \\
+    Beetle      & Mistral-7B & UA & 0{,}008 & 0{,}046 & $5{,}6\times$ \\
+    Beetle      & Mistral-7B & UQ & 0{,}038 & 0{,}058 & $1{,}5\times$ \\
+    SciEntsBank & Llama-3.2-1B & UA & 0{,}020 & 0{,}039 & $1{,}9\times$ \\
+    SciEntsBank & Llama-3.2-1B & UQ & 0{,}041 & 0{,}058 & $1{,}4\times$ \\
+    SciEntsBank & Llama-3.2-1B & UD & 0{,}017 & 0{,}047 & $2{,}7\times$ \\
+    SciEntsBank & Llama-3.2-3B & UA & 0{,}016 & 0{,}047 & $2{,}8\times$ \\
+    SciEntsBank & Llama-3.2-3B & UQ & 0{,}049 & 0{,}060 & $1{,}2\times$ \\
+    SciEntsBank & Llama-3.2-3B & UD & 0{,}013 & 0{,}035 & $2{,}7\times$ \\
+    SciEntsBank & Mistral-7B & UA & 0{,}009 & 0{,}050 & $5{,}9\times$ \\
+    SciEntsBank & Mistral-7B & UQ & 0{,}020 & 0{,}063 & $3{,}2\times$ \\
+    SciEntsBank & Mistral-7B & UD & 0{,}009 & 0{,}037 & $3{,}9\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:fusion-vs-noise} stellt den Unterschied \emph{zwischen} den Fusionsmechanismen der Streuung \emph{innerhalb} einer Fusionsvariante gegenüber. In allen fünfzehn Konfigurationen aus Benchmark, Backbone und Split übersteigt die größte Saat-Spannweite den Abstand zwischen den Mittelwerten der Varianten, im Extremfall um fast das Sechsfache. Das Verhältnis ist nur ein grober Anhaltspunkt, da einzelne Läufe stärker streuen als Mittelwerte über drei Läufe. Auch eine einfaktorielle Varianzanalyse über die Varianten, die das berücksichtigt, findet in keiner der fünfzehn Zellen einen Unterschied ($p > 0{,}11$, unkorrigiert). Nur mit der wie in Abschnitt~\ref{sec:cluster-bootstrap} gepoolten Varianz zwischen den Saaten liegt eine Zelle vor der Korrektur unter $0{,}05$ (Llama-3.2-1B, SciEntsBank-UQ, $p = 0{,}03$). Nach der in Abschnitt~\ref{sec:seedvarianz} formulierten Regel lassen sich die Fusionsvarianten auf dieser Datengrundlage folglich \emph{insgesamt nicht trennen}. Einzelne Paare können die Regel dennoch bestehen, wenn ihre beiden Spannweiten eng sind.
+
+Vier Paarvergleiche erfüllen allerdings das schwächere Kriterium: GATE gegenüber CONDIFF auf Beetle-UA und auf SciEntsBank-UQ sowie GATE gegenüber DIFF auf Beetle-UA, sämtlich mit Llama-3.2-3B, und CONDIFF gegenüber GATE auf Beetle-UQ mit Mistral-7B. Dort überlappen die Spannweiten der beiden Bedingungen nicht, während die Differenz der Mittelwerte ($0{,}027$, $0{,}049$, $0{,}017$ und $0{,}038$ QWK) jeweils unter der größeren der beiden Spannweiten bleibt. Nach der Auswertungsregel ist dies ein schwacher Hinweis, kein Ergebnis. Mit Llama-3.2-1B kommt auf SciEntsBank-UQ ein fünfter Hinweis hinzu, ein Rückstand von DIFF hinter CONCAT ($0{,}041$). In derselben Zelle besteht der Rückstand von DIFF hinter GATE ($0{,}036$) die Regel knapp als Effekt, da beide Spannweiten mit $0{,}023$ und $0{,}032$ eng ausfallen. Er ist der einzige Effekt zwischen Fusionsvarianten unter QWK, bezüglich der Testfragen nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}) und unter Macro-$F_1$ nicht nachweisbar. Unter Macro-$F_1$ verschieben sich $14$ Paarurteile, neun davon zwischen \enquote{nicht nachweisbar} und \enquote{Hinweis}.
+
+Auch die Rangfolge der Varianten nach dem Mittelwert ist nicht belastbar (Tabelle~\ref{tab:fusion-condiff-concat}). Beim kleinsten Backbone wechselt sie zwischen Benchmarks und Splits ohne erkennbares Muster. CONDIFF führt auf beiden Beetle-Splits, CONCAT in zwei und GATE in einer Zelle auf SciEntsBank. Bei Llama-3.2-3B liegt GATE in vier von fünf Zellen vorn, in der fünften, Beetle-UQ, DIFF. Keine dieser Differenzen übersteigt die Spannweite der beteiligten Bedingungen, und die fünf Zellen sind nicht unabhängig voneinander, da sie auf denselben Läufen beruhen. Mistral-7B bestätigt das Muster nicht. Dort führen GATE und CONCAT in je zwei Zellen und CONDIFF in einer, und der einzige Hinweis auf diesem Backbone geht zulasten von GATE. Ein Einfluss der Größe des Backbones auf die Rangfolge, wie in Abschnitt~\ref{sec:llama} für Mechanismen mit vielen Parametern vermutet, ist damit nicht erkennbar.
+
+Deutungen einzelner Rangfolgen, etwa dass der Differenzterm von CONDIFF der Generalisierung zugutekomme, wären an Einzelläufen plausibel gewesen. Sie halten der Wiederholung unter mehreren Zufallssaaten nicht stand.
+
+Da der lineare Kopf CONCAT, DIFF und CONDIFF in derselben Funktionsklasse von $r_k$ bewertet (Abschnitt~\ref{sec:fusionsmechanismen}), ist dieses Ergebnis in erster Linie eine Kontrolle: Es zeigt, dass ihre Parametrisierung allein keinen nachweisbaren Unterschied macht. Der parameterfreie Differenzterm von CONDIFF~\eqref{eq:condiff} bringt gegenüber der reinen Konkatenation auf keinem der drei Backbones einen nachweisbaren Vorteil. Umgekehrt tragen die unveränderten Einzelrepräsentationen gegenüber dem Differenzterm allein nichts Nachweisbares bei: Auf Llama-3.2-3B liegt DIFF~\eqref{eq:diff} in vier von fünf Zellen nominell vor CONDIFF, auf Llama-3.2-1B in drei von fünf Zellen nominell dahinter, durchweg im Rauschen. Die $d^2$ zusätzlichen Parameter der Gate-Projektion~\eqref{eq:gate-gamma} rechtfertigen ihren Aufwand nach der Auswertungsregel ebenfalls nicht. Für die Praxis genügt daher eine einfache Konstruktion. Nach der Überlegung aus Abschnitt~\ref{sec:fusionsmechanismen} zählt dazu auch die Bewertung von $r_k$ allein (NO-ALIGN), eine Variante, die hier nicht trainiert wurde. Eine Rangfolge unter den einfachen Konstruktionen lässt sich nicht ableiten. Der einzige Fusionsvergleich, der eine tatsächlich andere Interaktion prüft, ist der mit GATE.
+
+% =====================================================================
+\subsection{Bezugsgröße der Fusion}
+\label{sec:analyse-anker}
+
+Die zweite Frage zur Ausgestaltung der Fusion betrifft die Wahl der Kontextrepräsentation in~\eqref{eq:fusion}. Die vorliegende Arbeit verwendet durchgängig die Sequenzrepräsentation $z$, \textcite{gombert2026rubrics} richten stattdessen die Repräsentation des \emph{Antwort}-Spans an den Rubrik-Spans aus. Zur Prüfung wurde die Variante \enquote{t-concat} untersucht, die sich von CONCAT ausschließlich durch die Bezugsgröße unterscheidet: Statt $[\,z \,\|\, r_k\,]$ bildet sie $[\,t \,\|\, r_k\,]$, wobei $t$ die nach demselben Verfahren gepoolte Repräsentation des Antwort-Spans bezeichnet (Abschnitt~\ref{sec:span-pooling}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Bezugsgröße der Fusion: Antwort-Span (t-concat) gegenüber Sequenzrepräsentation (CONCAT, CONDIFF). Mittelwerte über drei Saaten, Spannweiten in Klammern. t-concat mit Llama-3.2-3B aus der einheitlichen Umgebung.}
+  \label{tab:anker}
+  \begin{tabular}{@{}llcccr@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{t-concat} & \textbf{CONCAT} & \textbf{CONDIFF} & \textbf{$\Delta$ zu CONCAT} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-1B}} \\
+    Beetle      & UA & 0{,}717 (0{,}059) & 0{,}725 (0{,}016) & 0{,}729 (0{,}023) & $-0{,}008$ \\
+                & UQ & 0{,}513 (0{,}043) & 0{,}503 (0{,}021) & 0{,}509 (0{,}073) & $+0{,}010$ \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}709 (0{,}047) & 0{,}698 (0{,}034) & 0{,}702 (0{,}007) & $+0{,}011$ \\
+                & UQ & 0{,}536 (0{,}029) & 0{,}569 (0{,}043) & 0{,}544 (0{,}058) & $-0{,}033$ \\
+                & UD & 0{,}566 (0{,}019) & 0{,}577 (0{,}025) & 0{,}560 (0{,}026) & $-0{,}011$ \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-3B}} \\
+    Beetle      & UA & 0{,}744 (0{,}009) & 0{,}735 (0{,}042) & 0{,}730 (0{,}041) & $+0{,}009$ \\
+                & UQ & 0{,}543 (0{,}064) & 0{,}546 (0{,}046) & 0{,}544 (0{,}044) & $-0{,}003$ \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}724 (0{,}012) & 0{,}720 (0{,}042) & 0{,}734 (0{,}047) & $+0{,}003$ \\
+                & UQ & 0{,}570 (0{,}021) & 0{,}582 (0{,}049) & 0{,}576 (0{,}009) & $-0{,}012$ \\
+                & UD & 0{,}623 (0{,}025) & 0{,}626 (0{,}035) & 0{,}617 (0{,}028) & $-0{,}002$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:anker} zeigt für Llama-3.2-3B in allen fünf Zellen überlappende Spannweiten bei Differenzen zwischen $-0{,}012$ und $+0{,}009$ QWK. Auch unter Macro-$F_1$ ist kein Unterschied nachweisbar.
+
+Mit Llama-3.2-1B ist unter QWK in keiner der fünf Zellen ein Unterschied nachweisbar, bei Differenzen zwischen $-0{,}033$ und $+0{,}011$ QWK. Nominell liegt t-concat hier in drei Zellen hinter CONCAT. Unter Macro-$F_1$ besteht der Rückstand auf SciEntsBank-UQ und -UD als Effekt ($-0{,}029$ und $-0{,}014$). Eine einheitliche Richtung über beide Backbones ergibt sich damit nicht.
+
+Ein Einzellauf hätte ein anderes Ergebnis nahegelegt. Im ersten Trainingsdurchgang lag der Lauf von t-concat mit Llama-3.2-3B und der Saat $114\,514$ auf SciEntsBank-UA und -UQ vor allen CONCAT-Läufen ($0{,}762$ und $0{,}601$). Weder die übrigen Saaten noch die Wiederholung auf einer anderen Maschine ($0{,}717$ und $0{,}580$) bestätigen diesen Vorteil.
+
+Ob als Bezugsgröße der Antwort-Span oder die Sequenzrepräsentation dient, macht damit auf beiden Llama-Größen unter QWK keinen Unterschied oberhalb der Rauschgrenze. Das ist konstruktionsbedingt zu erwarten. Die Bezugsgröße geht in den Score des linearen Kopfes nur als Term ein, der für alle Stufen gleich ist und herausfällt (Abschnitt~\ref{sec:fusionsmechanismen}). Beide Varianten bewerten daher eine lineare Funktion von $r_k$, das unter kausaler Attention bereits Information über die Antwort trägt. Der Vergleich prüft die Bezugsgröße damit nur innerhalb dieses Kopfes. Ob sie bei einem nichtlinearen oder bilinearen Kopf eine Rolle spielt, bleibt offen.
+
+% =====================================================================
+\subsection{Attention-Maske}
+\label{sec:analyse-bidir}
+
+Die Attention-Maske ist die einzige Variation innerhalb der Span-Alignment-Architektur, deren Wirkung die Rauschgrenze in einzelnen Zellen deutlich überschreitet. Sie wird in zwei Schritten ausgewertet: zunächst die anteilige Aufhebung der Kausalität auf Einzelläufen, anschließend die vollständige Aufhebung unter drei Zufallssaaten.
+
+\subsubsection*{Anteilige Aufhebung}
+
+Über die Einzelläufe hinweg zeigt sich \emph{kein} monotoner Zusammenhang zwischen der Zahl bidirektionaler Schichten und der Leistung (Abbildung~\ref{fig:maske-rho}). Die stärkste Bedingung wechselt je nach Zelle zwischen der kausalen Referenz, einer einzelnen bidirektionalen Schicht, mehreren bidirektionalen Schichten und der vollständig bidirektionalen Bedingung. Da sämtliche Werte der Tabellen~\ref{tab:asap-bidir} und~\ref{tab:beetle-bidir} auf Einzelläufen beruhen und die beobachteten Abstände weit überwiegend unterhalb der Rauschgrenze von $0{,}037$ QWK liegen, sind sie einzeln nicht interpretierbar. Auch die vollständig bidirektionale Bedingung weicht auf ASAP-SAS kaum von der kausalen Referenz ab. Unter drei Saaten beträgt die Differenz $+0{,}003$ (Llama-3.2-1B), $+0{,}001$ (Llama-3.2-3B) und $-0{,}004$ QWK (Mistral-7B).
+
+\input{figures/f_maske_rho}
+
+Eine Beobachtung überschreitet diese Schwelle: Bei Llama-3.2-1B auf Beetle steigt der UA-Wert über den Bereich von null bis zwölf bidirektionalen Schichten um $0{,}053$ QWK, während der UQ-Wert im selben Bereich um $0{,}119$ fällt. Gemessen am späteren kausalen Lauf derselben Saat ($0{,}718$ / $0{,}472$, Abschnitt~\ref{sec:seedvarianz}) betragen die Änderungen etwa $+0{,}03$ und $-0{,}06$. Diese gegenläufige Entwicklung ist deutlich, beruht jedoch auf je einem Lauf und bedürfte der Absicherung durch Wiederholung.
+
+\subsubsection*{Vollständige Aufhebung}
+
+Die aussagekräftigere Bedingung ist die vollständige Aufhebung der Kausalität in allen Schichten. Sie wurde für Llama-3.2-3B ($28$ Schichten), Llama-3.2-1B ($16$ Schichten) und Mistral-7B ($32$ Schichten) unter je drei Zufallssaaten ausgeführt und der kausalen CONDIFF-Referenz desselben Backbones gegenübergestellt. Tabelle~\ref{tab:bidirfull} berichtet zunächst Llama-3.2-3B.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vollständig bidirektionale gegenüber kausaler Attention ($n_{\text{bidir}} = L = 28$), Llama-3.2-3B, CONDIFF. Mittelwerte über drei Saaten, Spannweiten in Klammern. \enquote{---}: nicht nachweisbar. Beetle, SciEntsBank: beide Bedingungen aus dem späteren Training auf einer Maschine.}
+  \label{tab:bidirfull}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{bidirektional} & \textbf{kausal} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    ASAP-SAS    & UA & 0{,}836 (0{,}008) & 0{,}835 (0{,}004) & $+0{,}001$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0{,}688 (0{,}154) & 0{,}755 (0{,}037) & $-0{,}067$ & --- \\
+                & UQ & 0{,}360 (0{,}147) & 0{,}553 (0{,}034) & $-0{,}193$ & Effekt \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}580 (0{,}541) & 0{,}733 (0{,}016) & $-0{,}153$ & --- \\
+                & UQ & 0{,}380 (0{,}650) & 0{,}588 (0{,}039) & $-0{,}209$ & --- \\
+                & UD & 0{,}464 (0{,}455) & 0{,}620 (0{,}021) & $-0{,}155$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tabelle~\ref{tab:bidirfull} enthält für Llama-3.2-3B den deutlichsten Architektureffekt dieser Arbeit.
+
+Auf Beetle schadet die vollständige Aufhebung erheblich. Der Verlust beträgt $0{,}193$ QWK auf UQ. Die Spannweiten überlappen nicht, und der beste bidirektionale Lauf ($0{,}418$) liegt noch um $0{,}114$ unter dem schlechtesten kausalen ($0{,}532$). Auf UA liegt die bidirektionale Bedingung nominell um $0{,}067$ zurück, ihre Spannweite von $0{,}154$ verhindert aber ein Urteil. Auf beiden Splits nimmt die Streuung zu, von rund $0{,}035$ auf rund $0{,}15$, das Training wird also nicht nur schlechter, sondern auch instabiler.
+
+Auf SciEntsBank ist kein Unterschied nachweisbar, weil das Training instabil wird. Der Lauf mit der Saat~$1$ scheitert vollständig (Abschnitt~\ref{sec:ausreisser}), sodass die Spannweiten bis $0{,}650$ QWK reichen. Die beiden übrigen Läufe liegen im Mittel bei $0{,}754$ / $0{,}575$ / $0{,}612$ gegenüber $0{,}733$ / $0{,}588$ / $0{,}620$ für die kausale Bedingung, also gleichauf.
+
+Auf ASAP-SAS ist kein Unterschied nachweisbar. Mit $0{,}836$ gegenüber $0{,}835$ QWK liegen beide Bedingungen praktisch gleichauf, bei Spannweiten von höchstens $0{,}008$.
+
+Unter Macro-$F_1$ besteht der Verlust auf Beetle-UQ als Effekt ($-0{,}066$), und die übrigen fünf Zellen sind auch dort nicht nachweisbar (Abschnitt~\ref{sec:metrikrobustheit}).
+
+Auf dem kleinsten Backbone ergibt sich ein anderes Bild. Tabelle~\ref{tab:bidirfull-1b} stellt dieselbe Bedingung für Llama-3.2-1B dar, ebenfalls unter drei Zufallssaaten.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vollständig bidirektionale gegenüber kausaler Attention ($n_{\text{bidir}} = L = 16$), Llama-3.2-1B, CONDIFF. Mittelwerte über drei Saaten, Spannweiten in Klammern. Mit acht Saaten der kausalen Bedingung ist Beetle-UA nicht nachweisbar (Tabelle~\ref{tab:acht-vergleiche}). \enquote{---}: nicht nachweisbar.}
+  \label{tab:bidirfull-1b}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{bidirektional} & \textbf{kausal} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    ASAP-SAS    & UA & 0{,}830 (0{,}010) & 0{,}827 (0{,}016) & $+0{,}003$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0{,}765 (0{,}017) & 0{,}729 (0{,}023) & $+0{,}036$ & Effekt \\
+                & UQ & 0{,}493 (0{,}058) & 0{,}509 (0{,}073) & $-0{,}016$ & --- \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}692 (0{,}049) & 0{,}702 (0{,}007) & $-0{,}010$ & --- \\
+                & UQ & 0{,}553 (0{,}087) & 0{,}544 (0{,}058) & $+0{,}009$ & --- \\
+                & UD & 0{,}588 (0{,}046) & 0{,}560 (0{,}026) & $+0{,}028$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Auf ASAP-SAS und SciEntsBank ist beim kleinsten Backbone auf keinem Split ein Unterschied nachweisbar, sämtliche Spannweiten überlappen. Das zeigt sich an den einzelnen Saaten. Der Lauf mit der Saat $114\,514$ ist auf allen drei SciEntsBank-Splits der schwächste der drei und hätte als Einzellauf gegenüber der kausalen Referenz derselben Saat einen Verlust von bis zu $0{,}084$ QWK nahegelegt.
+
+Auf Beetle kehrt sich das Vorzeichen nominell um. Auf UA gewinnt das kleinste Backbone mit drei Saaten $0{,}036$ QWK. Die Spannweiten sind disjunkt, und die Differenz übersteigt die größere von ihnen ($0{,}023$), sodass nach der Auswertungsregel ein Effekt vorläge. Er besteht die Regel jedoch nur, weil beide Bedingungen ungewöhnlich eng streuen, und hält der Erweiterung der kausalen Referenz auf acht Saaten nicht stand: Gegenüber deren Spannweite von $0{,}079$ ist die Differenz von dann $+0{,}033$ nicht mehr nachweisbar (Abschnitt~\ref{sec:seedvarianz}). Auf UQ, wo Llama-3.2-3B $0{,}193$ QWK verliert, ist beim kleinsten unter QWK kein Unterschied nachweisbar. Unter Macro-$F_1$ verliert das kleinste Backbone auf Beetle-UQ dagegen ($-0{,}041$), und dieser Verlust besteht die Auswertungsregel auch mit acht Saaten ($-0{,}038$).
+
+Mistral-7B bestätigt den Verlust auf Beetle. Für Mistral-7B ($32$ Schichten) liegt die Bedingung auf allen drei Benchmarks ebenfalls unter drei Zufallssaaten vor (Tabelle~\ref{tab:bidirfull-7b}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vollständig bidirektionale gegenüber kausaler Attention ($n_{\text{bidir}} = L = 32$), Mistral-7B, CONDIFF. Mittelwerte über drei Saaten, Spannweiten in Klammern. \enquote{---}: nicht nachweisbar.}
+  \label{tab:bidirfull-7b}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{bidirektional} & \textbf{kausal} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    ASAP-SAS    & UA & 0{,}852 (0{,}007) & 0{,}856 (0{,}009) & $-0{,}004$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0{,}802 (0{,}011) & 0{,}779 (0{,}046) & $+0{,}023$ & --- \\
+                & UQ & 0{,}515 (0{,}038) & 0{,}605 (0{,}007) & $-0{,}089$ & Effekt \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}744 (0{,}110) & 0{,}755 (0{,}030) & $-0{,}011$ & --- \\
+                & UQ & 0{,}604 (0{,}206) & 0{,}639 (0{,}063) & $-0{,}035$ & --- \\
+                & UD & 0{,}605 (0{,}199) & 0{,}641 (0{,}011) & $-0{,}037$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Auf Beetle-UQ verliert Mistral-7B $0{,}089$ QWK. Die Spannweiten sind disjunkt, und die Differenz übersteigt die größere von ihnen ($0{,}038$), unter Macro-$F_1$ ebenso ($-0{,}058$). Der Verlust fällt kleiner aus als bei Llama-3.2-3B, weist aber in dieselbe Richtung. Bezüglich der neun Testfragen ist er nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}). Auf Beetle-UA ist unter QWK kein Unterschied nachweisbar ($+0{,}023$), unter Macro-$F_1$ besteht ein kleiner Gewinn als Effekt ($+0{,}017$). Auf SciEntsBank ist auf keinem Split ein Unterschied nachweisbar, auf ASAP-SAS weder unter QWK noch unter Macro-$F_1$. Die drei Differenzen sind nominell negativ ($-0{,}011$ bis $-0{,}037$), und die Spannweiten der bidirektionalen Bedingung sind mit bis zu $0{,}206$ QWK die größten unter den $122$ Zellen der Rauschgrenze. Sie gehen auf den Lauf mit der Saat~$1$ zurück, der auf allen drei Splits weit unter den beiden übrigen liegt und im Mittelwert enthalten bleibt (Abschnitt~\ref{sec:ausreisser}).
+
+Über die Backbones hinweg ist die Richtung auf Beetle-UQ damit einheitlich: Die vollständige Aufhebung der Kausalität kostet Llama-3.2-3B und Mistral-7B nachweisbar und Llama-3.2-1B unter Macro-$F_1$, während kein Gewinn eines Backbones allen Prüfungen standhält. Llama-3.2-3B auf SciEntsBank ergänzt eine Beobachtung zur Stabilität. Von seinen acht vollständig bidirektionalen Läufen ohne und mit Aufgabenkontext scheitern zwei vollständig (Abschnitt~\ref{sec:ausreisser}), während keiner der kausalen Läufe dieses Backbones dort scheitert. Die Aufhebung der Maske schadet also nur in einzelnen Zellen nachweisbar, macht das Finetuning aber möglicherweise auch unzuverlässiger, worauf auch die Ausfälle von Mistral-7B hindeuten (Abschnitt~\ref{sec:ausreisser}). Warum Beetle-UQ am stärksten betroffen ist, lässt sich mit drei Benchmarks nicht isolieren. Eine naheliegende Hypothese knüpft an die Datenstruktur an (Kapitel~\ref{chap:datensaetze}): Beetle umfasst $3\,941$ Trainingsinstanzen zu $47$ Fragen aus einer einzigen eng umgrenzten Domäne. Die vollständige Aufhebung der Kausalität entfernt die Bedingung, unter der das Backbone vortrainiert wurde (Abschnitt~\ref{sec:attention-masken}), und das Modell muss die Nutzung des beidseitigen Kontexts im Finetuning erst erlernen. Eine schmale Datengrundlage böte dafür zu wenig Material. Dass ASAP-SAS mit $17\,043$ Trainingsinstanzen, der mit Abstand breitesten Datengrundlage, auf keinem Backbone einen Unterschied zeigt, ist mit dieser Hypothese vereinbar, prüft sie aber nicht.
+
+Festzuhalten bleibt, dass die Größe der Wirkung der Attention-Maske weder über Benchmarks noch über Backbones hinweg generalisierbar ist. Unter Bewertungsregel, beiden Metriken und Cluster-Bootstrap zusammen besteht allein der Verlust von Llama-3.2-3B auf Beetle-UQ, ein Gewinn dagegen nirgends. Mit Aufgabenkontext ergibt sich dasselbe Bild (Abschnitt~\ref{sec:analyse-kontext-architektur}). Die Daten geben daher keinen Anlass, Decoder-Modelle für ASAG bidirektional zu betreiben, und die kausale Maske ist die vorsichtigere Voreinstellung. Diese Aussagen betreffen die Aufhebung der Maske bei unverändertem Last-Token-Pooling und ohne zusätzliches Training (Abschnitt~\ref{sec:bidir-umsetzung}).
+
+% =====================================================================
+\subsection{Fusion und Attention-Maske mit Aufgabenkontext}
+\label{sec:analyse-kontext-architektur}
+
+Alle bisherigen Architekturvergleiche beruhen auf Eingaben ohne Frage und Musterlösung. Um zu prüfen, ob ihre Befunde auf eine Eingabe mit Aufgabenkontext übertragbar sind, wie sie \textcite{sun2026rubric} verwenden, wurden GATE und die vollständige Bidirektionalität für beide Llama-Größen zusätzlich mit Aufgabenkontext trainiert und mit CONDIFF mit Aufgabenkontext verglichen (Tabelle~\ref{tab:kontext-architektur}). Für diese Vergleiche und für den festen Kopf wurden die Saaten $3$ und $4$ ergänzt, sodass eine zweite Prüfung mit fünf Saaten je Bedingung möglich ist. Bei fünf Saaten wird zusätzlich zur Auswertungsregel ein zweiseitiger Welch-Test~\cite{welch1947generalization} berichtet. Für Llama-3.2-3B stammen alle Läufe dieses Abschnitts von einer Maschine.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Fusion und Attention-Maske mit Aufgabenkontext: GATE und vollständige Bidirektionalität gegenüber CONDIFF, QWK. Mittelwerte über drei Saaten, Spannweiten in Klammern. \enquote{---}: nicht nachweisbar, $^{b}$: gegenüber den Testfragen nicht gesichert (Abschnitt~\ref{sec:cluster-bootstrap}).}
+  \label{tab:kontext-architektur}
+  \begin{tabular}{@{}llccrlcrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{CONDIFF} & \textbf{GATE} & \textbf{$\Delta$} & \textbf{Urteil} & \textbf{bidirektional} & \textbf{$\Delta$} & \textbf{Urteil} \\
+    \midrule
+    \multicolumn{9}{@{}l}{\emph{Llama-3.2-1B}} \\
+    Beetle      & UA & 0{,}747 (0{,}032) & 0{,}759 (0{,}022) & $+0{,}012$ & --- & 0{,}715 (0{,}062) & $-0{,}032$ & --- \\
+                & UQ & 0{,}561 (0{,}072) & 0{,}568 (0{,}009) & $+0{,}006$ & --- & 0{,}477 (0{,}048) & $-0{,}084$ & Effekt \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}760 (0{,}002) & 0{,}754 (0{,}024) & $-0{,}006$ & --- & 0{,}728 (0{,}029) & $-0{,}032$ & Effekt$^{b}$ \\
+                & UQ & 0{,}622 (0{,}005) & 0{,}643 (0{,}009) & $+0{,}021$ & Effekt$^{b}$ & 0{,}567 (0{,}046) & $-0{,}055$ & Effekt \\
+                & UD & 0{,}629 (0{,}027) & 0{,}626 (0{,}019) & $-0{,}003$ & --- & 0{,}597 (0{,}037) & $-0{,}031$ & Hinweis \\
+    \addlinespace
+    \multicolumn{9}{@{}l}{\emph{Llama-3.2-3B}} \\
+    Beetle      & UA & 0{,}803 (0{,}013) & 0{,}791 (0{,}017) & $-0{,}011$ & --- & 0{,}680 (0{,}177) & $-0{,}123$ & Hinweis \\
+                & UQ & 0{,}644 (0{,}031) & 0{,}621 (0{,}034) & $-0{,}022$ & --- & 0{,}499 (0{,}195) & $-0{,}145$ & Hinweis \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}801 (0{,}023) & 0{,}801 (0{,}026) & $-0{,}001$ & --- & 0{,}755 (0{,}066) & $-0{,}046$ & Hinweis \\
+                & UQ & 0{,}672 (0{,}053) & 0{,}649 (0{,}027) & $-0{,}022$ & --- & 0{,}669 (0{,}092) & $-0{,}003$ & --- \\
+                & UD & 0{,}658 (0{,}020) & 0{,}634 (0{,}019) & $-0{,}025$ & Effekt$^{b}$ & 0{,}643 (0{,}064) & $-0{,}015$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Mit Aufgabenkontext sind acht der zehn Unterschiede zwischen GATE und CONDIFF nicht nachweisbar. Mit Llama-3.2-1B liegt GATE auf SciEntsBank-UQ um $0{,}021$ QWK vorn, mit Llama-3.2-3B auf SciEntsBank-UD um $0{,}025$ zurück. Beide Unterschiede weisen in entgegengesetzte Richtungen, und keiner ist gegenüber den Testfragen gesichert. Mit fünf Saaten schrumpft der Vorsprung auf UQ zu einem Hinweis (Welch $p = 0{,}026$), während der Rückstand auf UD als Effekt bestehen bleibt ($p = 0{,}003$). Unter Macro-$F_1$ liegt GATE mit Llama-3.2-3B zusätzlich auf SciEntsBank-UQ zurück ($-0{,}040$). Ein systematischer Vorteil eines der beiden Fusionsmechanismen ergibt sich auch mit Kontext nicht.
+
+Die vollständige Bidirektionalität liegt dagegen in allen zehn Zellen nominell hinter CONDIFF. Mit Llama-3.2-1B besteht der Verlust als Effekt auf Beetle-UQ ($-0{,}084$) sowie auf SciEntsBank-UA und -UQ ($-0{,}032$ und $-0{,}055$), dazu ein Hinweis auf UD. Mit fünf Saaten bleibt der Verlust auf Beetle-UQ ein Effekt ($p = 0{,}001$), auf SciEntsBank-UA und -UQ bleiben Hinweise, und auf UD ist er nicht mehr nachweisbar, bei Welch-$p$-Werten zwischen $0{,}004$ und $0{,}014$. Mit Llama-3.2-3B zeigen beide Beetle-Zellen Hinweise ($-0{,}123$ und $-0{,}145$), auf UQ auch mit fünf Saaten ($p = 0{,}012$). Auf SciEntsBank scheitert erneut einer der fünf bidirektionalen Läufe dieses Backbones (Abschnitt~\ref{sec:ausreisser}). Von den drei Effekten der vollständigen Bidirektionalität sind die auf Beetle-UQ und SciEntsBank-UQ gegenüber den Testfragen gesichert, der auf SciEntsBank-UA nicht. Von den $30$ Welch-Tests dieses Abschnitts liegen neun unter $0{,}05$, sechs davon zur vollständigen Bidirektionalität, gegenüber etwa anderthalb bei reinem Zufall.
+
+Für die beiden geprüften Variationen kehrt der Aufgabenkontext damit keinen der Befunde zu RQ2 um. Der Fusionsmechanismus macht keinen verlässlichen Unterschied, und die vollständige Aufhebung der Kausalität schadet eher, als dass sie nützt, mit Llama-3.2-1B deutlicher als ohne Kontext. Zwischen Span-Alignment und festem Kopf ist auch mit fünf Saaten kein Unterschied nachweisbar. Allein der Welch-Test deutet mit Llama-3.2-3B auf Beetle-UQ einen Rückstand des festen Kopfs an ($p = 0{,}021$), den die Auswertungsregel nicht bestätigt.
+
+% =====================================================================
+\subsection{Effekt der Modellgröße}
+\label{sec:analyse-modellgroesse}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Backbone-Größe bei CONDIFF und kausaler Attention, QWK, Mittelwerte über drei Saaten, Spannweiten in Klammern. ASAP-SAS bei $2 \cdot 10^{-4}$ nicht trainiert.}
+  \label{tab:modellgroesse}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{$5 \cdot 10^{-5}$}} & \multicolumn{2}{c}{\textbf{$2 \cdot 10^{-4}$}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-7}
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Llama-3.2-1B} & \textbf{Llama-3.2-3B} & \textbf{Mistral-7B} & \textbf{Llama-3.2-1B} & \textbf{Llama-3.2-3B} \\
+    \midrule
+    ASAP-SAS    & UA & 0{,}827 (0{,}016) & 0{,}835 (0{,}004) & 0{,}856 (0{,}009) & --- & --- \\
+    \midrule
+    Beetle      & UA & 0{,}729 (0{,}023) & 0{,}730 (0{,}041) & 0{,}779 (0{,}046) & 0{,}766 (0{,}071) & 0{,}772 (0{,}030) \\
+                & UQ & 0{,}509 (0{,}073) & 0{,}544 (0{,}044) & 0{,}605 (0{,}007) & 0{,}551 (0{,}097) & 0{,}573 (0{,}067) \\
+    \midrule
+    SciEntsBank & UA & 0{,}702 (0{,}007) & 0{,}734 (0{,}047) & 0{,}755 (0{,}030) & 0{,}700 (0{,}050) & 0{,}750 (0{,}010) \\
+                & UQ & 0{,}544 (0{,}058) & 0{,}576 (0{,}009) & 0{,}639 (0{,}063) & 0{,}484 (0{,}182) & 0{,}546 (0{,}144) \\
+                & UD & 0{,}560 (0{,}026) & 0{,}617 (0{,}028) & 0{,}641 (0{,}011) & 0{,}490 (0{,}072) & 0{,}567 (0{,}006) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bei der in allen Hauptläufen verwendeten Lernrate $5 \cdot 10^{-5}$ liegt Mistral-7B in jeder Zelle vor beiden Llama-Größen (Tabelle~\ref{tab:modellgroesse}). Gegenüber Llama-3.2-1B besteht der Vorsprung in allen sechs Zellen als Effekt, auf Beetle mit $0{,}050$ QWK auf UA und $0{,}095$ auf UQ, auf SciEntsBank mit $0{,}053$ / $0{,}095$ / $0{,}082$. Gegenüber Llama-3.2-3B besteht er auf Beetle, auf SciEntsBank-UQ (knapp, $0{,}064$ bei einer Spannweite von $0{,}063$) und auf ASAP-SAS als Effekt, auf SciEntsBank-UD bleibt ein Hinweis, und auf SciEntsBank-UA ist kein Unterschied nachweisbar. Unter Macro-$F_1$ ist der Vorsprung gegenüber Llama-3.2-3B auf SciEntsBank auf keinem Split nachweisbar. Auf ASAP-SAS fallen die Differenzen mit $0{,}029$ und $0{,}021$ QWK klein aus. Sie bestehen die Auswertungsregel nur, weil alle drei Gruppen ungewöhnlich eng streuen (Spannweiten von $0{,}004$ bis $0{,}016$), und liegen unterhalb des Medians der Rauschgrenze. Diese Urteile verwenden die CONDIFF-Gruppe von Llama-3.2-3B aus der ersten Trainingsrunde. Gegenüber der späteren Gruppe aus Tabelle~\ref{tab:bidirfull} ist der Vorsprung auf Beetle-UA nicht mehr nachweisbar ($+0{,}024$), auf SciEntsBank-UQ bleibt ein Hinweis ($+0{,}051$), und auf SciEntsBank-UD wird er zum Effekt ($+0{,}022$). Mit acht Saaten von Llama-3.2-1B ist der Vorsprung auf Beetle-UA ebenfalls nicht mehr nachweisbar ($0{,}047$ bei einer Spannweite von $0{,}079$, Tabelle~\ref{tab:acht-vergleiche}). Da sich Mistral-7B von den Llama-Modellen auch in Vortrainingsdaten und Tokenizer unterscheidet, betreffen diese Vergleiche das Backbone als Ganzes und nicht allein seine Größe. Zwischen den beiden Llama-Größen ohne Aufgabenkontext liegt Llama-3.2-3B nur auf SciEntsBank-UD als Effekt vorn ($+0{,}058$, gegenüber der Auswahl der Testfragen gesichert). In den übrigen Zellen ist der Unterschied unter QWK nicht nachweisbar. Unter Macro-$F_1$ liegt Llama-3.2-3B auf allen drei SciEntsBank-Splits als Effekt vorn.
+
+Als kurze Gegenprobe wurde CONDIFF auf beiden Llama-Größen zusätzlich bei $2 \cdot 10^{-4}$ unter drei Saaten auf Beetle und SciEntsBank trainiert (Tabelle~\ref{tab:modellgroesse}). Eine durchgängig günstigere Rate ergibt sich daraus nicht. Nach der Auswertungsregel liegt $2 \cdot 10^{-4}$ mit Llama-3.2-3B auf Beetle-UA als Effekt vorn ($+0{,}042$) und auf SciEntsBank-UD als Effekt hinten ($-0{,}050$). Mit Llama-3.2-1B bleibt auf SciEntsBank-UD ein Hinweis zugunsten von $5 \cdot 10^{-5}$ ($-0{,}070$). Die Lernrate verschiebt einzelne Zellen damit etwa so stark wie die größeren Architektureffekte. Gegenüber diesen Läufen bleibt der Vorsprung von Mistral-7B als Effekt auf SciEntsBank-UD gegenüber beiden Llama-Größen und auf SciEntsBank-UA gegenüber Llama-3.2-1B bestehen, auf Beetle ist er nicht mehr nachweisbar. Vergleiche innerhalb eines Backbones, auf denen die übrigen Befunde dieses Kapitels beruhen, sind nicht durch unterschiedliche Lernraten verzerrt. Ob sie auch bei anderen Raten gelten, ist nicht geprüft.
+
+Mit Aufgabenkontext wurden die beiden Llama-Größen für das Span-Alignment verglichen (Tabelle~\ref{tab:rq1-kontext}). Llama-3.2-3B liegt auf Beetle um $0{,}056$ (UA) und $0{,}082$ QWK (UQ) und auf SciEntsBank-UA um $0{,}041$ vorn, alle drei als Effekt und gegenüber den Testfragen gesichert. Auf SciEntsBank-UD ist der Vorsprung von $0{,}030$ ein Effekt, aber nicht gesichert, und auf UQ bleibt ein Hinweis ($+0{,}050$). Mit Kontext liegt das größere Backbone damit durchgehend vorn, verlässlich auf Beetle und auf bekannten Fragen, weniger verlässlich auf neuen Fragen und in einer neuen Domäne von SciEntsBank.
+
+% =====================================================================
+\section{Ergänzende Analysen}
+\label{sec:ergaenzende-analysen}
+
+Die folgenden Analysen beantworten keine eigene Forschungsfrage, sichern aber die Befunde zu RQ1 und RQ2 ab: die Auswertung je Aufgabe auf ASAP-SAS (Abschnitt~\ref{sec:analyse-perquestion}), den Test mit permutierten Rubriktexten (Abschnitt~\ref{sec:rubrik-permutation}), die Diagnose instabiler Läufe (Abschnitt~\ref{sec:ausreisser}), die Prüfung, welche Befunde unter Macro-$F_1$ bestehen bleiben (Abschnitt~\ref{sec:metrikrobustheit}), und ein Cluster-Bootstrap über die Testfragen (Abschnitt~\ref{sec:cluster-bootstrap}). Die Prüfungen umfassen verschiedene Mengen: der Vergleich der Metriken $248$ Vergleiche, der Cluster-Bootstrap die $100$ Effekte unter QWK aus den Vergleichen zu RQ1 und RQ2, der gepoolte Test $183$ Vergleiche auf Beetle und SciEntsBank und der Welch-Test aus Abschnitt~\ref{sec:analyse-kontext-architektur} $30$ Vergleiche mit fünf Saaten.
+
+% =====================================================================
+\subsection{Ergebnisse je Aufgabe auf ASAP-SAS}
+\label{sec:analyse-perquestion}
+
+Da ASAP-SAS aus zehn inhaltlich und strukturell heterogenen Aufgaben besteht (Kapitel~\ref{chap:datensaetze}), verdeckt der über alle Instanzen aggregierte Wert erhebliche Unterschiede. Tabelle~\ref{tab:asap-peritem} schlüsselt das QWK nach Aufgabe auf und vergleicht das kleinste mit dem größten Backbone.
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): QWK je Aufgabe, CONDIFF, kausal. Einzelläufe. Fett: höherer Wert je Zeile.}
+  \label{tab:asap-peritem}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Item} & \textbf{Fach} & \textbf{Skala} & \textbf{Llama-3.2-1B} & \textbf{Mistral-7B} & \textbf{Differenz} \\
+    \midrule
+    1  & Science               & $\{0..3\}$ & 0{,}829 & \textbf{0{,}881} & $+0{,}052$ \\
+    2  & Science               & $\{0..3\}$ & 0{,}776 & \textbf{0{,}898} & $+0{,}122$ \\
+    5  & Biology               & $\{0..3\}$ & 0{,}832 & \textbf{0{,}852} & $+0{,}020$ \\
+    6  & Biology               & $\{0..3\}$ & 0{,}801 & \textbf{0{,}892} & $+0{,}091$ \\
+    \addlinespace
+    3  & English Language Arts & $\{0..2\}$ & \textbf{0{,}663} & 0{,}653 & $-0{,}011$ \\
+    4  & English Language Arts & $\{0..2\}$ & 0{,}728 & \textbf{0{,}734} & $+0{,}007$ \\
+    7  & English               & $\{0..2\}$ & 0{,}702 & \textbf{0{,}738} & $+0{,}035$ \\
+    8  & English               & $\{0..2\}$ & 0{,}625 & \textbf{0{,}697} & $+0{,}072$ \\
+    9  & English               & $\{0..2\}$ & \textbf{0{,}834} & 0{,}832 & $-0{,}002$ \\
+    10 & Science               & $\{0..2\}$ & 0{,}731 & \textbf{0{,}772} & $+0{,}041$ \\
+    \midrule
+    \multicolumn{3}{l}{Mittel vierstufige Items} & 0{,}810 & \textbf{0{,}881} & $+0{,}071$ \\
+    \multicolumn{3}{l}{Mittel dreistufige Items} & 0{,}714 & \textbf{0{,}738} & $+0{,}024$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Streuung zwischen Aufgaben ist größer als alle untersuchten Architekturunterschiede. Beim 1B-Backbone reicht das QWK von $0{,}625$ (Item~8) bis $0{,}834$ (Item~9), beim 7B-Backbone von $0{,}653$ bis $0{,}898$. Diese Spannweite von rund $0{,}21$ beziehungsweise $0{,}25$ liegt um ein Vielfaches über den Unterschieden zwischen Fusionsmechanismen, Bezugsgrößen oder Attention-Bedingungen auf demselben Benchmark, die höchstens $0{,}015$ QWK erreichen, und in derselben Größenordnung wie der Effekt des Rubriktexts. Das beschreibt die Schwierigkeit der Aufgaben, nicht die Wirkung einer Entwurfsentscheidung. Es zeigt aber, wie stark aggregierte Benchmarkwerte davon abhängen, welche Aufgaben ein Benchmark enthält.
+
+Abbildung~\ref{fig:asap-peritem} macht dieses Größenverhältnis sichtbar: Die Spannweite über die zehn Aufgaben ist dort der Rauschgrenze gegenübergestellt, an der sämtliche Architekturvergleiche dieses Kapitels zu messen sind.
+
+\input{figures/f_asap_peritem}
+
+Der Abstand zwischen beiden Backbones konzentriert sich auf die vierstufigen naturwissenschaftlichen Aufgaben. Auf den vier Items mit Skala $\{0,\dots,3\}$, durchweg Science oder Biology, liegt Mistral-7B im Mittel $0{,}071$ QWK vorn, auf den sechs dreistufigen lediglich $0{,}024$. Auf den beiden Aufgaben aus dem Bereich English Language Arts ist der Abstand praktisch null: $-0{,}011$ auf Item~3 und $+0{,}007$ auf Item~4. Als Größeneffekt ist das nicht zu lesen, da beide Spalten auf Einzelläufen beruhen.
+
+% =====================================================================
+\subsection{Reihenfolge der Rubrikstufen}
+\label{sec:rubrik-permutation}
+
+Die Rubrikstufen stehen stets in aufsteigender Reihenfolge (Abschnitt~\ref{sec:eingabeformat}). Ein Modell könnte die Stufe daher teilweise aus der Position eines Spans statt aus seinem Text ablesen. Um das zu prüfen, wurde CONDIFF mit Llama-3.2-1B ohne Aufgabenkontext auf Beetle und SciEntsBank unter drei Saaten erneut trainiert, und die gespeicherten Modelle wurden ohne weiteres Training unter drei Bedingungen auf den Testsplits ausgewertet. Die erste Bedingung ist die ursprüngliche Eingabe, die die Vorhersagen nach dem Training exakt reproduziert. Die zweite verwendet permutierte Rubriktexte: Für jede Testinstanz werden die Texte der Stufen durch eine fixpunktfreie Permutation vertauscht, sodass kein Text an seiner Position bleibt, während die Reihenfolge der Spans und die jeder Position zugeordnete Stufe unverändert bleiben. Die Permutation hängt nur von der Instanz ab und ist für alle Saaten gleich. Die dritte verwendet fremde Rubriktexte: Jede Frage erhält die Rubriktexte einer anderen Frage desselben Benchmarks mit denselben Stufen, in ihrer ursprünglichen Reihenfolge. Eine Vorhersage unter Permutation lässt sich auf zwei Arten lesen. In der Positionslesart gilt der gewählte Span als die Stufe, die in der ursprünglichen Eingabe an dieser Position steht. In der Textlesart gilt er als die Stufe, deren Text er nun trägt. Ein Modell, das die Stufe nur aus dem Text abliest, behielte seine Leistung in der Textlesart, und ein Modell, das sie nur aus der Position abliest, behielte sie in der Positionslesart.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption[CONDIFF mit Llama-3.2-1B unter permutierten und fremden Rubriktexten]{CONDIFF mit Llama-3.2-1B unter permutierten und fremden Rubriktexten, QWK. Mittelwerte über drei Saaten. Position, Text: permutierte Rubriktexte in der Positions- und der Textlesart. Fremd: Rubriktexte einer anderen Frage. Gleiche Position, gleicher Text: Anteil der Instanzen, deren Vorhersage unter Permutation dieselbe Position beziehungsweise denselben Rubriktext trifft wie mit der ursprünglichen Eingabe.}
+  \label{tab:permutation}
+  \begin{tabular}{@{}llccccrr@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Original} & \textbf{Position} & \textbf{Text} & \textbf{Fremd} & \textbf{Gleiche Position} & \textbf{Gleicher Text} \\
+    \midrule
+    Beetle      & UA & 0{,}720 & 0{,}411 & $-0{,}053$ & 0{,}331 & 55\,\% & 38\,\% \\
+                & UQ & 0{,}529 & 0{,}285 & 0{,}022 & 0{,}279 & 60\,\% & 30\,\% \\
+    \addlinespace
+    SciEntsBank & UA & 0{,}706 & 0{,}155 & 0{,}261 & 0{,}130 & 34\,\% & 60\,\% \\
+                & UQ & 0{,}532 & 0{,}046 & 0{,}233 & 0{,}228 & 35\,\% & 55\,\% \\
+                & UD & 0{,}552 & 0{,}101 & 0{,}193 & $-0{,}023$ & 38\,\% & 53\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Beide Lesarten verlieren deutlich (Tabelle~\ref{tab:permutation}). In allen $15$ Vergleichen mit der ursprünglichen Eingabe ist der Verlust ein Effekt, zwischen $0{,}24$ und $0{,}77$ QWK, und unter beiden Metriken gegenüber den Testfragen gesichert. Diese Vergleiche betreffen dieselben Modelle unter verschiedenen Eingaben und gehen nicht in die Zählungen von Abschnitt~\ref{sec:cluster-bootstrap} ein. Die Werte mit der ursprünglichen Eingabe liegen nahe an denen der CONDIFF-Gruppen aus Tabelle~\ref{tab:rq1}. Die Modelle lesen die Stufe also weder allein aus dem Text noch allein aus der Position ab. Auf Beetle bleibt die Vorhersage überwiegend an derselben Position, auf SciEntsBank folgt sie überwiegend dem verschobenen Text, jeweils bei $53$ bis $60$\,\% der Instanzen. Die Vorhersagen hängen also von den Rubriktexten ab, aber im Zusammenspiel mit ihrer Position. Da die Modelle im Training nie permutierte oder fremde Rubriktexte gesehen haben, kann ein Teil des Verlusts auch auf die ungewohnte Eingabe zurückgehen. Auch die fremden Rubriktexte kosten zwischen $0{,}25$ und $0{,}58$ QWK, auf SciEntsBank-UD bis auf Zufallsniveau. Das spricht dafür, dass sich die Modelle auch auf den Inhalt der fragenspezifischen Rubriktexte stützen. Das widerspricht nicht dem Befund aus Abschnitt~\ref{sec:rubriktext}, dass die Rubriktexte unter QWK zu Frage und Musterlösung nichts Nachweisbares beitragen. Dort wird ein Modell ohne sie trainiert, hier erhält ein mit ihnen trainiertes Modell veränderte Fassungen von ihnen.
+
+% =====================================================================
+\subsection{Instabile Läufe}
+\label{sec:ausreisser}
+
+Sieben Läufe liegen deutlich unterhalb ihrer Vergleichsbedingungen (Tabelle~\ref{tab:ausreisser}). Die zugehörigen Vorhersagedateien wurden gesondert ausgewertet, um zwischen einem inhaltlichen Effekt und einer Trainingsinstabilität zu unterscheiden, die beiden zuerst aufgefallenen Mistral-Läufe wurden zudem wiederholt. Als Referenzpunkte dienen die Accuracy eines trivialen Modells, das stets die häufigste Stufe vorhersagt, sowie das QWK bei zufälliger Permutation der Vorhersagen, also bei unveränderter Randverteilung, aber aufgehobener Zuordnung.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Diagnose der auffälligen Läufe. Acc$_{\text{Mehrheit}}$: konstante Vorhersage der häufigsten Stufe, QWK$_{\text{perm}}$: nach Permutation der Vorhersagen, Wdh.: Wiederholung mit derselben Saat. BERT, RoBERTa: frühere Einzelläufe mit der Saat $114\,514$, getrennt von und vor den Läufen aus Tabelle~\ref{tab:lr-sweep} trainiert und nicht identisch mit den Läufen der Saat $114\,514$ in Tabelle~\ref{tab:einzel-1} (Abschnitt~\ref{sec:trainingskonfiguration}). 3B: Llama-3.2-3B.}
+  \label{tab:ausreisser}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Lauf} & \textbf{Split} & QWK & Acc & Acc$_{\text{Mehrheit}}$ & QWK$_{\text{perm}}$ \\
+    \midrule
+    Beetle, Mistral, $n_{\text{bidir}}=6$   & UA & 0{,}587 & 0{,}674 & 0{,}401 & $-0{,}018$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=6$, Wdh. & UA & 0{,}778 & 0{,}770 & 0{,}401 & $\phantom{-}0{,}044$ \\
+    Beetle, Mistral, kausal         & UA & 0{,}803 & 0{,}788 & 0{,}401 & $\phantom{-}0{,}000$ \\
+    \addlinespace
+    Beetle, Mistral, $n_{\text{bidir}}=6$   & UQ & 0{,}210 & 0{,}480 & 0{,}420 & $-0{,}001$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=6$, Wdh. & UQ & 0{,}593 & 0{,}652 & 0{,}420 & $-0{,}055$ \\
+    Beetle, Mistral, kausal         & UQ & 0{,}606 & 0{,}661 & 0{,}420 & $-0{,}015$ \\
+    \addlinespace
+    SciEntsBank, Mistral, $n_{\text{bidir}}=19$ & UQ & 0{,}378 & 0{,}578 & 0{,}411 & $-0{,}004$ \\
+    SciEntsBank, Mistral, $n_{\text{bidir}}=19$, Wdh. & UQ & 0{,}657 & 0{,}700 & 0{,}411 & $\phantom{-}0{,}030$ \\
+    SciEntsBank, Mistral, $n_{\text{bidir}}=6$ & UQ & 0{,}627 & 0{,}690 & 0{,}411 & $-0{,}005$ \\
+    \addlinespace
+    Beetle, Mistral, $n_{\text{bidir}}=12$   & UA & 0{,}660 & 0{,}724 & 0{,}401 & $\phantom{-}0{,}036$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=25$   & UA & 0{,}761 & 0{,}777 & 0{,}401 & $\phantom{-}0{,}036$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=12$   & UQ & 0{,}275 & 0{,}503 & 0{,}420 & $-0{,}028$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=25$   & UQ & 0{,}612 & 0{,}651 & 0{,}420 & $-0{,}097$ \\
+    \addlinespace
+    SciEntsBank, Mistral, bidir., Saat~1 & UQ & 0{,}470 & 0{,}623 & 0{,}411 & $\phantom{-}0{,}026$ \\
+    SciEntsBank, Mistral, bidir., Saat~2 & UQ & 0{,}676 & 0{,}719 & 0{,}411 & $\phantom{-}0{,}035$ \\
+    SciEntsBank, Mistral, kausal, Saat~1 & UQ & 0{,}680 & 0{,}712 & 0{,}411 & $\phantom{-}0{,}021$ \\
+    \addlinespace
+    SciEntsBank, BERT               & UA & 0{,}052 & \textbf{0{,}431} & \textbf{0{,}431} & $-0{,}012$ \\
+    SciEntsBank, RoBERTa            & UA & 0{,}633 & 0{,}680 & 0{,}431 & $\phantom{-}0{,}005$ \\
+    \addlinespace
+    SciEntsBank, 3B, bidir., Saat~1 & UQ & $-0{,}010$ & 0{,}372 & 0{,}411 & $\phantom{-}0{,}011$ \\
+    SciEntsBank, 3B, bidir., Kontext, Saat~3 & UQ & $-0{,}022$ & 0{,}357 & 0{,}411 & $-0{,}001$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die vier Mistral-Läufe sind funktionsfähig, aber schwach. Jeder von ihnen sagt sämtliche Stufen vorher, und ihre Accuracy liegt über der Mehrheitsschranke. Die Verschlechterung ist breit verteilt. Auf Beetle-UA fällt der Lauf mit $n_{\text{bidir}} = 6$ bei $28$ der $47$ Fragen um mehr als $0{,}1$ QWK gegenüber der kausalen Referenz ab, der Lauf mit $n_{\text{bidir}} = 12$ bei $21$ und der vollständig bidirektionale SciEntsBank-Lauf auf UD bei $29$ der $46$ Fragen. Eine einzelne problematische Frage oder ein Datenartefakt scheidet damit als Erklärung aus.
+
+Die Maske selbst verursacht diese Werte vermutlich nicht. Mit derselben Zufallssaat wiederholt, liegen die beiden Läufe mit $n_{\text{bidir}} = 6$ und $19$ nahe an der kausalen Referenz (Tabelle~\ref{tab:ausreisser}). Da sich das Training innerhalb einer Umgebung in den geprüften Konfigurationen als deterministisch erwies (Abschnitt~\ref{sec:seedvarianz}), liefen die Wiederholungen vermutlich in einer anderen Softwareumgebung. Ob die Abweichung auf die Umgebung oder auf eine zufällige Instabilität des ursprünglichen Laufs zurückgeht, lässt sich daher nicht trennen. Solche Ausfälle treten allerdings nur bei veränderter Maske auf, bei vier der $24$ Mistral-7B-Läufe mit bidirektionalen Schichten und bei keinem der Läufe mit kausaler Attention. Die Aufhebung der Maske könnte das Training daher instabiler machen, wie es sich auch für Llama-3.2-3B auf Beetle zeigt (Abschnitt~\ref{sec:analyse-bidir}). Die ursprünglichen Läufe mit $n_{\text{bidir}} = 6$, $12$ und $19$ werden nicht gedeutet. Der vollständig bidirektionale Lauf mit der Saat~$1$ bleibt im Mittelwert seiner Gruppe enthalten und bestimmt die größte Saat-Spannweite unter den $122$ Zellen der Rauschgrenze ($0{,}206$).
+
+Die beiden vollständig bidirektionalen Läufe von Llama-3.2-3B auf SciEntsBank scheitern vollständig. Auf UA, UQ und UD erreichen sie nur $0{,}232$ / $-0{,}010$ / $0{,}169$ und $0{,}260$ / $-0{,}022$ / $-0{,}008$ QWK. Der Trainingsverlust sinkt über die fünf Epochen kaum (letzte Epoche $0{,}77$ bis $1{,}00$), während er in den funktionsfähigen Läufen derselben Bedingung auf $0{,}08$ bis $0{,}33$ fällt. Die Protokolle zeigen keine numerischen Fehler. Es handelt sich um ein Scheitern der Optimierung, nicht der Implementierung. Beide Läufe bleiben in den Mittelwerten ihrer Gruppen enthalten.
+
+Der BERT-Lauf auf SciEntsBank hat nichts über die Klassenverteilung hinaus gelernt. Seine Accuracy von $0{,}431$ entspricht der Mehrheitsschranke, und $77\,\%$ seiner Vorhersagen entfallen auf die häufigste Stufe, gegenüber $43\,\%$ in der Referenz. Der Ausfall ist für diese Konfiguration systematisch. Alle neun Läufe von BERT auf SciEntsBank, drei Saaten bei jeder der drei Lernraten (Abschnitt~\ref{sec:trainingskonfiguration}), bleiben auf Zufallsniveau. Ihr Trainingsverlust verharrt von der ersten bis zur letzten Epoche bei etwa $1{,}04$, während der von RoBERTa bei der niedrigsten Rate auf etwa $0{,}4$ sinkt. Instabiles Finetuning von BERT, bei dem einzelne Läufe auf Zufallsniveau verharren, ist ein bekanntes Phänomen, das \textcite{mosbach2021stability} auf Optimierungsschwierigkeiten mit verschwindenden Gradienten zurückführen. Dass hier alle neun Läufe scheitern, spricht eher für eine Ursache, die an diese Konfiguration gebunden ist und offen bleibt.
+
+% =====================================================================
+\subsection{Robustheit gegenüber der Metrik}
+\label{sec:metrikrobustheit}
+
+Sämtliche Urteile zu RQ1 und RQ2 beruhen auf QWK. Da Abschnitt~\ref{sec:asag-metriken} Macro-$F_1$ als zweite Metrik einführt, wurde jeder dort berichtete Paarvergleich mit drei Zufallssaaten unter Macro-$F_1$ wiederholt, und zwar nach derselben Auswertungsregel, angewandt auf Mittelwerte und Spannweiten des Macro-$F_1$. Einbezogen sind $248$ Vergleiche, wobei jeder Split eines Paarvergleichs einzeln zählt. Dazu gehören die Ablations- und Kontextvergleiche aus Abschnitt~\ref{sec:rubriktext} auf beiden Benchmarks und beiden Llama-Größen, die Lernratenvariation beider Llama-Größen auf Beetle und SciEntsBank, Span-Alignment gegenüber festem Kopf auf allen drei Backbones und mit Aufgabenkontext, der Kontextgewinn des Span-Alignments, die Encoder gegenüber Llama-3.2-1B, Mistral-7B gegenüber beiden Llama-Größen und die beiden Llama-Größen mit Aufgabenkontext. Hinzu kommen die Transferläufe mit und ohne Aufgabenkontext gegenüber den In-Domain-Läufen und gegeneinander, sämtliche Paare von Fusionsvarianten je Backbone einschließlich Mistral-7B, t-concat gegenüber CONCAT sowie die vollständig bidirektionale gegenüber der kausalen Bedingung auf allen drei Benchmarks.
+
+In $193$ der $248$ Vergleiche fällt das Urteil unter beiden Metriken gleich aus. Die Tabellen~\ref{tab:metrik} bis~\ref{tab:metrik-rq2} listen die $55$ abweichenden. In einem davon zeigen beide Metriken einen Effekt, jedoch in entgegengesetzter Richtung. Die $30$ Vergleiche von Fusion und Attention-Maske mit Aufgabenkontext (Abschnitt~\ref{sec:analyse-kontext-architektur}) werden gesondert ausgewertet. Von ihnen fallen $19$ unter beiden Metriken gleich aus.
+
+\subsubsection*{Aufgabeninformation}
+
+Der größte Effekt ist metrikunabhängig. Der Einbruch ohne jede Aufgabeninformation besteht unter Macro-$F_1$ auf allen drei Backbones und allen drei SciEntsBank-Splits ebenso als Effekt wie unter QWK. Dasselbe gilt auf UA für den Vorsprung von Kontext allein gegenüber Rubrik allein und für den Zugewinn durch Kontext bei vorhandener Rubrik, Letzterer besteht auch auf UD. Auf Beetle bestehen sämtliche Kontext-Effekte auf beiden Splits unter beiden Metriken. Nur der Verlust durch den Rubriktext bei vorhandenem Kontext fällt unter Macro-$F_1$ schwächer aus (UA nicht nachweisbar, UQ ein Hinweis).
+
+Metrikabhängig ist dagegen das Verhältnis beider Informationsquellen auf den Transfersplits. Unter QWK übertrifft Kontext allein die Rubrik allein auch auf UQ und UD als Effekt. Unter Macro-$F_1$ ist auf keinem der beiden Splits ein Unterschied nachweisbar ($+0{,}012$ und $+0{,}006$). Umgekehrt trägt der Rubriktext bei vorhandenem Kontext unter Macro-$F_1$ etwas bei: auf UD als Effekt ($+0{,}029$), auf UQ als Hinweis ($+0{,}019$), während QWK in beiden Fällen keinen Unterschied nachweist.
+
+Llama-3.2-3B zeigt ein ähnliches Bild. Der Einbruch ohne jede Aufgabeninformation besteht unter beiden Metriken als Effekt. Auf Beetle liegt Kontext allein unter beiden Metriken vor Rubrik allein, auf UA unter QWK nur als Hinweis. Auf SciEntsBank-UA und -UQ liegt er unter QWK als Effekt vorn, unter Macro-$F_1$ nicht nachweisbar. Der Gewinn durch den Kontext bei vorhandener Rubrik besteht unter Macro-$F_1$ auf beiden Beetle-Splits, auf SciEntsBank nur als Hinweis auf UD. Der Rubriktext zeigt bei vorhandenem Kontext unter keiner der beiden Metriken einen Schaden und liegt auf SciEntsBank-UD unter Macro-$F_1$ als Effekt vorn ($+0{,}032$).
+
+Die Abweichung lässt sich an der Art der Fehler festmachen. Bei drei Stufen gewichtet QWK die Verwechslung von \emph{incorrect} und \emph{correct} viermal so stark wie die Verwechslung benachbarter Stufen, Macro-$F_1$ unterscheidet beide Fehlerarten nicht. Tabelle~\ref{tab:fehlerart} zeigt, dass der Aufgabenkontext genau die weiten Fehler reduziert.
+
+\begin{table}[!tbp]
+  \centering
+  \caption{SciEntsBank, Llama-3.2-1B, fester Kopf: Anteil weiter Fehler (zwei Stufen Abstand, Bereich über die Saaten in Klammern) und Accuracy. Mittelwerte über drei Saaten.}
+  \label{tab:fehlerart}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{UQ}} & \multicolumn{2}{c}{\textbf{UD}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    \textbf{Bedingung} & weite Fehler & Acc & weite Fehler & Acc \\
+    \midrule
+    nur Kontext        & 0{,}068 (0{,}064--0{,}074) & 0{,}652 & 0{,}074 (0{,}062--0{,}082) & 0{,}641 \\
+    nur Rubrik         & 0{,}107 (0{,}097--0{,}126) & 0{,}646 & 0{,}105 (0{,}102--0{,}107) & 0{,}630 \\
+    Kontext und Rubrik & 0{,}072 (0{,}065--0{,}079) & 0{,}675 & 0{,}078 (0{,}072--0{,}084) & 0{,}665 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Ohne Kontext liegen Vorhersage und Referenz auf beiden Transfersplits bei rund $10{,}5\,\%$ der Instanzen zwei Stufen auseinander, mit Kontext bei rund $7\,\%$. Die Bereiche über die Saaten überlappen in keinem Fall. Die Accuracy unterscheidet sich dagegen wenig, um höchstens $0{,}035$ zwischen den drei Bedingungen. Der Kontext macht das Modell also nicht wesentlich häufiger richtig, sondern seltener grob falsch, ein Unterschied, den QWK belohnt und Macro-$F_1$ nicht erfasst. Umgekehrt erhöht der Rubriktext bei vorhandenem Kontext auf UD die Accuracy, ohne den Anteil weiter Fehler zu verändern. Das erklärt, weshalb dort Macro-$F_1$ einen Beitrag anzeigt und QWK nicht. Die Aussage, Frage und Musterlösung seien dem Rubriktext überlegen, betrifft auf den Transfersplits somit die Schwere der Fehler, nicht ihre Häufigkeit. In $9$ der $61$ Fragen der beiden Transfersplits gibt es nur zwei Stufen, sodass jede Verwechslung zwischen ihnen als weiter Fehler zählt. Ohne diese Fragen sinken die Anteile auf $0{,}055$ bis $0{,}092$ auf UQ und $0{,}046$ bis $0{,}072$ auf UD. Der Rubriktext allein verursacht auf beiden Splits weiterhin die meisten weiten Fehler, auf UD überlappt sein Bereich dann allerdings leicht mit dem des Kontexts allein.
+
+\subsubsection*{Architektur}
+
+Die folgenden Absätze fassen die Abweichungen zusammen, die einen Effekt betreffen.
+
+\textbf{Fusion und Bezugsgröße.} Unter den Fusionsvergleichen verschiebt sich das Urteil in $14$ Fällen, davon neun zwischen \enquote{nicht nachweisbar} und \enquote{Hinweis}. Vier Verschiebungen führen unter Macro-$F_1$ zu einem Effekt, sämtlich zulasten von DIFF und mit Differenzen zwischen $0{,}009$ und $0{,}027$.
+
+\textbf{Span-Alignment und fester Kopf.} Beim kleinsten Backbone liegt das Span-Alignment unter Macro-$F_1$ nicht nur auf Beetle-UA ($+0{,}058$), sondern auch auf Beetle-UQ ($+0{,}044$) und SciEntsBank-UD ($+0{,}019$) als Effekt vorn. Bei Llama-3.2-3B zeigen auf SciEntsBank-UD beide Metriken einen Effekt, jedoch in entgegengesetzter Richtung: Unter QWK liegt der feste Kopf vorn ($0{,}026$), unter Macro-$F_1$ das Span-Alignment ($0{,}014$). Mit Aufgabenkontext verschiebt Macro-$F_1$ drei Urteile zugunsten des Span-Alignments. Eines davon wird zum Effekt, auf SciEntsBank-UQ mit Llama-3.2-3B ($+0{,}030$). Der Kontextgewinn des Span-Alignments weicht allein auf SciEntsBank-UD mit Llama-3.2-3B ab, wo er nur unter QWK ein Effekt ist ($+0{,}039$).
+
+\textbf{Encoder, Modellgröße und Transfer.} Die Abstände zwischen RoBERTa und Llama-3.2-1B fallen auf allen fünf Splits unter beiden Metriken gleich aus. Der Rückstand von BERT auf Beetle-UA wird unter Macro-$F_1$ zum Effekt ($-0{,}190$). Von den zwölf Vergleichen zwischen Mistral-7B und den beiden Llama-Größen ändern sich drei: Der Vorsprung vor Llama-3.2-1B auf Beetle-UQ schrumpft zu einem Hinweis ($+0{,}025$), und die Vorsprünge vor Llama-3.2-3B auf SciEntsBank-UQ und -UD sind nicht mehr nachweisbar. Mit Aufgabenkontext fällt der Vorsprung von Llama-3.2-3B vor Llama-3.2-1B unter Macro-$F_1$ auf vier der fünf Splits schwächer aus. Der Gewinn des Transfers durch den Kontext ist unter Macro-$F_1$ auf allen fünf Splits ein Effekt, unter QWK nur auf SciEntsBank, auf Beetle ein Hinweis.
+
+\textbf{Attention-Maske.} Die Verluste von Llama-3.2-3B und Mistral-7B auf Beetle-UQ bestehen unter beiden Metriken als Effekt. Unter Macro-$F_1$ kommt dort ein Verlust des kleinsten Backbones hinzu ($-0{,}041$), der auch mit acht Saaten besteht. Bei Mistral-7B kommt ein kleiner Gewinn auf Beetle-UA hinzu ($+0{,}017$).
+
+\subsubsection*{Folgerung}
+
+Mehrere Befunde sind robust gegenüber der Wahl der Metrik. Zu RQ1 sind dies der Vorsprung des Span-Alignments vor dem festen Kopf auf Beetle-UA beim kleinsten Backbone und ohne Aufgabenkontext, der Einbruch ohne Aufgabeninformation, der Vorsprung von Kontext allein vor Rubrik allein beim kleinsten Backbone auf UA und auf Beetle-UQ, der Vorsprung von Llama-3.2-1B vor RoBERTa auf SciEntsBank sowie das Scheitern der Übertragung zwischen Benchmarks. Zu RQ2 sind dies das Fehlen von Fusionsunterschieden oberhalb der Rauschgrenze auf allen drei Backbones, bis auf wenige kleine Effekte zulasten von DIFF, von denen keiner unter beiden Metriken besteht, und der Verlust von Llama-3.2-3B und Mistral-7B durch die bidirektionale Maske auf Beetle-UQ. Der Vorsprung von Kontext allein auf Beetle-UQ beruht dabei auf den vier Fragen mit deutschen Rubriktexten (Abschnitt~\ref{sec:rubriktext}). Metrikabhängig sind die Überlegenheit des Kontexts auf den Transfersplits von SciEntsBank sowie der fehlende Beitrag beziehungsweise auf Beetle der Schaden des Rubriktexts bei vorhandenem Kontext mit Llama-3.2-1B. Dasselbe gilt für den Vorsprung von Kontext allein auf SciEntsBank mit Llama-3.2-3B und für die Richtung des Unterschieds zwischen Span-Alignment und festem Kopf auf SciEntsBank-UD. Diese Aussagen gelten in voller Stärke nur unter QWK, das grobe Fehlbewertungen stärker gewichtet.
+
+% =====================================================================
+\subsection{Unsicherheit durch die Testfragen}
+\label{sec:cluster-bootstrap}
+
+Die Bewertungsregel erfasst die Streuung zwischen Trainingsläufen. Nicht erfasst ist die Unsicherheit, die entsteht, weil jeder Testsplit nur eine begrenzte Zahl an Fragen enthält und die Antworten zu einer Frage nicht unabhängig voneinander sind. Das betrifft vor allem die UQ-Splits, die nur $9$ (Beetle) und $15$ Fragen (SciEntsBank) umfassen. Für jeden Effekt unter QWK zu RQ1 und RQ2, ausgenommen die kurze Gegenprobe zur Lernrate, wurde daher ein gepaarter Cluster-Bootstrap über die Testfragen berechnet~\cite{field2007bootstrapping}. In jeder von $5\,000$ Stichproben werden die Fragen des Splits mit Zurücklegen gezogen, und alle Antworten zu einer gezogenen Frage gehen gemeinsam ein. Auf derselben Stichprobe wird QWK für jeden der sechs Läufe des Vergleichs berechnet und die Differenz der Mittelwerte über die Saaten gebildet. Die trainierten Modelle bleiben dabei unverändert. Das $2{,}5\,\%$- und das $97{,}5\,\%$-Quantil dieser Differenzen bilden ein $95\,\%$-Intervall. Schließt es die Null aus, ist der Effekt auch bezüglich der Auswahl der Testfragen gesichert. Das Intervall ergänzt die Bewertungsregel und ersetzt sie nicht, da es die Streuung zwischen den Saaten nicht enthält. Der Multi-Bootstrap von \textcite{sellam2022multiberts} zieht gemeinsam über mehrere Zufallssaaten und begrenzte Testdaten. Bei drei Saaten je Bedingung beruhte das Ziehen über die Saaten allerdings auf sehr wenigen Werten.
+
+Als weitere Prüfung wurden $183$ Vergleiche dieses Kapitels mit einem $t$-Test auf der je Benchmark, Split und Backbone gepoolten Varianz zwischen den Saaten und mit Holm-Korrektur für multiples Testen geprüft, einmal mit allen Gruppen und einmal ohne die instabilen Gruppen mit vollständiger Bidirektionalität (Anhang~\ref{app:gepoolt}). Von den $58$ Effekten der Bewertungsregel darunter bleiben nach der Korrektur in der ersten Variante $21$ und in der zweiten $33$ signifikant, und kein mit \enquote{---} beurteilter Vergleich wird signifikant. In beiden Varianten bestehen der Vorteil des Span-Alignments auf Beetle-UA mit Llama-3.2-1B, der Einbruch ohne Aufgabeninformation auf SciEntsBank-UQ und SciEntsBank-UD bei allen Backbones und die Gewinne durch Aufgabenkontext mit Llama-3.2-1B. Die Ausnahme bei RQ2 (Llama-3.2-3B, SciEntsBank-UD) ist nach der Korrektur in keiner Variante signifikant, und der Vorsprung von Mistral-7B vor Llama-3.2-1B bleibt nur auf SciEntsBank-UD in der zweiten signifikant. Die gepoolte Varianz ohne die instabilen Gruppen zeigt auch, wie genau die Nullbefunde sind. Für zwei Gruppen eines Backbones mit je drei Saaten reicht das $95$-\%-Intervall der Differenz je nach Zelle $\pm 0{,}022$ bis $\pm 0{,}054$ QWK weit. Für den Rubriktext zusätzlich zum Kontext reichen die zehn Intervalle bis $+0{,}043$ QWK, für das Span-Alignment gegenüber dem festen Kopf mit Kontext liegen sie zwischen $-0{,}049$ und $+0{,}062$. Unterschiede dieser Größe sind also nicht ausgeschlossen.
+
+Die später wiederholten CONDIFF-Läufe mit Llama-3.2-1B (Abschnitt~\ref{sec:seedvarianz}) erlauben eine letzte Prüfung. Ersetzen sie die erste Gruppe als Referenz, ändern sich in den Vergleichen mit neun anderen Gruppen $7$ von $45$ Urteilen unter QWK und $12$ von $45$ unter Macro-$F_1$. Unter QWK bestehen neun der elf Effekte weiter. Der Kontextgewinn des Span-Alignments und der Vorsprung von Mistral-7B, beide auf SciEntsBank-UA, werden zu Hinweisen. Der Vorteil des Span-Alignments gegenüber dem festen Kopf auf Beetle-UA bleibt unter beiden Metriken ein Effekt ($+0{,}079$ QWK). Drei Vergleiche werden neu zu Effekten, darunter ein Vorsprung von CONDIFF vor CONCAT auf Beetle-UQ, der konstruktionsbedingt nicht zu erwarten ist. Knappe Urteile hängen also auch von der Referenzgruppe ab.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{0.93}
+  \caption{Cluster-Bootstrap über die Testfragen für die Effekte unter QWK. $\Delta$: Differenz der Mittelwerte über drei Saaten, Intervall aus $5\,000$ Stichproben der Fragen. 1B, 3B, 7B: Llama-3.2-1B, -3B, Mistral-7B.}
+  \label{tab:cluster-bootstrap}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}rll@{}}
+    \toprule
+    \textbf{Vergleich} & \textbf{Zelle} & \textbf{$\Delta$} & \textbf{$95\,\%$-Intervall} & \textbf{Gesichert} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{RQ1}} \\
+    Span-Alignment gegen festen Kopf & 1B, Beetle-UA & $+0{,}088$ & $[0{,}045;\ 0{,}132]$ & ja \\
+     & 3B, SciEntsBank-UD & $-0{,}026$ & $[-0{,}050;\ -0{,}004]$ & ja \\
+    Kontextgewinn des Span-Alignments & 1B, 3B, sieben Zellen & $+0{,}048$ bis $+0{,}090$ & Untergrenze $\geq 0{,}006$ & ja \\
+     & 3B, SciEntsBank-UD & $+0{,}039$ & $[-0{,}019;\ 0{,}091]$ & nein \\
+    Rubriktext gegen keine Aufgabeninformation & 1B, 3B, 7B, SciEntsBank, neun Zellen & $+0{,}231$ bis $+0{,}604$ & Untergrenze $\geq 0{,}163$ & ja \\
+     & 3B, Beetle-UA & $+0{,}141$ & $[0{,}082;\ 0{,}201]$ & ja \\
+    Kontext allein gegen keine Aufgabeninformation & 1B, 3B, Beetle, SciEntsBank, zehn Zellen & $+0{,}149$ bis $+0{,}597$ & Untergrenze $\geq 0{,}047$ & ja \\
+    Kontext allein gegen Rubrik allein & 1B, 3B, Beetle, SciEntsBank, acht Zellen & $+0{,}063$ bis $+0{,}157$ & Untergrenze $\geq 0{,}009$ & ja \\
+    Kontext zusätzlich zur Rubrik & 1B, 3B, sieben Zellen & $+0{,}043$ bis $+0{,}120$ & Untergrenze $\geq 0{,}006$ & ja \\
+     & 1B, Beetle-UQ & $+0{,}102$ & $[-0{,}030;\ 0{,}271]$ & nein \\
+    Rubrik zusätzlich zum Kontext & 1B, Beetle-UQ & $-0{,}048$ & $[-0{,}085;\ -0{,}003]$ & ja \\
+    Transfer von ASAP-SAS gegen In-Domain & 1B, 3B, 7B, Beetle, SciEntsBank, 15 Zellen & $-0{,}510$ bis $-0{,}778$ & Obergrenze $\leq -0{,}404$ & ja \\
+    Transfer auf ASAP-SAS gegen In-Domain & 1B, ASAP-SAS-UA, zwei Zellen & $-0{,}670$, $-0{,}846$ & Obergrenze $\leq -0{,}555$ & ja \\
+    Transfer von ASAP-SAS mit gegen ohne Kontext & 1B, SciEntsBank, drei Zellen & $+0{,}093$ bis $+0{,}152$ & Untergrenze $\geq 0{,}026$ & ja \\
+    Transfer von ASAP-SAS mit Kontext gegen In-Domain mit Kontext & 1B, Beetle, SciEntsBank, fünf Zellen & $-0{,}450$ bis $-0{,}610$ & Obergrenze $\leq -0{,}310$ & ja \\
+    RoBERTa gegen Llama-3.2-1B & Beetle-UQ, SciEntsBank-UA, -UD & $-0{,}053$ bis $-0{,}144$ & Obergrenze $\leq -0{,}009$ & ja \\
+     & SciEntsBank-UQ & $-0{,}061$ & $[-0{,}136;\ 0{,}016]$ & nein \\
+    BERT gegen Llama-3.2-1B & Beetle-UQ & $-0{,}286$ & $[-0{,}356;\ -0{,}201]$ & ja \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\emph{RQ2}} \\
+    DIFF gegen GATE & 1B, SciEntsBank-UQ & $-0{,}036$ & $[-0{,}086;\ 0{,}018]$ & nein \\
+    Bidirektional gegen kausal & 1B, Beetle-UA & $+0{,}036$ & $[0{,}006;\ 0{,}066]$ & ja \\
+     & 3B, Beetle-UQ & $-0{,}193$ & $[-0{,}296;\ -0{,}098]$ & ja \\
+     & 7B, Beetle-UQ & $-0{,}089$ & $[-0{,}178;\ 0{,}007]$ & nein \\
+    Mistral-7B gegen Llama-3.2-1B & alle sechs Zellen & $+0{,}029$ bis $+0{,}095$ & Untergrenze $\geq 0{,}005$ & ja \\
+    Mistral-7B gegen Llama-3.2-3B & vier Zellen mit Effekt & $+0{,}021$ bis $+0{,}064$ & Untergrenze $\geq 0{,}001$ & ja \\
+    Llama-3.2-3B gegen Llama-3.2-1B, mit Kontext & Beetle-UA, -UQ, SciEntsBank-UA & $+0{,}041$ bis $+0{,}082$ & Untergrenze $\geq 0{,}004$ & ja \\
+     & SciEntsBank-UD & $+0{,}030$ & $[-0{,}008;\ 0{,}066]$ & nein \\
+    Bidirektional gegen CONDIFF, mit Kontext & 1B, Beetle-UQ & $-0{,}084$ & $[-0{,}158;\ -0{,}025]$ & ja \\
+     & 1B, SciEntsBank-UA & $-0{,}032$ & $[-0{,}069;\ 0{,}002]$ & nein \\
+     & 1B, SciEntsBank-UQ & $-0{,}055$ & $[-0{,}086;\ -0{,}028]$ & ja \\
+    GATE gegen CONDIFF, mit Kontext & 1B, SciEntsBank-UQ & $+0{,}021$ & $[-0{,}001;\ 0{,}051]$ & nein \\
+     & 3B, SciEntsBank-UD & $-0{,}025$ & $[-0{,}058;\ 0{,}002]$ & nein \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Von den $100$ Effekten, einschließlich der fünf aus den Vergleichen von Fusion und Attention-Maske mit Aufgabenkontext, sind $91$ auch bezüglich der Auswahl der Testfragen gesichert (Tabelle~\ref{tab:cluster-bootstrap}). Neun Effekte sind nicht gesichert. Zwei betreffen den Kontext, nämlich den Gewinn durch den Kontext bei vorhandener Rubrik mit Llama-3.2-1B auf Beetle-UQ und den Kontextgewinn des Span-Alignments mit Llama-3.2-3B auf SciEntsBank-UD. Einer ist der Vorsprung von Llama-3.2-3B vor Llama-3.2-1B mit Kontext auf SciEntsBank-UD. Zwei weitere sind der Vorsprung von Llama-3.2-1B vor RoBERTa und der Rückstand von DIFF hinter GATE mit Llama-3.2-1B, beide auf SciEntsBank-UQ. Einer ist der Verlust von Mistral-7B durch vollständige Bidirektionalität auf Beetle-UQ. Die übrigen drei stammen aus den Vergleichen mit Aufgabenkontext, nämlich der Verlust durch vollständige Bidirektionalität auf SciEntsBank-UA und die beiden kleinen, gegenläufigen Effekte von GATE. Fünf der neun liegen auf einem UQ-Split, auf dem nur neun beziehungsweise fünfzehn Fragen gezogen werden und die Intervalle entsprechend breit ausfallen. Der Gewinn des kleinsten Backbones durch vollständige Bidirektionalität auf Beetle-UA ist hier gesichert, mit acht Saaten aber nicht mehr nachweisbar (Abschnitt~\ref{sec:seedvarianz}). Umgekehrt macht ein Intervall, das die Null ausschließt, aus einer Differenz, die an der Bewertungsregel scheitert, keinen Effekt, da der Bootstrap die trainierten Modelle festhält. Zwei Effekte, die nicht in dieser Zählung enthalten sind, wurden nachträglich auf dieselbe Weise geprüft, der Vorsprung von Llama-3.2-3B vor Llama-3.2-1B ohne Aufgabenkontext auf SciEntsBank-UD (Abschnitt~\ref{sec:analyse-modellgroesse}) und der Rückstand des Span-Alignments mit Rubriktexten gegenüber dem festen Kopf ohne Rubriktexte, beide mit Aufgabenkontext, mit Llama-3.2-1B auf Beetle-UA (Abschnitt~\ref{sec:rubriktext}). Beide sind gesichert.
+
+\FloatBarrier
+
+% =====================================================================
+\section{RQ3: Übertragung auf eine andere Sequenzklassifikationsaufgabe}
+\label{sec:ergebnisse-rq3}
+
+Die dritte Forschungsfrage lautet, ob sich das Span-Alignment auf eine Klassifikationsaufgabe außerhalb von ASAG übertragen lässt. Geprüft wird dies an der Erkennung von Standpunkten in Tweets (Abschnitt~\ref{sec:stance-daten}). Die Klassen \emph{Against}, \emph{None} und \emph{Favor} werden dabei als Textbeschreibungen in die Eingabe gelegt und wie Rubrikstufen als Spans ausgelesen (Abschnitt~\ref{sec:methodik-stance}). Verglichen werden drei Bedingungen mit Llama-3.2-1B und Llama-3.2-3B unter je drei Zufallssaaten: das Span-Alignment mit CONDIFF, der feste Klassifikationskopf mit den Klassenbeschreibungen in der Eingabe und der feste Kopf ohne sie. Da die drei Haltungen keine ordinale Skala bilden, ist Macro-$F_1$ hier die Leitmetrik. Ergänzend wird das in der Stance Detection übliche $F_{\text{avg}}$ berichtet, der Mittelwert der $F_1$-Werte von \emph{Against} und \emph{Favor}~\cite{mohammad2016semeval}. Für die Paarvergleiche gilt die Auswertungsregel aus Abschnitt~\ref{sec:seedvarianz}, angewandt auf die jeweilige Metrik.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stance Detection (SemEval-2016 Task~6). Mittelwerte über drei Saaten, Spannweiten in Klammern. UA: fünf Trainings-Targets, UQ: ungesehenes Target \emph{Donald Trump}. Fett: höchster Wert je Spalte und Backbone.}
+  \label{tab:stance}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{UA (bekannte Targets)}} & \multicolumn{2}{c}{\textbf{UQ (ungesehenes Target)}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    \textbf{Backbone} & \textbf{Bedingung} & Macro-$F_1$ & $F_{\text{avg}}$ & Macro-$F_1$ & $F_{\text{avg}}$ \\
+    \midrule
+    Llama-3.2-1B & Span-Alignment & \textbf{0{,}749} (0{,}017) & \textbf{0{,}782} (0{,}007) & 0{,}431 (0{,}071) & 0{,}382 (0{,}027) \\
+                 & fester Kopf, mit Beschr. & 0{,}724 (0{,}007) & 0{,}754 (0{,}028) & \textbf{0{,}448} (0{,}044) & \textbf{0{,}408} (0{,}064) \\
+                 & fester Kopf, ohne Beschr. & 0{,}707 (0{,}030) & 0{,}734 (0{,}031) & 0{,}249 (0{,}042) & 0{,}125 (0{,}058) \\
+    \addlinespace
+    Llama-3.2-3B & Span-Alignment & \textbf{0{,}774} (0{,}008) & \textbf{0{,}810} (0{,}018) & \textbf{0{,}374} (0{,}288) & \textbf{0{,}342} (0{,}277) \\
+                 & fester Kopf, mit Beschr. & 0{,}756 (0{,}009) & 0{,}788 (0{,}026) & 0{,}366 (0{,}018) & 0{,}257 (0{,}031) \\
+                 & fester Kopf, ohne Beschr. & 0{,}740 (0{,}026) & 0{,}781 (0{,}014) & 0{,}322 (0{,}013) & 0{,}198 (0{,}017) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stance Detection: Paarvergleiche nach der Auswertungsregel. $\Delta$: erste minus zweite Bedingung, \enquote{---}: nicht nachweisbar. Beschr.: Klassenbeschreibungen, verglichen beim festen Kopf. QWK ist nur der Vollständigkeit halber aufgeführt und wird nicht gedeutet (Abschnitt~\ref{sec:methodik-stance}).}
+  \label{tab:stance-vergleiche}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lllrlrlrl@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Vergleich} & \textbf{Split} & \multicolumn{2}{c}{\textbf{Macro-$F_1$}} & \multicolumn{2}{c}{\textbf{$F_{\text{avg}}$}} & \multicolumn{2}{c}{\textbf{QWK}} \\
+    \midrule
+    Llama-3.2-1B & Span gegen festen Kopf & UA & $+0{,}026$ & Effekt & $+0{,}028$ & Effekt & $+0{,}052$ & Effekt \\
+                 &  & UQ & $-0{,}017$ & --- & $-0{,}026$ & --- & $-0{,}009$ & --- \\
+                 & mit gegen ohne Beschr. & UA & $+0{,}016$ & --- & $+0{,}020$ & --- & $+0{,}016$ & --- \\
+                 &  & UQ & $+0{,}199$ & Effekt & $+0{,}282$ & Effekt & $+0{,}091$ & --- \\
+    \addlinespace
+    Llama-3.2-3B & Span gegen festen Kopf & UA & $+0{,}018$ & Effekt & $+0{,}022$ & --- & $+0{,}034$ & --- \\
+                 &  & UQ & $+0{,}008$ & --- & $+0{,}085$ & --- & $+0{,}143$ & --- \\
+                 & mit gegen ohne Beschr. & UA & $+0{,}015$ & --- & $+0{,}007$ & --- & $+0{,}009$ & --- \\
+                 &  & UQ & $+0{,}044$ & Effekt & $+0{,}059$ & Effekt & $-0{,}028$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Auf bekannten Targets übertrifft das Span-Alignment den festen Kopf mit beiden Backbones. Mit Llama-3.2-1B erreicht es $0{,}749$ Macro-$F_1$ und liegt um $0{,}026$ vor dem festen Kopf, der dieselbe Eingabe erhält, und der Unterschied besteht unter Macro-$F_1$ und, sehr knapp ($0{,}028$ bei einer Spannweite von $0{,}028$), unter $F_{\text{avg}}$ als Effekt (Tabellen~\ref{tab:stance} und~\ref{tab:stance-vergleiche}). Mit Llama-3.2-3B beträgt der Vorsprung $0{,}018$ Macro-$F_1$ und besteht nur unter Macro-$F_1$ als Effekt, unter $F_{\text{avg}}$ nicht. In ASAG war ein solcher Vorteil unter QWK nur mit dem kleinsten Backbone auf Beetle-UA nachweisbar (Abschnitt~\ref{sec:analyse-rq1}). Beide Unterschiede bestehen die Auswertungsregel nur, weil die Spannweiten eng sind ($0{,}007$ bis $0{,}017$), und sind daher mit der in Abschnitt~\ref{sec:seedvarianz} genannten Vorsicht zu lesen. Ein gepaarter Bootstrap über die $1\,249$ Tweets der bekannten Targets ($5\,000$ Ziehungen, Modelle fest wie in Abschnitt~\ref{sec:cluster-bootstrap}) sichert beide Unterschiede gegenüber der Auswahl der Testtweets ab, unter Macro-$F_1$ (95-\%-Intervall von $0{,}014$ bis $0{,}037$ für Llama-3.2-1B und von $0{,}007$ bis $0{,}029$ für Llama-3.2-3B) und unter $F_{\text{avg}}$. Wie der Cluster-Bootstrap enthält er die Streuung zwischen den Saaten nicht. Die Klassenbeschreibungen selbst tragen auf bekannten Targets mit keinem der beiden Backbones nachweisbar bei: Der feste Kopf liegt mit ihnen um $0{,}016$ beziehungsweise $0{,}015$ Macro-$F_1$ vorn, innerhalb der Spannweiten.
+
+Auf dem ungesehenen Target wirken die Beschreibungen stärker als die Architektur. Ohne Klassenbeschreibungen fällt der feste Kopf mit Llama-3.2-1B auf $0{,}249$ Macro-$F_1$ und $0{,}125$ $F_{\text{avg}}$. Er ordnet $72$ bis $81\,\%$ der Tweets der Klasse \emph{None} zu, die in den Referenzdaten $37\,\%$ ausmacht. Mit den Beschreibungen steigt Macro-$F_1$ um $0{,}199$, ein Effekt unter beiden auf die Klassen bezogenen Metriken. Mit Llama-3.2-3B ist dieser Gewinn mit $0{,}044$ Macro-$F_1$ deutlich kleiner, besteht aber ebenfalls unter beiden Metriken als Effekt. Ob die Beschreibungen über Spans ausgelesen werden oder über einen festen Kopf, macht mit keinem der beiden Backbones einen nachweisbaren Unterschied. Mit Llama-3.2-3B streut das Span-Alignment auf dem ungesehenen Target zudem extrem, die drei Saaten erreichen $0{,}308$, $0{,}551$ und $0{,}263$ Macro-$F_1$. Insgesamt bleibt die Übertragung schwach. Mit Beschreibungen ordnen die Modelle $52$ bis $81\,\%$ der Tweets der Klasse \emph{Against} zu. Die mittlere Accuracy der beiden Bedingungen liegt mit $0{,}495$ bis $0{,}505$ (Llama-3.2-1B) und $0{,}435$ bis $0{,}445$ (Llama-3.2-3B) nur wenig über der Mehrheitsschranke von $0{,}423$, mit Llama-3.2-3B um kaum mehr als einen Prozentpunkt.
+
+Vom Muster aus ASAG überträgt sich damit nur ein Teil. Auf dem ungesehenen Target wirkt wie auf neuen Fragen in ASAG vor allem die Information über die Klassen. Auf bekannten Targets liegt das Span-Alignment mit beiden Backbones vorn, was in ASAG nur für den kleinsten Backbone galt. Ohne Klassenbeschreibungen fällt Llama-3.2-1B auf dem ungesehenen Target weitgehend auf eine einzige Klasse zurück, während Llama-3.2-3B die Tweets auf \emph{Against} und \emph{None} verteilt und \emph{Favor} kaum noch vorhersagt.
+
+\textcite{sun2026rubric} berichten Ergebnisse auf demselben Datensatz mit den instruktionsabgestimmten Varianten beider Backbones (Macro-$F_1$). Auf den bekannten Targets erreicht CONDIFF dort $0{,}761$ (Llama-3.2-1B) und $0{,}785$ (Llama-3.2-3B) und liegt damit nahe an den Werten in Tabelle~\ref{tab:stance}. Der feste Kopf mit Beschreibungen erreicht dort mit Llama-3.2-1B $0{,}737$, sodass das Span-Alignment in beiden Studien vorn liegt. Auf dem ungesehenen Target liegen die Werte dort mit $0{,}605$ und $0{,}702$ deutlich höher. Der größte Unterschied betrifft den festen Kopf ohne Beschreibungen mit Llama-3.2-1B: dort $0{,}613$, hier $0{,}249$. Im Aufbau dieser Arbeit wird das Target nur in den Klassenbeschreibungen genannt. Ohne sie weiß das Modell nicht, auf welches Target sich ein Tweet bezieht. Der Gewinn durch die Beschreibungen auf UQ misst daher die Beschreibungen und die Kenntnis des Targets gemeinsam. Bei \textcite{sun2026rubric}, wo das Target ein eigenes Feld ist, schneidet der feste Kopf mit Llama-3.2-1B auf dem ungesehenen Target mit Beschreibungen sogar schwächer ab als ohne ($0{,}458$ gegenüber $0{,}613$).
+
+Zwei Einschränkungen betreffen die Deutung. Erstens sind die Tweets öffentlich verfügbar und könnten Teil der Vortrainingsdaten von Llama-3.2 gewesen sein. Die absoluten Werte sind deshalb nicht mit den Ergebnissen des ursprünglichen Wettbewerbs zu vergleichen. Die Vergleiche zwischen den Bedingungen sind davon weniger betroffen, da alle Bedingungen eines Backbones dasselbe Modell verwenden. Zweitens beruht RQ3 auf einem Datensatz, zwei Backbones und einer festen Vorlage für die Klassenbeschreibungen.
+
+\FloatBarrier
+
+% =====================================================================
+\section{Zusammenfassung der Befunde}
+\label{sec:ergebnis-zusammenfassung}
+
+Die Ergebnisse dieses Kapitels lassen sich entlang einer übergreifenden Unterscheidung ordnen. Im untersuchten Rahmen kommt es vor allem darauf an, \emph{welche Information} dem Modell zur Verfügung steht, und weniger darauf, \emph{wie} die verglichenen Architekturvarianten sie verarbeiten. Die Tabellen~\ref{tab:urteilsmatrix} und~\ref{tab:urteilsmatrix-2} stellen die wichtigsten Urteile zusammen mit den Bedingungen dar, unter denen sie gelten.
+
+Die methodisch weitreichendste Konsequenz betrifft das Verhältnis von Befund und Messgenauigkeit. Mehrere Muster, die sich auf Einzelläufen klar abzeichneten, halten der Wiederholung unter drei Zufallssaaten nicht stand. Das sind eine Umkehr der Fusionsrangfolge zwischen den Splits, ein Vorteil des Antwort-Span-Alignments und ein Verlust durch vollständige Bidirektionalität beim kleinsten Backbone auf SciEntsBank. Ein Gewinn durch vollständige Bidirektionalität beim kleinsten Backbone auf Beetle entfiel erst mit acht Saaten. Der Cluster-Bootstrap über die Testfragen lässt zudem neun der $100$ Effekte unter QWK ungesichert, darunter den Vorsprung von Llama-3.2-1B vor RoBERTa auf SciEntsBank-UQ (Abschnitt~\ref{sec:cluster-bootstrap}). Die Kontextläufe zeigen, dass ein Befund auch von der Eingabe abhängen kann. Der Vorsprung des Span-Alignments vor dem festen Kopf auf Beetle-UA entfällt, sobald beide Frage und Musterlösung erhalten. Ein Test mit gepoolter Varianz und Korrektur für multiples Testen bestätigt diesen Vorsprung ohne Kontext, den Einbruch ohne Aufgabeninformation und die Gewinne durch Aufgabenkontext, von den übrigen Effekten aber nur einen Teil (Abschnitt~\ref{sec:cluster-bootstrap}).
+
+\clearpage
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Wichtigste Urteile zu RQ1. 1B, 3B, 7B: Llama-3.2-1B, -3B, Mistral-7B. \enquote{---}: nicht nachweisbar, $^{a}$: bei 7B einzelne Hinweise für den festen Kopf, $^{b}$: im Bootstrap nicht gesichert.}
+  \label{tab:urteilsmatrix}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+    \toprule
+    \textbf{Vergleich} & \textbf{Geltungsbereich} & \textbf{QWK} & \textbf{Macro-$F_1$} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{RQ1a: Architektur}} \\
+    Span-Alignment gegen festen Kopf & 1B, Beetle-UA & Effekt ($+0{,}088$) & Effekt \\
+     & 1B, Beetle-UQ & --- & Effekt \\
+     & 1B, SciEntsBank & --- & UD Effekt \\
+     & 3B, SciEntsBank-UD & Effekt ($-0{,}026$) & Effekt ($+0{,}014$) \\
+     & 3B, 7B, übrige Zellen & ---$^{a}$ & ---$^{a}$ \\
+    Span-Alignment gegen festen Kopf mit Maske & 1B, 3B, ASAP-SAS-UA & --- & --- (1B Hinweis) \\
+    Span-Alignment gegen festen Kopf, mit Kontext & 1B, Beetle, SciEntsBank & --- & SciEntsBank-UD Hinweis \\
+     & 3B, Beetle, SciEntsBank & --- & SciEntsBank-UQ Effekt, Beetle-UQ Hinweis \\
+    Transfer von ASAP-SAS & alle Backbones & Effekt (Zufallsniveau) & Effekt \\
+    Transfer auf ASAP-SAS & 1B & Effekt (höchstens $0{,}157$) & Effekt \\
+    Transfer von ASAP-SAS mit Kontext & 1B, gegen ohne Kontext & Effekt, Beetle Hinweis & Effekt \\
+     & 1B, gegen In-Domain & Effekt (QWK $\leq 0{,}160$) & Effekt \\
+    RoBERTa gegen 1B & Beetle-UA & --- & --- \\
+     & Beetle-UQ & Effekt ($-0{,}144$), großteils durch Kürzung & Effekt \\
+     & SciEntsBank, alle Splits & Effekt (UQ$^{b}$) & Effekt \\
+    BERT gegen 1B & Beetle-UA, -UQ & UA Hinweis, UQ Effekt & Effekt \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{RQ1b: Information}} \\
+    Span mit Rubrik gegen Kopf ohne Rubrik, beide mit Kontext & 1B, Beetle & UA Effekt ($-0{,}050$), UQ Hinweis & UA Effekt, UQ Hinweis \\
+     & 1B, SciEntsBank, 3B & --- & SciEntsBank-UD (1B), -UQ (3B) Effekt \\
+    Kontextgewinn des Span-Alignments & 1B, SciEntsBank & Effekt & Effekt \\
+     & 1B, Beetle & --- & --- \\
+     & 3B, Beetle, SciEntsBank-UA, -UQ & Effekt & Effekt \\
+     & 3B, SciEntsBank-UD & Effekt$^{b}$ & --- \\
+     & 1B, ASAP-SAS-UA & --- & --- \\
+    Ohne jede Aufgabeninformation & alle Backbones, SciEntsBank & Effekt (bis $-0{,}604$) & Effekt \\
+     & 1B, 3B, Beetle & UA Effekt (3B), sonst Hinweis oder --- & UA Effekt \\
+    Nur Kontext gegen nur Rubrik & 1B, SciEntsBank-UA & Effekt & Effekt \\
+     & 1B, SciEntsBank-UQ, -UD & Effekt & --- \\
+     & 1B, Beetle-UA, -UQ & Effekt & Effekt \\
+     & 3B, Beetle & UQ Effekt, UA Hinweis & Effekt \\
+     & 3B, SciEntsBank & UA, UQ Effekt, UD --- & --- \\
+    Rubrik zusätzlich zum Kontext & 1B, SciEntsBank & --- & UD Effekt, UQ Hinweis \\
+     & 1B, Beetle (schadet) & UQ Effekt, UA Hinweis & UQ Hinweis \\
+     & 3B, Beetle & --- & --- \\
+     & 3B, SciEntsBank & --- & UD Effekt ($+0{,}032$) \\
+    Permutierte/fremde Rubriktexte & 1B, Beetle, SciEntsBank & Effekt (bis $-0{,}773$) & Effekt \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Wichtigste Urteile zu RQ2 und RQ3. Abkürzungen wie in Tabelle~\ref{tab:urteilsmatrix}. $^{b}$: im Bootstrap nicht gesichert.}
+  \label{tab:urteilsmatrix-2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+    \toprule
+    \textbf{Vergleich} & \textbf{Geltungsbereich} & \textbf{QWK (RQ3: Macro-$F_1$)} & \textbf{Macro-$F_1$ (RQ3: $F_{\text{avg}}$)} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{RQ2}} \\
+    Fusionsvarianten & alle 15 Zellen & ein Effekt$^{b}$, fünf Hinweise, sonst --- & vier Effekte gegen DIFF \\
+    Bezugsgröße (t-concat gegen CONCAT) & 3B, fünf Zellen & --- & --- \\
+     & 1B, fünf Zellen & --- & UQ, UD Effekt (CONCAT) \\
+    Bidirektional gegen kausal & 3B, Beetle-UA, -UQ & UA ---, UQ Effekt ($-0{,}193$) & UQ Effekt \\
+     & 3B, SciEntsBank & --- (ein Lauf gescheitert) & --- \\
+     & 7B, Beetle-UQ & Effekt$^{b}$ ($-0{,}089$) & Effekt \\
+     & 1B, Beetle & --- (acht Saaten) & UQ Effekt ($-0{,}041$) \\
+     & alle Backbones, ASAP-SAS & --- & --- \\
+    Mistral-7B gegen Llama-3.2-1B & alle sechs Zellen & sechs Effekte, Beetle-UA --- mit acht Saaten & fünf Effekte \\
+    Mistral-7B gegen Llama-3.2-3B & alle sechs Zellen & vier Effekte & drei Effekte \\
+    GATE gegen CONDIFF, mit Kontext & 1B, 3B, zehn Zellen & zwei gegenläufige Effekte$^{b}$ & ein Effekt (GATE zurück) \\
+    Bidirektional gegen CONDIFF, mit Kontext & 1B, 3B, zehn Zellen & drei Effekte (einer$^{b}$), vier Hinweise & zwei Effekte, ein Hinweis \\
+    3B gegen 1B, Span-Alignment mit Kontext & Beetle-UA, -UQ & Effekt ($+0{,}056$, $+0{,}082$) & UA Hinweis, UQ --- \\
+     & SciEntsBank-UA, -UD & Effekt ($+0{,}041$, $+0{,}030^{b}$) & UA Hinweis, UD --- \\
+     & SciEntsBank-UQ & Hinweis & Hinweis \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{RQ3}} \\
+    Span-Alignment gegen festen Kopf & 1B, bekannte Targets & Effekt ($+0{,}026$) & Effekt \\
+     & 3B, bekannte Targets & Effekt ($+0{,}018$) & --- \\
+     & 1B, 3B, ungesehenes Target & --- & --- \\
+    Beschreibungen (fester Kopf) & 1B, 3B, ungesehenes Target & Effekt ($+0{,}199$, $+0{,}044$) & Effekt \\
+     & 1B, 3B, bekannte Targets & --- & --- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

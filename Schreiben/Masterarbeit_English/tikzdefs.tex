@@ -1,0 +1,50 @@
+% =====================================================================
+% Gemeinsame TikZ-Definitionen fuer alle Abbildungen dieser Arbeit
+% =====================================================================
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds,
+                shapes.geometric, shapes.misc, decorations.pathreplacing,
+                patterns, matrix, chains}
+
+% --- Farbpalette (gedeckt, druckfreundlich) --------------------------
+\definecolor{figblue}{RGB}{31,78,121}      % Primaer: Modell/Verarbeitung
+\definecolor{figblueL}{RGB}{222,235,247}
+\definecolor{figteal}{RGB}{38,110,110}     % Rubriken
+\definecolor{figtealL}{RGB}{219,238,238}
+\definecolor{figorange}{RGB}{191,110,26}   % Antwort / Hervorhebung
+\definecolor{figorangeL}{RGB}{252,235,214}
+\definecolor{figgray}{RGB}{110,110,110}    % Neutral / eingefroren
+\definecolor{figgrayL}{RGB}{237,237,237}
+\definecolor{figred}{RGB}{160,44,44}       % gesperrt / negativ
+\definecolor{figredL}{RGB}{250,225,225}
+\definecolor{figgreen}{RGB}{58,116,58}     % zugelassen / positiv
+\definecolor{figgreenL}{RGB}{226,240,226}
+
+% --- Basisstile ------------------------------------------------------
+\tikzset{
+  fignode/.style      = {draw, rounded corners=2pt, align=center,
+                         font=\footnotesize, inner sep=4pt, thick},
+  boxblue/.style      = {fignode, draw=figblue,   fill=figblueL,   text=black},
+  boxteal/.style      = {fignode, draw=figteal,   fill=figtealL,   text=black},
+  boxorange/.style    = {fignode, draw=figorange, fill=figorangeL, text=black},
+  boxgray/.style      = {fignode, draw=figgray,   fill=figgrayL,   text=black},
+  boxred/.style       = {fignode, draw=figred,    fill=figredL,    text=black},
+  boxgreen/.style     = {fignode, draw=figgreen,  fill=figgreenL,  text=black},
+  boxplain/.style     = {fignode, draw=black!55,  fill=white},
+  % Pfeile
+  flow/.style         = {-{Latex[length=2mm,width=1.6mm]}, thick, draw=black!70},
+  flowdash/.style     = {flow, dashed},
+  flowthin/.style     = {-{Latex[length=1.6mm,width=1.3mm]}, semithick, draw=black!60},
+  % Beschriftungen
+  lbl/.style          = {font=\scriptsize, text=black!70, align=center},
+  lblsmall/.style     = {font=\tiny, text=black!70, align=center},
+  grouplbl/.style     = {font=\scriptsize\bfseries, text=black!75},
+  % Rahmen um Gruppen
+  grp/.style          = {draw=black!35, dashed, rounded corners=3pt, inner sep=6pt},
+  % Matrixzellen (Attention-Masken)
+  cellon/.style       = {draw=black!30, fill=figblue!70, line width=0.2pt},
+  celloff/.style      = {draw=black!30, fill=white,      line width=0.2pt},
+  cellctx/.style      = {draw=black!30, fill=figorange!55,line width=0.2pt},
+}
+
+% Teilabbildungs-Beschriftung (a), (b), ...
+\newcommand{\subcap}[1]{{\footnotesize\textbf{(#1)}}}

@@ -1,0 +1,49 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[node distance=6mm]
+
+    % ---------- (a) Klassische Formulierung ----------
+    \node[grouplbl, anchor=west] at (0,1.15) {\subcap{a} Klassische Formulierung nach~\eqref{eq:classic-scoring}};
+
+    \node[boxplain, anchor=west, minimum height=11mm, text width=21mm] (ain) at (0,0)
+      {Eingabe\\[1pt]$q,\; a^{\ast},\; a$};
+    \node[boxblue, right=of ain, minimum height=11mm, text width=22mm] (amod)
+      {Modell $f_\theta$};
+    \node[boxgray, right=of amod, minimum height=11mm, text width=27mm] (ahead)
+      {Kopf mit $C$\\festen Logits};
+    \node[boxplain, right=of ahead, minimum height=11mm, text width=32mm] (aout)
+      {$\hat y \in \mathcal{Y}=\{0,\dots,C{-}1\}$};
+
+    \draw[flow] (ain) -- (amod);
+    \draw[flow] (amod) -- (ahead);
+    \draw[flow] (ahead) -- (aout);
+    \node[lbl, below=1.5mm of ahead, text width=40mm] {$C$ ist architektonisch fixiert};
+
+    % ---------- (b) Rubrik-konditionierte Formulierung ----------
+    \node[grouplbl, anchor=west] at (0,-2.6) {\subcap{b} Rubrik-konditionierte Formulierung nach~\eqref{eq:rubric-scoring}};
+
+    \node[boxplain, anchor=west, minimum height=8mm, text width=21mm] (bin) at (0,-4.0)
+      {Eingabe\\[1pt]$q,\; a^{\ast},\; a$};
+    \node[boxteal, anchor=west, minimum height=9mm, text width=21mm] (brub) at (0,-5.2)
+      {Rubriktexte\\[1pt]$\tau_0,\dots,\tau_{K-1}$};
+
+    \node[boxblue, minimum height=18mm, text width=22mm] (bmod) at (4.6,-4.6)
+      {Modell $\sigma_\theta$};
+    \node[boxgray, right=6mm of bmod, minimum height=18mm, text width=28mm] (bhead)
+      {gemeinsamer Kopf:\\ein Skalar je Stufe\\[2pt]$s_0,\dots,s_{K-1}$};
+    \node[boxplain, right=6mm of bhead, minimum height=18mm, text width=30mm] (bout)
+      {$\hat y = \operatorname*{arg\,max}\limits_{k}\, s_k$};
+
+    \draw[semithick, draw=black!70] (bin.east) -- (2.95,-4.0);
+    \draw[semithick, draw=black!70] (brub.east) -- (2.95,-5.2);
+    \draw[semithick, draw=black!70] (2.95,-4.0) -- (2.95,-5.2);
+    \draw[flow] (2.95,-4.6) -- (bmod.west);
+
+    \draw[flow] (bmod) -- (bhead);
+    \draw[flow] (bhead) -- (bout);
+    \node[lbl, below=1.5mm of bhead, text width=40mm] {$K$ ergibt sich zur Laufzeit aus der Eingabe};
+
+  \end{tikzpicture}
+  \caption[Klassische und rubrik-konditionierte Aufgabenformulierung]{Klassische~\subcap{a} und rubrik-konditionierte~\subcap{b} Aufgabenformulierung. In~\subcap{b} vergibt ein gemeinsamer Kopf je Rubrik einen Skalar, sodass die Zahl der Ausgaben aus der Zahl der Rubriken folgt.}
+  \label{fig:asag-formulierung}
+\end{figure}

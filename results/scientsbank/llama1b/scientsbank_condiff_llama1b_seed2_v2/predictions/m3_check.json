@@ -1,0 +1,81 @@
+{
+    "lauf": "scientsbank_condiff_llama1b_seed2_v2",
+    "salz": "m3-rubrik-permutation-v1",
+    "splits": {
+        "test_ua": {
+            "metriken_gleich": true,
+            "vorhersagen_gleich": true,
+            "normal": {
+                "qwk": 0.6837485301758319,
+                "f1": 0.6934408657952374,
+                "accuracy": 0.7129629629629629
+            },
+            "permpos": {
+                "qwk": 0.15123878631246723,
+                "f1": 0.3251305301181746,
+                "accuracy": 0.38333333333333336
+            },
+            "permtext": {
+                "qwk": 0.2279479467190474,
+                "f1": 0.40914822022826564,
+                "accuracy": 0.4537037037037037
+            },
+            "anteil_fixpunktfrei": 1.0,
+            "fremd": {
+                "qwk": 0.12595737693381337,
+                "f1": 0.3239971901269787,
+                "accuracy": 0.40555555555555556
+            }
+        },
+        "test_ud": {
+            "metriken_gleich": true,
+            "vorhersagen_gleich": true,
+            "normal": {
+                "qwk": 0.5451413062553274,
+                "f1": 0.6284946407017454,
+                "accuracy": 0.6453309951775537
+            },
+            "permpos": {
+                "qwk": 0.09354357328994423,
+                "f1": 0.3126257011069767,
+                "accuracy": 0.3746163963174046
+            },
+            "permtext": {
+                "qwk": 0.18442027295305463,
+                "f1": 0.40368539410446846,
+                "accuracy": 0.4622972380534853
+            },
+            "anteil_fixpunktfrei": 1.0,
+            "fremd": {
+                "qwk": -0.02049943577289648,
+                "f1": 0.23890408789400544,
+                "accuracy": 0.35225778167470406
+            }
+        },
+        "test_uq": {
+            "metriken_gleich": true,
+            "vorhersagen_gleich": true,
+            "normal": {
+                "qwk": 0.5184339247860967,
+                "f1": 0.5994801525695324,
+                "accuracy": 0.6125511596180082
+            },
+            "permpos": {
+                "qwk": 0.07579517721092122,
+                "f1": 0.33699827945952415,
+                "accuracy": 0.38335607094133695
+            },
+            "permtext": {
+                "qwk": 0.1758740540450504,
+                "f1": 0.3841874673312611,
+                "accuracy": 0.4433833560709413
+            },
+            "anteil_fixpunktfrei": 1.0,
+            "fremd": {
+                "qwk": 0.22454903024549022,
+                "f1": 0.38737149205713856,
+                "accuracy": 0.4679399727148704
+            }
+        }
+    }
+}

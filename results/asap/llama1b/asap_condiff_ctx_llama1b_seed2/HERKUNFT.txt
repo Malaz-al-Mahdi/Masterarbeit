@@ -1,0 +1,5 @@
+ASAP-SAS-Testwerte (UA) aus dem Lauf transfer_asap_condiff_ctx_llama1b_seed2 (scripts_asag/train_multi.py,
+--train_tasks asap_sas --eval_tasks asap_sas --test_tasks asap_sas beetle scientsbank).
+Datenaufteilung, Modell und Auswertung wie scripts_asag/train.py --benchmark asap_sas.
+Abweichend: die Vorhersage-CSV hat vorn die Spalten benchmark und split,
+die Metrikdatei zusaetzlich loss.

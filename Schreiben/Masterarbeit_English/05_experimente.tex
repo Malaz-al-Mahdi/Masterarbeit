@@ -1,0 +1,1254 @@
+\chapter{Experiments and Results}
+\label{chap:experimente}
+
+This chapter reports the empirical results along the three research questions. Section~\ref{sec:exp-design} describes the experimental design, and Section~\ref{sec:seedvarianz} determines the noise threshold against which every reported difference is subsequently measured. Section~\ref{sec:ergebnisse-rq1} answers RQ1. It compares span alignment with a fixed classification head and with encoder models, tests the transfer of a trained model to other benchmarks and varies the task-related information in the input. Section~\ref{sec:ergebnisse-rq2} answers RQ2 and examines the design of the alignment, the attention mask and the backbone size. Section~\ref{sec:ergaenzende-analysen} safeguards the findings through a task-level evaluation, a test with permuted rubric texts, a diagnosis of unstable runs, a check under Macro-$F_1$ and a cluster bootstrap over the test questions. Section~\ref{sec:ergebnisse-rq3} answers RQ3 and transfers span alignment to stance detection in tweets, and Section~\ref{sec:ergebnis-zusammenfassung} summarises the findings.
+
+Unless stated otherwise, all figures are rounded half-up to three decimal places. Differences and the verdicts of the evaluation rule (Section~\ref{sec:seedvarianz}) are computed from the unrounded values. Where a difference and the larger range, or the limits of two ranges, coincide at three decimal places, the verdict therefore depends on the fourth decimal place. The raw values are contained in the evaluation files of the respective runs, which are available together with code, analysis scripts and an overview of all single runs per seed with their training round at \url{https://github.com/Malaz-al-Mahdi/Masterarbeit}. The QWK values per seed of the groups in the result tables are listed in Appendix~\ref{app:einzelwerte}.
+
+% =====================================================================
+\section{Experimental Design}
+\label{sec:exp-design}
+
+\subsection*{Conditions Investigated}
+
+Five axes of variation are investigated. The first concerns the input, axes two to four the architecture, the fifth the backbone:
+
+\begin{enumerate}
+  \item \textbf{Availability of the rubric text.} The contrast between a model to which the rubric texts are available as input and an otherwise identical model from which they are withheld (Section~\ref{sec:rubriktext}).
+  \item \textbf{Fusion mechanism} with unchanged causal attention: CONDIFF, CONCAT, DIFF and GATE (Section~\ref{sec:fusionsmechanismen}). DIFF was investigated with the two Llama sizes.
+  \item \textbf{Anchor of the fusion}: the sequence representation $z$ versus the representation of the answer span (Section~\ref{sec:analyse-anker}).
+  \item \textbf{Attention mask} with the fusion mechanism fixed to CONDIFF: the numbers of layers $n_{\text{bidir}} = 1$, $\lfloor 0.2L \rfloor$, $\lfloor 0.4L \rfloor$, $\lfloor 0.6L \rfloor$ and $\lfloor 0.8L \rfloor$ as well as the fully bidirectional condition $n_{\text{bidir}} = L$ (Section~\ref{sec:bidir-umsetzung}).
+  \item \textbf{Backbone}: Llama-3.2-1B, Llama-3.2-3B and Mistral-7B as decoder models and BERT-base-uncased and RoBERTa-base as encoder baselines (Section~\ref{sec:backbones}).
+\end{enumerate}
+
+The first axis serves to answer RQ1. It is complemented by the comparison against the fixed classification head (Section~\ref{sec:seqclass}), the encoder models and a transfer experiment that trains on ASAP-SAS only and tests on Beetle and SciEntsBank, together with the reverse direction (Section~\ref{sec:ablation-transfer}). Axes two to four and the comparison of the decoder backbones serve to answer RQ2. For RQ3, the comparison with the fixed head and the ablation of the class descriptions are repeated on a stance detection task (Section~\ref{sec:methodik-stance}).
+
+Since the runs with a varied mask consistently use CONDIFF, the run with CONDIFF and unchanged causal mask is at the same time the reference condition $n_{\text{bidir}} = 0$ for the fourth axis. Fusion and mask effects can thus be separated from each other.
+
+Pairwise methods in the sense of rubric retrieval (Section~\ref{sec:rubrik-scoring}) and generative scoring via prompting (Section~\ref{sec:llm-asag}) were not trained as separate conditions. The research question concerns variants within the span-alignment architecture. The fixed classification head (Section~\ref{sec:seqclass}) and the encoder models serve as baselines outside this architecture.
+
+\subsection*{Designation of the Mask Conditions}
+
+The conditions of the fourth axis are designated by their number of bidirectional layers $n_{\text{bidir}}$, which depends on the backbone (Table~\ref{tab:bidir-layers}). In the implementation used, they are set via the parameter $\rho$ of Section~\ref{sec:bidir-umsetzung}, whose value $1.0$ denotes a single bidirectional layer and not the fully bidirectional model. Ordered by the actual degree of bidirectionality, the conditions run from $n_{\text{bidir}} = 0$ through $1$, $\lfloor 0.2L \rfloor$, $\lfloor 0.4L \rfloor$, $\lfloor 0.6L \rfloor$ and $\lfloor 0.8L \rfloor$ to $L$. All result tables in this chapter follow this order and state $n_{\text{bidir}}$ explicitly.
+
+\subsection*{Completeness of the Evaluation}
+
+Not every condition was run for every backbone and benchmark, mainly because of the computational cost of training. The comparisons with three random seeds were given priority. The partial mask levels on all benchmarks and the fusion variants on ASAP-SAS were run once per backbone. DIFF and the anchor were investigated with three seeds only with the two Llama sizes, the reverse transfer only with Llama-3.2-1B. Mistral-7B was not trained with question and reference answer, and on ASAP-SAS only CONDIFF with Llama-3.2-1B was. The ablation of the rubric text is missing for Mistral-7B on Beetle and for all backbones on ASAP-SAS. The encoders were trained on Beetle and SciEntsBank with three seeds at each of three learning rates and once on ASAP-SAS (Section~\ref{sec:trainingskonfiguration}). Missing cells are marked with \enquote{---} in the tables.
+
+The single run of the anchor variant on Mistral-7B is not listed in a separate table, since with one random seed it supports no interpretation. The same applies to t-concat on ASAP-SAS ($0.814$, $0.837$ and $0.852$ QWK for Llama-3.2-1B, -3B and Mistral-7B compared with $0.828$, $0.842$ and $0.855$ for CONCAT).
+
+Where several random seeds are available, the mean over the seeds is reported together with the range. Where only one run is available, this is noted in the table caption. Such values serve documentation, not interpretation. Bold values mark the highest value in a row or column and say nothing about whether a difference is demonstrable.
+
+% =====================================================================
+\section{Noise Threshold: Variation Between Runs}
+\label{sec:seedvarianz}
+
+Before individual configurations are compared, the noise threshold introduced in Section~\ref{sec:asag-metriken} must be determined empirically. Otherwise it would not be possible to decide whether an observed difference is due to the variation under investigation or to the stochastic components of training.
+
+\subsection*{Reproducibility with Identical Random Seed}
+
+Two configurations were run a second time with an identical random seed, identical hyperparameters and an identical software environment. The resulting prediction files are \emph{byte-identical} to those of the first run. For these configurations, training within a fixed environment is thus fully deterministic. The non-associative floating-point addition on the graphics processor, named as a possible source of disturbance in Section~\ref{sec:asag-metriken}, has no effect here.
+
+A further pair with the same random seed does not match, because it stems from two different software environments. For CONDIFF with Llama-3.2-1B on Beetle, the repetition yielded $0.718$ instead of $0.696$ QWK on UA and $0.472$ instead of $0.532$ on UQ. Within one software environment, the range over several random seeds determined below is therefore a pure seed effect. Where the runs of a group stem from different environments, it additionally contains the environment effect (Section~\ref{sec:trainingskonfiguration}).
+
+\subsection*{Machine and Software Version}
+
+Determinism within an environment does not automatically extend to other machines. With Llama-3.2-1B, four runs on Beetle repeated on another machine were bitwise identical (t-concat and three conditions of the fixed head). Nine CONDIFF runs repeated later on a further machine, by contrast, all differ from the original, by $0.012$ QWK in the median and at most $0.059$. With Llama-3.2-3B, a run repeated on the same machine and a run repeated on a second RTX 4090 with a different driver were bitwise identical as well. However, $28$ runs from two earlier machines, repeated on the machine of the later training, differ from the original in every case. The deviations amount to $0.011$ QWK in the median and at most $0.052$. With both Llama sizes, the typical deviation thus lies below the median noise threshold determined below, but single deviations exceed it. The cause could not be narrowed down further. For Llama-3.2-3B, retrained groups are therefore compared with groups from the same machine wherever such groups exist (Section~\ref{sec:trainingskonfiguration}).
+
+The eight groups retrained with transformers 4.57.6 also allow a comparison of the two versions with the same seed ($18$ pairs with $50$ values: seeds $1$ and $2$ of the eight groups and the runs with seed $114\,514$ of the fixed head with and without rubric text of Llama-3.2-3B on SciEntsBank). For Llama-3.2-1B, the difference across these pairs amounts to $0.020$ QWK in the median and at most $0.048$. Since repeated runs can also differ between machines, it cannot be attributed to the version alone. For Llama-3.2-3B, version and machine overlap as well. Apart from one run that fails in the new environment (Section~\ref{sec:ausreisser}), the median there is $0.026$ and the maximum $0.139$. A change of the training environment can thus shift single results by about as much as a change of the random seed.
+
+\subsection*{Size of the Noise Threshold}
+
+To determine the variation, configurations were repeated with three random seeds each. Across all benchmarks, backbones, variants and splits, this yields $122$ cells from $52$ groups with three runs. Not included are the transfer runs (Section~\ref{sec:analyse-transfer}), whose predictions are almost constant and whose range therefore says nothing about the variation of a functioning training run. The later runs with task context for span alignment and for the $2\times 2$ design with Llama-3.2-3B, the runs on DIFF and t-concat with Llama-3.2-1B and the encoder groups are likewise not included, so the threshold was fixed before these runs. The context runs of the fixed head with Llama-3.2-1B were trained earlier and are part of the $122$ cells. Table~\ref{tab:seedspread} summarises the distribution of the ranges~\eqref{eq:seedspread}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Range $w$ of QWK over three random seeds, aggregated over $122$ cells.}
+  \label{tab:seedspread}
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    \textbf{Statistic} & \textbf{Range $w$ (QWK)} \\
+    \midrule
+    Median         & 0.037 \\
+    Mean           & 0.043 \\
+    1st quartile   & 0.020 \\
+    3rd quartile   & 0.052 \\
+    Minimum        & 0.004 \\
+    Maximum        & 0.206 \\
+    \midrule
+    Share of cells with $w \leq 0.05$ & $72\,\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The typical range is about $0.037$ QWK, and just under three quarters of all cells lie at $0.05$ or below. The maximum of $0.206$ is attained by the fully bidirectional condition with Mistral-7B on the SciEntsBank UQ split and goes back to a single weak run (Section~\ref{sec:ausreisser}). Without this group, the maximum is $0.182$ (CONDIFF with Llama-3.2-1B at the learning rate $2 \cdot 10^{-4}$ on SciEntsBank UQ). The distribution itself is wide. It ranges from $0.004$ to $0.206$, so a blanket threshold is insufficient. A two-stage check is therefore applied below: against the median of $0.037$ as orientation and, where three seeds are available, against the actual range of the cells concerned.
+
+The later runs do not change this picture. Including the $14$ later groups with task context, of the $2\times 2$ design and of DIFF and t-concat with Llama-3.2-1B ($33$ cells), the median over all $155$ cells is $0.033$, the third quartile $0.051$ and the maximum unchanged at $0.206$. The $24$ groups of the later training on one machine (Section~\ref{sec:trainingskonfiguration}) have $62$ cells with a median range of $0.031$. Ranges above $0.082$ occur there only with full bidirectionality, whose failed runs produce ranges of up to $0.650$ (Section~\ref{sec:ausreisser}). The encoder groups vary considerably more, with ranges of up to $0.701$, since several of their runs collapse to chance level (Section~\ref{sec:trainingskonfiguration}).
+
+\subsection*{Evaluation Rule}
+
+The preceding findings yield the rule applied throughout this chapter. A difference between two configurations is only called an effect if the difference of the means exceeds the larger of the two ranges. If it lies below that but the ranges do not overlap, this is noted as a weak indication and not claimed as a result. If the ranges overlap, the difference is considered not demonstrable. Figure~\ref{fig:rauschgrenze} depicts its basic idea schematically. The rule is not free of false alarms. If two configurations do not differ and the noise between seeds is normally distributed, three seeds per condition yield the verdict effect in about $5\,\%$ and a weak indication in about another $5\,\%$ of cases (simulation with $400\,000$ draws). Across the $248$ comparisons of this thesis (Section~\ref{sec:metrikrobustheit}), about twelve isolated effects and as many weak indications are therefore to be expected even without any real difference. Small isolated effects are read accordingly. The rule captures only the variation between training runs. Section~\ref{sec:cluster-bootstrap} additionally checks the effects against the uncertainty due to the selection of the test questions. The rule is the primary decision criterion of this thesis. The cluster bootstrap, the Welch test with five seeds (Section~\ref{sec:analyse-kontext-architektur}) and the pooled test (Section~\ref{sec:cluster-bootstrap}) serve as sensitivity checks of its verdicts and do not replace them.
+
+\subsection*{Reliability of Three Seeds}
+
+Three runs allow only a rough estimate of the variation, and the range of a small sample systematically underestimates the spread of the underlying distribution. To estimate by how much, one group (CONDIFF with Llama-3.2-1B on Beetle) was extended by five further seeds ($3$ to $7$) to eight runs in total. The additional runs stem from the same environment as the runs with seeds~$1$ and~$2$. Table~\ref{tab:acht-saaten} contrasts the variation over all eight runs with the variation obtained for the $56$ possible groups of three formed from these eight runs.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, Llama-3.2-1B, CONDIFF: variation of QWK over eight seeds and over the $56$ groups of three formed from them. \emph{Original}: seeds $114\,514$, $1$ and $2$.}
+  \label{tab:acht-saaten}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{eight runs}} & \multicolumn{4}{c}{\textbf{range over three runs}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-8}
+    \textbf{Split} & Mean & Range & Std.\ dev. & original & Median & Min. & Max. \\
+    \midrule
+    UA & 0.732 & 0.079 & 0.025 & 0.023 & 0.039 & 0.013 & 0.079 \\
+    UQ & 0.525 & 0.073 & 0.024 & 0.073 & 0.034 & 0.003 & 0.073 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The extension leads to two findings. First, it confirms the level of the noise threshold as a typical value: the range of the groups of three has a median of $0.039$ (UA) and $0.034$ QWK (UQ) and thus lies close to the global median of $0.037$. Second, it shows how far a single group of three can deviate from it. On UA, the range of the groups of three extends from $0.013$ to $0.079$. The original group lay in the lower part with $0.023$, while the range over all eight runs is more than three times as large. The run with seed~$6$ alone reaches $0.781$ QWK and thus lies $0.040$ above the best of the three original runs. On UQ, by contrast, the original group was already the widest possible.
+
+A narrow range over three seeds is therefore no reliable evidence of narrow variation. Findings that pass the evaluation rule only because the cells concerned vary unusually little must be read with corresponding caution. For the pairwise comparisons involving this group, the evaluation rule was therefore repeated with all eight runs (Table~\ref{tab:acht-vergleiche}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pairwise comparisons involving CONDIFF, Llama-3.2-1B, Beetle: verdict with three and with eight seeds of the CONDIFF condition, QWK. The other condition rests on three seeds. \enquote{---}: not demonstrable.}
+  \label{tab:acht-vergleiche}
+  \begin{tabular}{@{}llrlrl@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{three seeds}} & \multicolumn{2}{c}{\textbf{eight seeds}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    \textbf{Comparison} & \textbf{Split} & $\Delta$ & Verdict & $\Delta$ & Verdict \\
+    \midrule
+    Span alignment vs.\ fixed head & UA & $+0.088$ & effect & $+0.092$ & effect \\
+                                   & UQ & $+0.054$ & --- & $+0.069$ & --- \\
+    \addlinespace
+    bidirectional vs.\ causal      & UA & $+0.036$ & effect & $+0.033$ & --- \\
+                                   & UQ & $-0.016$ & --- & $-0.032$ & --- \\
+    \addlinespace
+    CONDIFF vs.\ CONCAT            & UA & $+0.005$ & --- & $+0.008$ & --- \\
+                                   & UQ & $+0.006$ & --- & $+0.022$ & --- \\
+    \addlinespace
+    CONDIFF vs.\ GATE              & UA & $+0.033$ & --- & $+0.036$ & --- \\
+                                   & UQ & $+0.038$ & --- & $+0.054$ & --- \\
+    \addlinespace
+    Mistral-7B vs.\ Llama-3.2-1B   & UA & $+0.050$ & effect & $+0.047$ & --- \\
+                                   & UQ & $+0.095$ & effect & $+0.080$ & effect \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Under QWK, two verdicts change. The gain of the smallest backbone from fully bidirectional attention on Beetle UA, which narrowly passed the rule with three seeds, is no longer demonstrable with eight seeds (Section~\ref{sec:analyse-bidir}), and neither is the lead of Mistral-7B over Llama-3.2-1B on Beetle UA (Section~\ref{sec:analyse-modellgroesse}). The other comparisons with this group, with DIFF, t-concat, task context, the higher learning rate and Llama-3.2-3B, keep their verdicts under QWK. The advantage of span alignment over the fixed head on Beetle UA, by contrast, persists and also exceeds the range over eight runs (Section~\ref{sec:analyse-rq1}). Under Macro-$F_1$, three further verdicts disappear with eight seeds, the gain from bidirectional attention on UA, a weak indication in favour of CONDIFF over CONCAT on UA and the lead of Mistral-7B on UA. The remaining Macro-$F_1$ verdicts of these comparisons are unchanged. The result tables continue to report the three original seeds for this group, so that all groups rest on the same number of runs. Where the verdict differs with eight seeds, this is noted at the relevant place.
+
+% =====================================================================
+\section{RQ1: Span Alignment Versus the Baselines}
+\label{sec:ergebnisse-rq1}
+
+The first research question asks whether span alignment outperforms the baselines. It has two parts, which are answered separately. RQ1a concerns the \emph{architecture}. Span alignment is compared with a fixed output head that receives the same input (Section~\ref{sec:analyse-rq1}) and with the encoder models BERT and RoBERTa (Section~\ref{sec:analyse-encoder-llm}). Section~\ref{sec:analyse-transfer} then tests a property that follows from the architecture, applying a trained model to a different benchmark with different rubrics. RQ1b concerns the \emph{information}. Section~\ref{sec:rubriktext} keeps the architecture fixed and varies whether rubric texts, question and reference answer are part of the input.
+
+% =====================================================================
+\subsection{Span Alignment Versus a Fixed Classification Head}
+\label{sec:analyse-rq1}
+
+The most obvious baseline is a model that sees the rubric texts in its input but does not extract them as spans and instead derives the score from the sequence representation via a fixed head with $C$ outputs (Section~\ref{sec:seqclass}). The difference from span alignment thus lies solely in the scoring mechanism. Like all main runs, both conditions contain no task context. The fixed head corresponds to the condition \enquote{without context, with rubric text} from Section~\ref{sec:rubriktext}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Span alignment (CONDIFF) versus fixed classification head, both with rubric texts and without task context. Means over three seeds, ranges in parentheses. Verdicts according to the evaluation rule (Section~\ref{sec:seedvarianz}), \enquote{---}: not demonstrable. SciEntsBank with Llama-3.2-3B: both conditions from the later training on one machine (Section~\ref{sec:trainingskonfiguration}).}
+  \label{tab:rq1}
+  \begin{tabular}{@{}lllccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{Span} & \textbf{Fixed head} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & \textbf{0.729} (0.023) & 0.641 (0.055) & $+0.088$ & effect \\
+                &              & UQ & \textbf{0.509} (0.073) & 0.456 (0.068) & $+0.054$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0.730} (0.041) & 0.722 (0.081) & $+0.008$ & --- \\
+                &              & UQ & \textbf{0.544} (0.044) & 0.517 (0.089) & $+0.027$ & --- \\
+    \addlinespace
+                & Mistral-7B   & UA & 0.779 (0.046) & \textbf{0.811} (0.033) & $-0.032$ & --- \\
+                &              & UQ & \textbf{0.605} (0.007) & 0.602 (0.039) & $+0.003$ & --- \\
+    \addlinespace
+    SciEntsBank & Llama-3.2-1B & UA & \textbf{0.702} (0.007) & 0.697 (0.030) & $+0.005$ & --- \\
+                &              & UQ & 0.544 (0.058) & \textbf{0.552} (0.027) & $-0.008$ & --- \\
+                &              & UD & \textbf{0.560} (0.026) & 0.545 (0.015) & $+0.014$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & 0.733 (0.016) & \textbf{0.745} (0.037) & $-0.012$ & --- \\
+                &              & UQ & \textbf{0.588} (0.039) & 0.550 (0.055) & $+0.039$ & --- \\
+                &              & UD & 0.620 (0.021) & \textbf{0.646} (0.017) & $-0.026$ & effect \\
+    \addlinespace
+                & Mistral-7B   & UA & 0.755 (0.030) & \textbf{0.765} (0.016) & $-0.010$ & --- \\
+                &              & UQ & \textbf{0.639} (0.063) & 0.627 (0.070) & $+0.013$ & --- \\
+                &              & UD & 0.641 (0.011) & \textbf{0.655} (0.022) & $-0.014$ & indication \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:rq1} shows a picture that differs by benchmark and backbone. The clearest finding concerns Beetle: with Llama-3.2-1B, span alignment is ahead of the fixed head by $0.088$ QWK on UA. The ranges of the two conditions are disjoint, and the difference exceeds not only both ranges but also, clearly, the global median of $0.037$ QWK. Both groups also stem from the same software environment (Section~\ref{sec:seedvarianz}). The finding also persists when the span condition is extended to eight seeds: the difference is then $+0.092$ and also exceeds the range over all eight runs ($0.079$). On Beetle UQ, span alignment is nominally ahead by $0.054$ QWK. Since the ranges overlap, the difference is not demonstrable under QWK. Under Macro-$F_1$, by contrast, both Beetle advantages hold as effects (Section~\ref{sec:metrikrobustheit}).
+
+On SciEntsBank, no advantage of span alignment is demonstrable. With the smallest backbone, it is nominally ahead on UA and UD by $0.005$ and $0.014$ QWK, both within the noise. With Llama-3.2-3B, the fixed head is ahead on UD by $0.026$ QWK. The difference exceeds both ranges and is secured with respect to the test questions (Section~\ref{sec:cluster-bootstrap}). Under Macro-$F_1$, by contrast, span alignment is ahead on the same split as an effect ($+0.014$). The direction of this difference thus depends on the metric. With Mistral-7B, UA and UQ likewise lie within the noise. On UD, the fixed head is ahead there by $0.014$ QWK with disjoint ranges, a weak indication in favour of the fixed head. In addition, $29$ of the $196$ SciEntsBank questions have only two levels (Section~\ref{sec:scientsbank}). The fixed head still chooses among three classes there, whereas span alignment chooses only among the levels present. This slightly favours span alignment, which matters for these small differences.
+
+With Llama-3.2-3B, the advantage also disappears on Beetle. Span alignment is nominally ahead there by $0.008$ (UA) and $0.027$ QWK (UQ). Both differences lie within the noise. The fixed head varies strongly, with ranges of $0.081$ and $0.089$, more than twice the global median. A difference of the size found for the smallest backbone would nevertheless have been demonstrable on UA. Under Macro-$F_1$, the verdict is the same. With Mistral-7B, no difference is demonstrable on Beetle either. On UA, the fixed head is nominally ahead there ($-0.032$), on UQ the difference is only $+0.003$. Under Macro-$F_1$, three weak indications in favour of the fixed head emerge for Mistral-7B (Section~\ref{sec:metrikrobustheit}).
+
+For the interpretation, it must be noted that both conditions contain the rubric texts in the input. The comparison therefore does not measure the value of the rubric information, which is the subject of Section~\ref{sec:rubriktext} and is many times larger, but merely the value of its explicit extraction as spans. This additional benefit is clear for the smallest backbone on Beetle and not demonstrable on SciEntsBank or for the two larger backbones. The latter suggests the reading that a sufficiently large language model already condenses the relevant rubric information into the sequence representation, so that the targeted read-out of the individual levels makes no further contribution. It is not tested directly.
+
+\subsubsection*{On ASAP-SAS}
+
+On ASAP-SAS, the fixed head needs a provision for the number of levels, which varies between tasks. It has four outputs there, and for the six three-level tasks the logit of the unused level is masked (Section~\ref{sec:seqclass}). Both Llama sizes were trained with three seeds each, together with a CONDIFF reference on the same machine. As in the main runs, the input contains the rubric texts but no task context. Table~\ref{tab:rq1-asap} contrasts the two conditions under both metrics.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption[Span alignment versus fixed classification head on ASAP-SAS]{Span alignment (CONDIFF) versus fixed classification head with four outputs and masking of the unused level on ASAP-SAS UA, both with rubric texts and without task context. Means over three seeds, ranges in parentheses. All runs from one machine.}
+  \label{tab:rq1-asap}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Metric} & \textbf{Span} & \textbf{Fixed head} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    Llama-3.2-1B & QWK         & \textbf{0.825} (0.010) & 0.820 (0.006) & $+0.005$ & --- \\
+                 & Macro-$F_1$ & \textbf{0.745} (0.012) & 0.737 (0.002) & $+0.007$ & indication \\
+    \addlinespace
+    Llama-3.2-3B & QWK         & \textbf{0.839} (0.009) & 0.835 (0.003) & $+0.004$ & --- \\
+                 & Macro-$F_1$ & \textbf{0.768} (0.009) & 0.757 (0.012) & $+0.011$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On ASAP-SAS, no difference between span alignment and the fixed head is demonstrable. With both Llama sizes, span alignment is nominally ahead by $0.005$ and $0.004$ QWK. Both differences lie within the noise and are not secured with respect to the ten test tasks (Section~\ref{sec:cluster-bootstrap}). Under Macro-$F_1$, a weak indication in favour of span alignment remains for Llama-3.2-1B, which is not secured either. With the mask, the fixed head never predicts the fourth level for a three-level task. The varying number of levels thus does not prevent the training of the fixed head, and a loss of scoring quality compared with span alignment is not demonstrable. The CONDIFF reference from this machine lies close to the earlier CONDIFF groups ($0.825$ versus $0.827$ QWK with Llama-3.2-1B, $0.839$ versus $0.835$ with Llama-3.2-3B).
+
+\subsubsection*{With Task Context}
+
+All comparisons so far rest on inputs without question and reference answer. \textcite{sun2026rubric}, by contrast, place both in the input. To check whether the findings depend on this decision, span alignment and the fixed head were additionally trained with task context for both Llama sizes (Section~\ref{sec:ablation-kontext}). Table~\ref{tab:rq1-kontext} contrasts the two conditions and adds the gain of span alignment from the context.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Span alignment (CONDIFF) versus fixed classification head, both with task context and rubric texts. Means over three seeds, ranges in parentheses. $\Delta_{\text{ctx}}$: gain of span alignment from the context (with minus without, for Llama-3.2-1B as in Table~\ref{tab:rq1}). \enquote{---}: not demonstrable, $^{b}$: not secured with respect to the test questions (Section~\ref{sec:cluster-bootstrap}). Llama-3.2-3B: all runs from the later training on one machine, $\Delta_{\text{ctx}}$ against CONDIFF without context from the same training.}
+  \label{tab:rq1-kontext}
+  \begin{tabular}{@{}lllccrlrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{Span} & \textbf{Fixed head} & \textbf{$\Delta$} & \textbf{Verdict} & \textbf{$\Delta_{\text{ctx}}$} & \textbf{Verdict} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & 0.747 (0.032) & \textbf{0.761} (0.037) & $-0.014$ & --- & $+0.018$ & --- \\
+                &              & UQ & \textbf{0.561} (0.072) & 0.557 (0.033) & $+0.004$ & --- & $+0.052$ & --- \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0.803} (0.013) & 0.782 (0.055) & $+0.021$ & --- & $+0.048$ & effect \\
+                &              & UQ & \textbf{0.644} (0.031) & 0.622 (0.032) & $+0.022$ & --- & $+0.090$ & effect \\
+    \addlinespace
+    SciEntsBank & Llama-3.2-1B & UA & 0.760 (0.002) & \textbf{0.769} (0.024) & $-0.009$ & --- & $+0.058$ & effect \\
+                &              & UQ & 0.622 (0.005) & \textbf{0.630} (0.026) & $-0.008$ & --- & $+0.078$ & effect \\
+                &              & UD & \textbf{0.629} (0.027) & 0.617 (0.016) & $+0.012$ & --- & $+0.069$ & effect \\
+    \addlinespace
+                & Llama-3.2-3B & UA & \textbf{0.801} (0.023) & 0.788 (0.020) & $+0.013$ & --- & $+0.068$ & effect \\
+                &              & UQ & \textbf{0.672} (0.053) & 0.654 (0.052) & $+0.018$ & --- & $+0.083$ & effect \\
+                &              & UD & 0.658 (0.020) & \textbf{0.662} (0.022) & $-0.003$ & --- & $+0.039$ & effect$^{b}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With task context, no difference between span alignment and the fixed head is demonstrable. For Llama-3.2-1B, none of the five differences is demonstrable, and all of them lie between $-0.014$ and $+0.012$ QWK. In particular, the advantage of $+0.088$ on Beetle UA disappears. There, the fixed head with context is nominally ahead by $0.014$. For Llama-3.2-3B, the five differences lie between $-0.003$ and $+0.022$ QWK and are likewise not demonstrable. With five seeds per condition, no difference is demonstrable for either backbone (Section~\ref{sec:analyse-kontext-architektur}). Under Macro-$F_1$, an effect in favour of span alignment remains on SciEntsBank UQ with Llama-3.2-3B (Section~\ref{sec:metrikrobustheit}).
+
+That the advantage disappears is due to the fixed head, not to span alignment. Span alignment gains from the context in eight of ten cells. On ASAP-SAS, its gain from the context with Llama-3.2-1B is not demonstrable ($+0.008$, Section~\ref{sec:analyse-transfer}). The fixed head gains as well, with Llama-3.2-1B on Beetle UA by $0.120$ QWK (Section~\ref{sec:rubriktext}), considerably more than span alignment there ($+0.018$, not demonstrable). The obvious reading is that, without context, the explicit read-out of the levels partly compensates for the missing task description, an aid that becomes unnecessary once question and reference answer are in the input. This reading is plausible but not tested directly.
+
+Figure~\ref{fig:saaten} shows the single values behind these means. Only on Beetle UA with Llama-3.2-1B and without task context do all runs of span alignment lie above all runs of the fixed head. With task context, the values of the two conditions overlap in every cell.
+
+\input{figures/f_saaten}
+
+\subsubsection*{Comparison with the Published Values}
+
+Table~\ref{tab:vergleich-paper} places the Macro-$F_1$ values of \textcite{sun2026rubric} next to those of this thesis. They use the same fixed head with appended rubric text as a baseline and conclude that rubric text helps when it is bound to candidate levels (in the appendix there).
+
+\input{figures/t_vergleich_paper}
+
+With task context, as in their set-up, the nominal sign of the difference between span alignment and the fixed head agrees with theirs in five of six cells. The exception is SciEntsBank UD with Llama-3.2-3B. In five of the six cells, however, the difference is smaller here, and only the sixth, SciEntsBank UQ with Llama-3.2-3B, is an effect. Without task context, the sign is reversed on Beetle UQ with Llama-3.2-1B and on Beetle UQ and SciEntsBank UD with Mistral-7B. In both UQ cells of Llama-3.2-1B, in which CONDIFF is behind the fixed head there, at least one of their other variants is ahead of it.
+
+The values are comparable only to a limited extent. Those of \textcite{sun2026rubric} rest on one random seed, instruction-tuned Llama variants, an input that also contains an instruction, a learning rate of $2 \cdot 10^{-4}$ for both Llama sizes and checkpoint selection by Macro-$F_1$ instead of accuracy. The table therefore shows whether the pattern recurs under the conditions of this thesis, not whether single values can be reproduced.
+
+\subsubsection*{Assessment}
+
+The value of the span architecture thus lies, on the one hand, in its structural ability to handle a number of levels that varies at run time (Section~\ref{sec:systemarchitektur}). The fixed head lacks this property and needs a mask for the unused level on ASAP-SAS. With this mask, however, it is not demonstrably worse there (Table~\ref{tab:rq1-asap}), so that within one benchmark the property brings no measurable advantage. Whether this property also enables transfer between benchmarks is examined in Section~\ref{sec:analyse-transfer}. On the other hand, a clear scoring advantage also emerges under certain conditions, namely on Beetle with the smallest backbone and without task context. With task context, this advantage disappears. An advantage that is reliable across benchmarks, backbones and inputs is not demonstrated.
+
+% =====================================================================
+\subsection{Encoder- Versus LLM-Based Approaches}
+\label{sec:analyse-encoder-llm}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Encoder baselines versus Llama-3.2-1B (CONDIFF, causal), QWK. Beetle and SciEntsBank: means over three seeds at the learning rate selected by validation accuracy (Table~\ref{tab:lr-sweep}), ranges in parentheses. ASAP-SAS: encoders single runs. Verdict: RoBERTa versus Llama-3.2-1B. $^{\ddagger}$Chance-level result, not interpreted. \enquote{---}: not demonstrable, $^{b}$: not secured with respect to the test questions (Section~\ref{sec:cluster-bootstrap}).}
+  \label{tab:encoder-vs-llm}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{BERT-base} & \textbf{RoBERTa-base} & \textbf{Llama-3.2-1B} & \textbf{Verdict} \\
+    \midrule
+    ASAP-SAS    & UA & 0.788 & 0.821 & 0.827 & \\
+    \midrule
+    Beetle      & UA & 0.536 (0.259) & 0.723 (0.054) & 0.729 (0.023) & --- \\
+                & UQ & 0.223 (0.209) & 0.365 (0.057) & 0.509 (0.073) & effect \\
+    \midrule
+    SciEntsBank & UA & 0.001$^{\ddagger}$ (0.045) & 0.649 (0.020) & 0.702 (0.007) & effect \\
+                & UQ & $-0.007^{\ddagger}$ (0.088) & 0.483 (0.022) & 0.544 (0.058) & effect$^{b}$ \\
+                & UD & $-0.007^{\ddagger}$ (0.016) & 0.447 (0.013) & 0.560 (0.026) & effect \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The comparison in Table~\ref{tab:encoder-vs-llm} once again shows how strongly the result depends on the evaluation split.
+
+On the UA splits of ASAP-SAS and Beetle, encoders are competitive. On ASAP-SAS, RoBERTa nearly reaches the level of Llama-3.2-1B ($0.827$) with $0.821$ QWK in a single run, with a fraction of the parameters and without LoRA overhead. On Beetle UA, no difference between RoBERTa and Llama-3.2-1B is demonstrable ($0.723$ versus $0.729$). On SciEntsBank UA this does not hold: there the gap amounts to $0.053$ QWK and is an effect.
+
+On transfer splits, the encoders fall behind. On Beetle UQ, RoBERTa drops to $0.365$ QWK, while Llama-3.2-1B holds $0.509$. The gap of $0.144$ is an effect, and the drop from UA to UQ amounts to $0.358$ for RoBERTa but only $0.220$ for Llama-3.2-1B. For RoBERTa, however, $201$ of the $819$ Beetle UQ inputs are cut off within the rubric texts (Section~\ref{sec:trainingskonfiguration}). Almost all of them belong to two questions. On the $618$ inputs that remain complete, RoBERTa reaches $0.507$ QWK on average (range $0.108$) and Llama-3.2-1B $0.547$ (range $0.040$). This difference of $-0.040$ is not demonstrable. The gap on Beetle UQ is thus largely due to the truncation and says little about the ability of the encoder to transfer to new questions.
+
+On SciEntsBank, where no input is truncated, Llama-3.2-1B is ahead on all three splits, by $0.053$ on UA, $0.061$ on UQ and $0.113$ on UD. All three differences are effects, under Macro-$F_1$ as well. The one on UQ is not secured with respect to the $15$ test questions (Section~\ref{sec:cluster-bootstrap}). Nominally, the gap thus grows from known questions to a new domain, although the value on UQ is not secured. This is consistent with the motivation reviewed in Section~\ref{sec:llm-asag}: the less familiar question and domain are, the more the knowledge acquired by the larger language model during pre-training could make the difference. This mechanism is not demonstrated by the available runs, since encoder and decoder differ simultaneously in architecture, number of parameters, context length and training configuration (Section~\ref{sec:trainingskonfiguration}).
+
+BERT lies clearly behind RoBERTa on Beetle and varies strongly between the seeds (ranges up to $0.259$). Compared with Llama-3.2-1B, its gap on UQ ($-0.286$) is an effect. On UA ($-0.193$) it is only an indication because of this range, and an effect under Macro-$F_1$. On SciEntsBank, BERT remains at chance level at every learning rate and with every seed (Section~\ref{sec:ausreisser}). The picture does not depend on the selected learning rate, since both encoders remain behind Llama-3.2-1B on Beetle at every rate (Table~\ref{tab:lr-sweep}).
+
+% =====================================================================
+\subsection{Transfer Between Benchmarks}
+\label{sec:analyse-transfer}
+
+The comparisons so far measure performance on fixed label spaces. A structural property of span alignment cannot show there: since the levels are present in the input as rubric spans, they are bound to texts instead of indices, and a trained model can be applied to tasks with other rubrics and another number of levels without a maximum number fixed in advance (Section~\ref{sec:systemarchitektur}). Whether this structural transferability leads to usable scoring is tested by the transfer experiment from Section~\ref{sec:ablation-transfer}. Llama-3.2-1B, Llama-3.2-3B and Mistral-7B were trained and validated with CONDIFF and causal attention on ASAP-SAS only and then evaluated without further training on the test splits of Beetle and SciEntsBank, in each case with the rubric texts of the target benchmark. A fixed classification head with four outputs and a mask was not tested in this set-up, so a control for this comparison is missing. The CONDIFF runs of the same backbone trained on the respective target benchmark serve as the reference.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Transfer from ASAP-SAS to Beetle and SciEntsBank (CONDIFF, causal), QWK. \emph{Transfer}: trained on ASAP-SAS only, \emph{in-domain}: trained on the target benchmark. Means over three seeds, for transfer with ranges in parentheses.}
+  \label{tab:transfer}
+  \setlength{\tabcolsep}{3.4pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Transfer}} & \multicolumn{3}{c}{\textbf{In-domain}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}
+    \textbf{Benchmark} & \textbf{Split} & Llama-1B & Llama-3B & Mistral-7B & Llama-1B & Llama-3B & Mistral-7B \\
+    \midrule
+    Beetle      & UA & $-0.001$ (0.003) & $-0.004$ (0.011) & $\phantom{-}0.001$ (0.003) & 0.729 & 0.730 & 0.779 \\
+                & UQ & $\phantom{-}0.000$ (0.001) & $-0.017$ (0.060) & $\phantom{-}0.000$ (0.003) & 0.509 & 0.544 & 0.605 \\
+    \addlinespace
+    SciEntsBank & UA & $\phantom{-}0.008$ (0.012) & $\phantom{-}0.022$ (0.014) & $\phantom{-}0.017$ (0.006) & 0.702 & 0.734 & 0.755 \\
+                & UQ & $\phantom{-}0.005$ (0.014) & $\phantom{-}0.008$ (0.005) & $\phantom{-}0.004$ (0.013) & 0.544 & 0.576 & 0.639 \\
+                & UD & $\phantom{-}0.003$ (0.008) & $\phantom{-}0.017$ (0.015) & $\phantom{-}0.011$ (0.009) & 0.560 & 0.617 & 0.641 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The transfer fails completely. On all five splits and all three backbones, QWK lies between $-0.017$ and $0.022$ and thus at chance level (Table~\ref{tab:transfer}). The distance to the in-domain runs amounts to $0.510$ to $0.778$ QWK and exceeds the noise threshold in every cell many times over. Under Macro-$F_1$, it likewise holds as an effect in all fifteen cells.
+
+The cause is a collapse onto the lowest level. In each of the $15$ evaluations (three seeds, five splits), Llama-3.2-1B assigns between $97.2$ and $100\,\%$ of the answers to the level \emph{incorrect}, Llama-3.2-3B between $80.2$ and $97.1\,\%$ and Mistral-7B between $97.0$ and $100\,\%$. The accuracy of the single runs, $0.303$ to $0.374$, thus roughly corresponds to the share of this level in the reference data and lies throughout below the majority baseline of $0.401$ to $0.431$, which falls to the level \emph{correct}. Unlike the models without any task information in Section~\ref{sec:rubriktext}, which predict all three levels, this is a degenerate classifier.
+
+The largest backbone collapses just as completely as the smallest one. Additional model capacity thus does not remedy the failure of transfer.
+
+Answer length offers an obvious explanation. In the training split of ASAP-SAS, the level depends strongly on the length of the answer: of the answers with at most ten words, $89.8\,\%$ receive level~$0$, of those with $11$ to $20$ words $66.9\,\%$, and of those with more than $40$ words only $19.3\,\%$. The answers of the target benchmarks, by contrast, are short, with a median length of $9$ (Beetle) and $11$ words (SciEntsBank) compared with $39$ on ASAP-SAS (Table~\ref{tab:benchmark-vergleich}). Of the test answers, $95$ to $96\,\%$ (Beetle) and $86$ to $89\,\%$ (SciEntsBank) comprise at most $20$ words. A model that has learned on ASAP-SAS to associate short answers with low levels assigns almost every answer of the target benchmarks to the lowest level. Consistent with this, the few answers to which the transfer models assign a higher level are longer on average: $24.0$ compared with $11.1$ words for Llama-3.2-1B, $15.2$ compared with $10.9$ words for Llama-3.2-3B and $24.6$ compared with $11.0$ words for Mistral-7B. This association is favoured by the scoring guidelines of ASAP-SAS, which for four of the ten tasks (items~1, 2, 5 and~6) define the level via the number of content elements mentioned, for item~5 for instance \enquote{Four key elements} for the highest level.
+
+The length explanation is a hypothesis. It was not tested causally, for instance through an evaluation with controlled answer length. A correlational check on the existing predictions is consistent with it but cannot confirm it. Within each task of ASAP-SAS, the length of the answers correlates with the level (Spearman's $\rho$, median $0.45$). Within the reference levels of the target data, the predicted level rises only weakly with length on SciEntsBank ($\rho$ between $0.04$ and $0.17$) and not consistently on Beetle ($-0.11$ to $0.13$). Since almost all predictions lie in the lowest level, this check cannot separate the length explanation from the alternatives. Differences in domain and scoring convention may equally contribute to the failure, as may the origin of the rubric texts, which on ASAP-SAS stem from the task authors and on the target benchmarks were generated with a language model (Chapter~\ref{chap:datensaetze}).
+
+Transfer also fails in the reverse direction. To check whether the failure is due to ASAP-SAS as the training benchmark, Llama-3.2-1B was additionally trained on Beetle or SciEntsBank only and evaluated on ASAP-SAS without further training, with its scoring guidelines as rubric texts (Table~\ref{tab:transfer-rev}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Reverse transfer, Llama-3.2-1B (CONDIFF, causal): trained on Beetle or SciEntsBank only, tested on ASAP-SAS (UA). Means over three seeds, ranges in parentheses. Level~$0$: share of answers predicted at the lowest level, range over the seeds.}
+  \label{tab:transfer-rev}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Training} & \textbf{QWK} & \textbf{Macro-$F_1$} & \textbf{Accuracy} & \textbf{Level~$0$} \\
+    \midrule
+    Beetle & $-0.020$ (0.226) & 0.189 (0.008) & 0.354 (0.124) & $52$ to $90\,\%$ \\
+    SciEntsBank & $0.157$ (0.227) & 0.280 (0.120) & 0.358 (0.061) & $19$ to $30\,\%$ \\
+    \addlinespace
+    ASAP-SAS (in-domain) & 0.827 (0.016) & 0.744 (0.030) & 0.776 (0.016) & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+From Beetle, QWK averages $-0.020$, and two of the three runs assign $89$ to $90\,\%$ of the answers to the lowest level. From SciEntsBank, the result is less extreme: QWK averages $0.157$, the predictions spread over several levels, most often level~$1$, and only $19$ to $30\,\%$ fall on the lowest level. The scoring is of no use there either. Accuracy lies between $0.275$ and $0.399$ in all six runs, at most slightly above the majority baseline of $0.393$. In both directions, the distance to the model trained on ASAP-SAS amounts to a multiple of the noise threshold and holds as an effect under both metrics. The ranges over the seeds are large at $0.226$ and $0.227$ QWK. That transfer also fails in this direction suggests that the length heuristic is not the only cause: a model trained on Beetle also assigns most of the considerably longer ASAP-SAS answers to the lowest level, which a length heuristic cannot explain.
+
+\subsubsection*{Transfer with Task Context}
+
+With Llama-3.2-1B, the transfer from ASAP-SAS was repeated with question and reference answer in the input, again with three seeds (Table~\ref{tab:transfer-ctx}). On ASAP-SAS itself, the context changes nothing demonstrable ($0.835$ versus $0.827$ QWK). On the target benchmarks, it weakens the collapse but does not prevent it. Between $55$ and $94\,\%$ of the answers still fall on the lowest level, whose share in the reference data is $34$ to $37\,\%$. QWK rises to $0.098$ to $0.160$ on average. Compared with transfer without context, this gain is an effect on all three SciEntsBank splits and an indication on Beetle, where the seeds vary strongly ($0.022$ to $0.233$ on UA). Under Macro-$F_1$, it holds as an effect on all five splits. The distance to the in-domain runs with context remains large at $0.450$ to $0.610$ QWK, and accuracy, at $0.330$ to $0.423$, lies at most slightly above the majority baseline. Question and reference answer thus give the model some hold on the new tasks, but the scoring remains unusable.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Transfer from ASAP-SAS with Llama-3.2-1B (CONDIFF, causal) without and with task context, QWK. Means over three seeds, ranges in parentheses. Level~$0$: share of answers predicted at the lowest level with context, range over the seeds.}
+  \label{tab:transfer-ctx}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{Transfer}} & \textbf{In-domain} & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-5}
+    \textbf{Benchmark} & \textbf{Split} & without context & with context & with context & \textbf{Level~$0$} \\
+    \midrule
+    Beetle      & UA & $-0.001$ (0.003) & 0.137 (0.211) & 0.747 (0.032) & $55$ to $94\,\%$ \\
+                & UQ & $\phantom{-}0.000$ (0.001) & 0.112 (0.130) & 0.561 (0.072) & $56$ to $90\,\%$ \\
+    \addlinespace
+    SciEntsBank & UA & $\phantom{-}0.008$ (0.012) & 0.160 (0.078) & 0.760 (0.002) & $69$ to $79\,\%$ \\
+                & UQ & $\phantom{-}0.005$ (0.014) & 0.098 (0.023) & 0.622 (0.005) & $70$ to $79\,\%$ \\
+                & UD & $\phantom{-}0.003$ (0.008) & 0.152 (0.085) & 0.629 (0.027) & $66$ to $81\,\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In this set-up, structural transferability does not lead to substantive transfer. For RQ1, the experiment separates two properties that coincide in the motivation of the architecture. Structurally, the transfer succeeds: the same model scores tasks with three, four and, on the target benchmarks, again three levels without any adaptation. The fixed head, which requires a constant number of levels, already needs a mask for the unused level for joint training on ASAP-SAS. Substantively, however, hardly any transfer takes place, even with task context. The rubric texts of the target benchmark are not used in a way that overrides the heuristic learned on ASAP-SAS. Structural transferability is thus not a sufficient condition for scoring across benchmarks. How this set-up differs from the transfer experiment of \textcite{sun2026rubric} is discussed in Section~\ref{sec:diskussion-einordnung}.
+
+% =====================================================================
+\subsection{The Contribution of Task-Related Information}
+\label{sec:rubriktext}
+
+RQ1b concerns not the architecture but the input: what do the rubric texts contribute, and what happens when the model lacks any task-related information? To answer this, an ablation in the sense of Section~\ref{sec:asag-metriken} is carried out: one information source is deliberately removed from a working configuration, while serialisation, backbone, pooling, scoring head, loss function and all hyperparameters remain unchanged.
+
+The architecture is the same in all conditions of this section, including those without rubric text: the fixed classification head from Section~\ref{sec:seqclass}. The conditions differ solely in which fields remain in the input before serialisation (Sections~\ref{sec:ablation-rubrik} and~\ref{sec:ablation-kontext}). In the condition \emph{with} rubric text, the rubric texts are part of the input and act exclusively through $z$. The comparison is thus not confounded by the fusion architecture.
+
+The design of the experiment follows from the specification documented in Section~\ref{sec:eingabeformat} that the main runs of this thesis contain \emph{neither question nor reference answer}. The rubric texts are the only task-related information there. Withdrawing them leaves only the answer text. An ablation under this condition therefore cannot distinguish between the specific contribution of the criterion description and the general contribution of \emph{any} task information. To separate the two, the ablation is carried out here in a full $2\times 2$ design that additionally varies the availability of question and reference answer. The design was trained with Llama-3.2-1B and Llama-3.2-3B. The discussion first concerns the smaller backbone.
+
+\subsubsection*{The Full Design}
+
+\begin{table}[htbp]
+  \centering
+  \caption{SciEntsBank, fixed head: task context (question and reference answer) and rubric text in the $2\times 2$ design. Means over three seeds, ranges in parentheses. Bold: highest value per column and backbone. Llama-3.2-3B: all rows from the later training on one machine.}
+  \label{tab:kontext2x2}
+  \begin{tabular}{@{}lllccc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Context} & \textbf{Rubric text} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    Llama-3.2-1B & yes  & yes  & 0.769 (0.024) & \textbf{0.630} (0.026) & \textbf{0.617} (0.016) \\
+                 & yes  & no   & \textbf{0.782} (0.041) & 0.615 (0.022) & 0.611 (0.038) \\
+                 & no   & yes  & 0.697 (0.030) & 0.552 (0.027) & 0.545 (0.015) \\
+                 & no   & no   & 0.465 (0.038) & 0.045 (0.035) & 0.142 (0.082) \\
+    \addlinespace
+    Llama-3.2-3B & yes  & yes  & 0.788 (0.020) & 0.654 (0.052) & \textbf{0.662} (0.022) \\
+                 & yes  & no   & \textbf{0.808} (0.017) & \textbf{0.686} (0.015) & 0.647 (0.016) \\
+                 & no   & yes  & 0.745 (0.037) & 0.550 (0.055) & 0.646 (0.017) \\
+                 & no   & no   & 0.475 (0.013) & 0.089 (0.056) & 0.209 (0.051) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:kontext2x2} leads to a finding that corrects the obvious interpretation of the simple ablation.
+
+Task-related information is indispensable. If it is missing entirely, performance collapses: on UQ from $0.552$ to $0.045$ QWK, on UD from $0.545$ to $0.142$. The effect amounts to $+0.231$ / $+0.507$ / $+0.403$ and exceeds the noise threshold six- to fourteenfold. The ranges of the two conditions do not overlap in any of the three cells.
+
+The rubric text, however, makes no demonstrable contribution once question and reference answer are available. The difference between the two upper rows is $-0.012$ / $+0.015$ / $+0.006$ QWK. All three values lie below the noise threshold, and in all three cases the ranges overlap. According to the rule formulated in Section~\ref{sec:seedvarianz}, a contribution of the rubric text is not demonstrable under this condition. Under Macro-$F_1$ this holds only with qualifications: there, the rubric text contributes demonstrably on UD when context is present (Section~\ref{sec:metrikrobustheit}).
+
+Question and reference answer are even superior to the rubric text. Comparing the second with the third row, i.e.\ context without rubric versus rubric without context, yields $+0.085$ / $+0.063$ / $+0.066$ QWK in favour of the context. All three values exceed the noise threshold. Conversely, adding the context to an existing rubric yields $+0.073$ / $+0.078$ / $+0.071$ QWK, likewise consistently above the noise threshold. On UA, both findings also hold under Macro-$F_1$. On the transfer splits, by contrast, the advantage of the context rests mainly on gross misjudgements becoming rarer. Under Macro-$F_1$ it is mostly not demonstrable there or only a weak indication. Only the gain from context when the rubric is present also holds on UD (Section~\ref{sec:metrikrobustheit}).
+
+Finally, the best configuration of this design with Llama-3.2-1B, context without rubric text, reaches $0.782$ QWK on average on the UA split. A Llama-3.2-1B with question, reference answer and answer is thus ahead, on average, of all configurations of Llama-3.2-3B and Mistral-7B without task context. With task context, Llama-3.2-3B reaches $0.808$ in the same configuration. The direct comparison with span alignment points the same way. With task context, span alignment with rubric texts is ahead of the fixed head without rubric texts in no cell under QWK, neither as an effect nor as an indication. With Llama-3.2-1B on Beetle UA, it is behind as an effect ($0.747$ against $0.797$, secured with respect to the test questions), and on Beetle UQ an indication in favour of the fixed head remains. Under Macro-$F_1$, span alignment is ahead as an effect with Llama-3.2-1B on SciEntsBank UD ($+0.041$) and with Llama-3.2-3B on SciEntsBank UQ ($+0.026$) (Table~\ref{tab:urteilsmatrix}).
+
+\subsubsection*{Consequence for the Interpretation}
+
+The effect of up to $0.60$ QWK measured in the simple ablation is therefore \emph{not} to be read as the contribution of the criterion description but as the contribution of task-related information as such. Rubric text on the one hand and question and reference answer on the other largely carry the same information, but they are not interchangeable. Once the context is present, the rubric text adds nothing demonstrable under QWK, whereas the context still adds to an existing rubric text. Its advantage over the rubric text shows on all splits under QWK but only on UA under Macro-$F_1$. This finding is consistent with the origin of the rubric texts: no original scoring guidelines exist for Beetle and SciEntsBank. The texts used were generated with the help of a language model from question, reference answer and up to ten student answers per level (Section~\ref{sec:rubrikherkunft}) and visibly incorporate the content of question and reference answer. The example in Section~\ref{sec:rubrikherkunft} illustrates this.
+
+The premise of the rubric-conditioned formulation~\eqref{eq:rubric-scoring} is thus empirically qualified. According to these data, its benefit does not lie in criterion descriptions being an information source superior to the task description.
+
+\subsubsection*{Two Clarifications on the Collapse}
+
+The collapse without any task information does not stem from a degenerate classifier. All nine runs concerned, three per backbone (Table~\ref{tab:rubriktext}), predict all three levels, and the share of the most frequently predicted level never exceeds $58\,\%$.
+
+On the transfer splits, performance then lies at or below chance level. Without any task information, the models reach an accuracy between $0.360$ and $0.445$ on the UQ split, compared with a majority baseline of $0.411$. In eight of the nine runs it lies \emph{below} this baseline. On UD, the same picture emerges with $0.365$ to $0.434$ compared with a baseline of $0.420$. On UA, by contrast, accuracy remains clearly above the local baseline of $0.431$, at $0.572$ to $0.622$. Without task information, the model can still partly reproduce the scoring convention of known questions, apparently via linguistic regularities of the answers, whereas it loses any basis on new questions and domains. This provides empirical evidence for what was introduced as a methodological argument in Section~\ref{sec:asag-definition}: UA and UQ measure different abilities.
+
+\subsubsection*{Model Size and the Ablation}
+
+The simple ablation without context was additionally carried out on Llama-3.2-3B and Mistral-7B (Table~\ref{tab:rubriktext}). The effect remains of the same order there. On UD it is nominally larger, at $0.437$ (Llama-3.2-3B) and $0.477$ QWK (Mistral-7B) compared with $0.403$, and on UQ it reaches $0.604$ QWK with Mistral-7B, the largest value of the simple ablation. The increase is nominal and is not interpreted here as a size effect. Only the sign of the comparison \emph{within} each size is certain: additional model capacity does not compensate for missing task information. Without it, all three backbones are equally at the bottom, and Mistral-7B drops to $0.023$ QWK on UQ.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SciEntsBank, fixed head without task context: ablation of the rubric texts. Means over three seeds, ranges in parentheses. \emph{Gap}: worst run with minus best run without rubric text. Llama-3.2-1B, -3B: runs from the uniform environment.}
+  \label{tab:rubriktext}
+  \begin{tabular}{@{}llccrc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Split} & \textbf{With rubric text} & \textbf{Without} & \textbf{$\Delta$} & \textbf{Gap} \\
+    \midrule
+    Llama-3.2-1B & UA & 0.697 (0.030) & 0.465 (0.038) & $+0.231$ & 0.194 \\
+                 & UQ & 0.552 (0.027) & 0.045 (0.035) & $+0.507$ & 0.481 \\
+                 & UD & 0.545 (0.015) & 0.142 (0.082) & $+0.403$ & 0.353 \\
+    \addlinespace
+    Llama-3.2-3B & UA & 0.745 (0.037) & 0.475 (0.013) & $+0.270$ & 0.250 \\
+                 & UQ & 0.550 (0.055) & 0.089 (0.056) & $+0.460$ & 0.405 \\
+                 & UD & 0.646 (0.017) & 0.209 (0.051) & $+0.437$ & 0.404 \\
+    \addlinespace
+    Mistral-7B   & UA & 0.765 (0.016) & 0.508 (0.053) & $+0.257$ & 0.224 \\
+                 & UQ & 0.627 (0.070) & 0.023 (0.052) & $+0.604$ & 0.542 \\
+                 & UD & 0.655 (0.022) & 0.179 (0.043) & $+0.477$ & 0.445 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{An Exception on Beetle}
+
+On Beetle, the ablation without context turns out differently than on SciEntsBank (Table~\ref{tab:beetle-rubriktext}). This comparison, too, rests on three random seeds from the same environment each.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, Llama-3.2-1B, fixed head without task context: ablation of the rubric texts. Means over three seeds, ranges in parentheses. \enquote{---}: not demonstrable.}
+  \label{tab:beetle-rubriktext}
+  \begin{tabular}{@{}lccrl@{}}
+    \toprule
+    \textbf{Split} & \textbf{With rubric text} & \textbf{Without} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    UA & 0.641 (0.055) & 0.587 (0.011) & $+0.054$ & indication \\
+    UQ & 0.456 (0.068) & 0.457 (0.037) & $-0.001$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On UA, all three runs with rubric text lie above all three runs without. The difference of $0.054$ QWK, however, remains just below the range of the condition with rubric and therefore counts as an indication, not as a confirmed effect, according to the evaluation rule. Under Macro-$F_1$, the same comparison passes the rule as an effect ($+0.040$). On UQ, the difference is practically zero at $-0.001$ QWK, and both conditions lie clearly above the majority baseline of $0.420$, with an accuracy of $0.581$ to $0.611$ and $0.586$ to $0.602$, respectively.
+
+On Beetle, the model thus generalises to unseen questions even without any task information, whereas it fails completely on SciEntsBank. A plausible explanation lies in the domain structure: Beetle comprises $47$ training questions from a single, narrowly bounded domain (electricity), whose nine UQ questions come from the same narrow domain as the training questions. SciEntsBank distributes $135$ training questions over twelve topic blocks (Chapter~\ref{chap:datensaetze}). The narrower the domain, the more readily a scoring convention can be transferred from one question to the next on the basis of the answer text alone.
+
+\subsubsection*{The Design on the Second Benchmark}
+
+To check whether the finding on the overlap of the two information sources is limited to SciEntsBank, the $2\times 2$ design was repeated on Beetle, with three random seeds each, all from the same software environment.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle, fixed head: task context and rubric text in the $2\times 2$ design. Means over three seeds, ranges in parentheses. Bold: highest value per column and backbone. Llama-3.2-3B with context: later training on one machine.}
+  \label{tab:beetle2x2}
+  \begin{tabular}{@{}lllcc@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Context} & \textbf{Rubric text} & \textbf{UA} & \textbf{UQ} \\
+    \midrule
+    Llama-3.2-1B & yes  & yes  & 0.761 (0.037) & 0.557 (0.033) \\
+                 & yes  & no   & \textbf{0.797} (0.025) & \textbf{0.606} (0.009) \\
+                 & no   & yes  & 0.641 (0.055) & 0.456 (0.068) \\
+                 & no   & no   & 0.587 (0.011) & 0.457 (0.037) \\
+    \addlinespace
+    Llama-3.2-3B & yes  & yes  & 0.782 (0.055) & 0.622 (0.032) \\
+                 & yes  & no   & \textbf{0.802} (0.030) & \textbf{0.639} (0.022) \\
+                 & no   & yes  & 0.722 (0.081) & 0.517 (0.089) \\
+                 & no   & no   & 0.581 (0.050) & 0.452 (0.005) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:beetle2x2} confirms the pattern from SciEntsBank and sharpens it in one respect. The task context is clearly effective here too: it yields $+0.120$ / $+0.102$ QWK when the rubric is present and $+0.210$ / $+0.149$ without it. Context alone outperforms rubric alone by $+0.157$ / $+0.150$, and thus even more clearly than on SciEntsBank. All of these differences exceed the ranges of the conditions involved and also hold as effects under Macro-$F_1$. With respect to the nine test questions of UQ, only the gain from context when the rubric is present is not secured (Section~\ref{sec:cluster-bootstrap}).
+
+The rubric text, by contrast, not only makes no demonstrable contribution when context is present but costs performance: $-0.036$ on UA and $-0.048$ on UQ. On UQ, the loss exceeds the ranges of both conditions and is thus an effect. On UA, it remains a weak indication. Under Macro-$F_1$, both verdicts are one level weaker (Section~\ref{sec:metrikrobustheit}). On both benchmarks, the sign thus speaks against an additional benefit of the rubric texts once the task itself is described. On Beetle UQ, the harm is demonstrable with Llama-3.2-1B. It rests on this single cell, does not recur with Llama-3.2-3B and is no longer an effect without the questions with German rubric texts (see below).
+
+Figure~\ref{fig:kontext2x2} shows both designs side by side.
+
+\input{figures/f_kontext2x2}
+
+On Beetle too, as on SciEntsBank, the strongest configuration investigated with Llama-3.2-1B is thus the one \emph{without} rubric texts. A Llama-3.2-1B with question, reference answer and answer reaches a mean of $0.797$ QWK on UA and thus outperforms all configurations of Llama-3.2-3B without task context.
+
+\subsubsection*{The Design with Llama-3.2-3B}
+
+To check whether the pattern depends on the size of the backbone, both designs were repeated with Llama-3.2-3B (lower parts of Tables~\ref{tab:kontext2x2} and~\ref{tab:beetle2x2}). The pattern persists. Context alone outperforms rubric alone by $+0.080$ / $+0.122$ QWK on Beetle and by $+0.063$ / $+0.137$ on SciEntsBank UA and UQ, on Beetle UA as an indication and otherwise as effects. On SciEntsBank UD the difference is only $+0.002$. Adding the context to the rubric yields an effect on Beetle UQ ($+0.105$) and on SciEntsBank UA and UQ ($+0.043$ and $+0.104$), but no demonstrable difference on Beetle UA and SciEntsBank UD.
+
+Once the context is present, the rubric text again contributes nothing demonstrable under QWK. The differences are $-0.020$ and $-0.017$ on Beetle and $-0.020$, $-0.033$ and $+0.014$ on SciEntsBank. Under Macro-$F_1$, the rubric text contributes on SciEntsBank UD as an effect ($+0.032$), as with Llama-3.2-1B (Section~\ref{sec:metrikrobustheit}). On both backbones and both benchmarks, the condition with context but without rubric text is thus the strongest or level with the strongest. Without any task information, Llama-3.2-3B on Beetle behaves like the smallest backbone. It does not collapse ($0.581$ / $0.452$ QWK), and the rubric text alone yields an effect on UA ($+0.141$) and an indication on UQ ($+0.065$).
+
+The results on Beetle UQ depend in part on the four questions with German rubric texts (Section~\ref{sec:rubrikherkunft}). The comparisons were therefore also computed on the five questions with English rubric texts only ($509$ answers), without new training. There, context alone and rubric alone no longer differ demonstrably ($+0.014$ QWK with Llama-3.2-1B and $+0.024$ with Llama-3.2-3B, compared with $+0.150$ and $+0.122$ on all nine questions). The gain from context when the rubric is present is likewise no longer demonstrable ($-0.024$ and $+0.025$), and the loss due to the rubric text with Llama-3.2-1B shrinks to $-0.038$ and is no longer an effect. The gain from context without the rubric remains an effect with both sizes ($+0.062$ and $+0.177$). Macro-$F_1$ gives the same picture. The superiority of the context over the rubric text on Beetle UQ thus rests on the questions with German rubric texts. Whether the language itself is the cause remains open, since the two sets of questions also differ in content. The finding that the rubric text makes no demonstrable positive contribution once the context is present holds on both sets.
+
+One limitation remains for both benchmarks: in the implementation used, question and reference answer are switched on or off together. Whether the observed context effect is due to the task description, the reference answer or both cannot be decided with the available runs and remains open (Chapter~\ref{chap:conclusion}).
+
+\subsubsection*{Assessment}
+
+This section delivers by far the largest effect of this thesis and at the same time a qualification of its initial assumption. What matters above all is \emph{that} task-related information is available to the model. Its form plays a smaller role, although question and reference answer outperform the rubric text as the sole source. How this information is subsequently extracted and processed is the subject of RQ2 (Section~\ref{sec:ergebnisse-rq2}).
+
+\textcite{sun2026rubric} report related ablations with instruction-tuned backbones and Macro-$F_1$ (in the appendix there). For a fixed head, removing the rubric text often leaves performance unchanged there, which agrees with the findings of this section. Removing the generated reference answer, examined there only on ASAP-SAS, changes Macro-$F_1$ by only $-0.001$ on average. Question and reference answer on Beetle and SciEntsBank are not ablated there. Here, span alignment with Llama-3.2-1B gains from the context on all three SciEntsBank splits, whereas on Beetle UQ the gain is not demonstrable ($+0.052$ QWK within the ranges, Table~\ref{tab:rq1-kontext}). What this section adds is the separation of the two information sources in one design and the check of every difference against the variation between runs.
+
+% =====================================================================
+\section{RQ2: Adapting Decoder-Only Models}
+\label{sec:ergebnisse-rq2}
+
+The second research question asks whether and how decoder-only language models can be adapted to span alignment. This covers the design of the alignment, i.e.\ the fusion mechanism (Section~\ref{sec:analyse-fusion}) and the anchor of the fusion (Section~\ref{sec:analyse-anker}), as well as the attention mask (Section~\ref{sec:analyse-bidir}), fusion and mask with task context (Section~\ref{sec:analyse-kontext-architektur}) and the size of the backbone (Section~\ref{sec:analyse-modellgroesse}).
+
+% =====================================================================
+\subsection{Fusion Mechanisms}
+\label{sec:analyse-fusion}
+
+\subsubsection*{Results per Benchmark}
+
+Tables~\ref{tab:asap-fusion} and~\ref{tab:fusion-condiff-concat} document the results of the fusion variants, as single runs on ASAP-SAS and as means over three random seeds on Beetle and SciEntsBank, there for all three decoder backbones. DIFF was investigated with the two Llama sizes. The tables serve completeness. The interpretation that follows is based on the means over three random seeds.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle and SciEntsBank: fusion mechanisms with causal attention, QWK. Means over three seeds, ranges in parentheses, DIFF only with the Llama sizes. Bold: highest mean per column and backbone.}
+  \label{tab:fusion-condiff-concat}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-7}
+    \textbf{Backbone} & \textbf{Fusion} & UA & UQ & UA & UQ & UD \\
+    \midrule
+    Llama-3.2-1B & CONDIFF & \textbf{0.729} (0.023) & \textbf{0.509} (0.073) & 0.702 (0.007) & 0.544 (0.058) & 0.560 (0.026) \\
+                 & CONCAT  & 0.725 (0.016) & 0.503 (0.021) & 0.698 (0.034) & \textbf{0.569} (0.043) & \textbf{0.577} (0.025) \\
+                 & GATE    & 0.696 (0.051) & 0.471 (0.118) & \textbf{0.718} (0.039) & 0.564 (0.032) & 0.559 (0.047) \\
+                 & DIFF    & 0.710 (0.027) & 0.499 (0.069) & 0.703 (0.028) & 0.528 (0.023) & 0.565 (0.023) \\
+    \addlinespace
+    Llama-3.2-3B & CONDIFF & 0.730 (0.041) & 0.544 (0.044) & 0.734 (0.047) & 0.576 (0.009) & 0.617 (0.028) \\
+                 & CONCAT  & 0.735 (0.042) & 0.546 (0.046) & 0.720 (0.042) & 0.582 (0.049) & 0.626 (0.035) \\
+                 & GATE    & \textbf{0.757} (0.022) & 0.550 (0.044) & \textbf{0.737} (0.030) & \textbf{0.624} (0.060) & \textbf{0.630} (0.011) \\
+                 & DIFF    & 0.740 (0.010) & \textbf{0.572} (0.048) & 0.722 (0.014) & 0.579 (0.048) & 0.623 (0.018) \\
+    \addlinespace
+    Mistral-7B   & CONDIFF & 0.779 (0.046) & \textbf{0.605} (0.007) & 0.755 (0.030) & 0.639 (0.063) & 0.641 (0.011) \\
+                 & CONCAT  & 0.772 (0.037) & 0.604 (0.058) & 0.750 (0.050) & \textbf{0.652} (0.046) & \textbf{0.647} (0.037) \\
+                 & GATE    & \textbf{0.781} (0.020) & 0.567 (0.044) & \textbf{0.758} (0.014) & 0.632 (0.015) & 0.638 (0.031) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{The Difference Between the Variants Lies Below the Noise Threshold}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Distance between the fusion mechanisms (range of their means) compared with the largest seed range in the same cell.}
+  \label{tab:fusion-vs-noise}
+  \begin{tabular}{@{}lllccc@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Backbone} & \textbf{Split} & \textbf{Between variants} & \textbf{Max.\ seed $w$} & \textbf{Ratio} \\
+    \midrule
+    Beetle      & Llama-3.2-1B & UA & 0.033 & 0.051 & $1.5\times$ \\
+    Beetle      & Llama-3.2-1B & UQ & 0.038 & 0.118 & $3.1\times$ \\
+    Beetle      & Llama-3.2-3B & UA & 0.027 & 0.042 & $1.6\times$ \\
+    Beetle      & Llama-3.2-3B & UQ & 0.028 & 0.048 & $1.7\times$ \\
+    Beetle      & Mistral-7B & UA & 0.008 & 0.046 & $5.6\times$ \\
+    Beetle      & Mistral-7B & UQ & 0.038 & 0.058 & $1.5\times$ \\
+    SciEntsBank & Llama-3.2-1B & UA & 0.020 & 0.039 & $1.9\times$ \\
+    SciEntsBank & Llama-3.2-1B & UQ & 0.041 & 0.058 & $1.4\times$ \\
+    SciEntsBank & Llama-3.2-1B & UD & 0.017 & 0.047 & $2.7\times$ \\
+    SciEntsBank & Llama-3.2-3B & UA & 0.016 & 0.047 & $2.8\times$ \\
+    SciEntsBank & Llama-3.2-3B & UQ & 0.049 & 0.060 & $1.2\times$ \\
+    SciEntsBank & Llama-3.2-3B & UD & 0.013 & 0.035 & $2.7\times$ \\
+    SciEntsBank & Mistral-7B & UA & 0.009 & 0.050 & $5.9\times$ \\
+    SciEntsBank & Mistral-7B & UQ & 0.020 & 0.063 & $3.2\times$ \\
+    SciEntsBank & Mistral-7B & UD & 0.009 & 0.037 & $3.9\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:fusion-vs-noise} contrasts the difference \emph{between} the fusion mechanisms with the variation \emph{within} a fusion variant. In all fifteen configurations of benchmark, backbone and split, the largest seed range exceeds the distance between the means of the variants, in the extreme case by a factor of almost six. The ratio is only a rough guide, since single runs vary more than means over three runs. A one-way analysis of variance over the variants, which takes this into account, finds no difference in any of the fifteen cells either ($p > 0.11$, uncorrected). Only with the seed variance pooled as in Section~\ref{sec:cluster-bootstrap} does one cell fall below $0.05$ before correction (Llama-3.2-1B, SciEntsBank UQ, $p = 0.03$). According to the rule formulated in Section~\ref{sec:seedvarianz}, the fusion variants are consequently \emph{not separable as a whole} on this data basis. Single pairs can still pass the rule where both of their ranges are narrow.
+
+Four pairwise comparisons do, however, meet the weaker criterion: GATE versus CONDIFF on Beetle UA and on SciEntsBank UQ, and GATE versus DIFF on Beetle UA, all with Llama-3.2-3B, and CONDIFF versus GATE on Beetle UQ with Mistral-7B. There, the ranges of the two conditions do not overlap, while the difference of the means ($0.027$, $0.049$, $0.017$ and $0.038$ QWK) remains below the larger of the two ranges in each case. According to the evaluation rule, this is a weak indication, not a result. With Llama-3.2-1B, a fifth indication is added on SciEntsBank UQ, DIFF trailing CONCAT ($0.041$). In the same cell, DIFF trailing GATE ($0.036$) narrowly passes the rule as an effect, since both ranges are narrow at $0.023$ and $0.032$. It is the only effect between fusion variants under QWK, is not secured with respect to the test questions (Section~\ref{sec:cluster-bootstrap}) and is not demonstrable under Macro-$F_1$. Under Macro-$F_1$, $14$ pairwise verdicts shift, nine of them between \enquote{not demonstrable} and \enquote{indication}.
+
+The ranking of the variants by their means is not robust either (Table~\ref{tab:fusion-condiff-concat}). With the smallest backbone, it changes between benchmarks and splits without a discernible pattern. CONDIFF leads on both Beetle splits, CONCAT in two cells and GATE in one on SciEntsBank. With Llama-3.2-3B, GATE leads in four of five cells and DIFF in the fifth, Beetle UQ. None of these differences exceeds the range of the conditions involved, and the five cells are not independent of each other, since they rest on the same runs. Mistral-7B does not confirm the pattern. There, GATE and CONCAT lead in two cells each and CONDIFF in one, and the only indication for this backbone goes against GATE. An influence of the size of the backbone on the ranking, as assumed in Section~\ref{sec:llama} for mechanisms with many parameters, is thus not discernible.
+
+Interpretations of single rankings, for instance that the difference term of CONDIFF benefits generalisation, would have been plausible on single runs. They do not survive repetition with several random seeds.
+
+Since the linear head scores CONCAT, DIFF and CONDIFF in the same function class of $r_k$ (Section~\ref{sec:fusionsmechanismen}), this result is primarily a control: it shows that their parametrisation alone makes no demonstrable difference. The parameter-free difference term of CONDIFF~\eqref{eq:condiff} brings no demonstrable advantage over plain concatenation on any of the three backbones. Conversely, the unchanged individual representations add nothing demonstrable over the difference term alone: on Llama-3.2-3B, DIFF~\eqref{eq:diff} is nominally ahead of CONDIFF in four of five cells and on Llama-3.2-1B nominally behind in three of five, throughout within the noise. The $d^2$ additional parameters of the gate projection~\eqref{eq:gate-gamma} likewise do not justify their cost according to the evaluation rule. In practice, a simple construction therefore suffices. By the argument of Section~\ref{sec:fusionsmechanismen}, this would include scoring $r_k$ alone (NO-ALIGN), a variant that was not trained here. A ranking among the simple constructions cannot be derived. The only fusion comparison that tests a genuinely different interaction is the one with GATE.
+
+% =====================================================================
+\subsection{Anchor of the Fusion}
+\label{sec:analyse-anker}
+
+The second question regarding the design of the fusion concerns the choice of context representation in~\eqref{eq:fusion}. This thesis consistently uses the sequence representation $z$. \textcite{gombert2026rubrics} instead align the representation of the \emph{answer} span with the rubric spans. To test this, the variant \enquote{t-concat} was investigated, which differs from CONCAT solely in the anchor: instead of $[\,z \,\|\, r_k\,]$ it forms $[\,t \,\|\, r_k\,]$, where $t$ denotes the representation of the answer span pooled by the same procedure (Section~\ref{sec:span-pooling}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Anchor of the fusion: answer span (t-concat) versus sequence representation (CONCAT, CONDIFF). Means over three seeds, ranges in parentheses. t-concat with Llama-3.2-3B from the uniform environment.}
+  \label{tab:anker}
+  \begin{tabular}{@{}llcccr@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{t-concat} & \textbf{CONCAT} & \textbf{CONDIFF} & \textbf{$\Delta$ to CONCAT} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-1B}} \\
+    Beetle      & UA & 0.717 (0.059) & 0.725 (0.016) & 0.729 (0.023) & $-0.008$ \\
+                & UQ & 0.513 (0.043) & 0.503 (0.021) & 0.509 (0.073) & $+0.010$ \\
+    \addlinespace
+    SciEntsBank & UA & 0.709 (0.047) & 0.698 (0.034) & 0.702 (0.007) & $+0.011$ \\
+                & UQ & 0.536 (0.029) & 0.569 (0.043) & 0.544 (0.058) & $-0.033$ \\
+                & UD & 0.566 (0.019) & 0.577 (0.025) & 0.560 (0.026) & $-0.011$ \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-3B}} \\
+    Beetle      & UA & 0.744 (0.009) & 0.735 (0.042) & 0.730 (0.041) & $+0.009$ \\
+                & UQ & 0.543 (0.064) & 0.546 (0.046) & 0.544 (0.044) & $-0.003$ \\
+    \addlinespace
+    SciEntsBank & UA & 0.724 (0.012) & 0.720 (0.042) & 0.734 (0.047) & $+0.003$ \\
+                & UQ & 0.570 (0.021) & 0.582 (0.049) & 0.576 (0.009) & $-0.012$ \\
+                & UD & 0.623 (0.025) & 0.626 (0.035) & 0.617 (0.028) & $-0.002$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For Llama-3.2-3B, Table~\ref{tab:anker} shows overlapping ranges in all five cells, with differences between $-0.012$ and $+0.009$ QWK. Under Macro-$F_1$, no difference is demonstrable either.
+
+With Llama-3.2-1B, no difference is demonstrable under QWK in any of the five cells, with differences between $-0.033$ and $+0.011$ QWK. Nominally, t-concat is behind CONCAT in three cells here. Under Macro-$F_1$, the deficit on SciEntsBank UQ and UD holds as an effect ($-0.029$ and $-0.014$). There is thus no consistent direction across the two backbones.
+
+A single run would have suggested a different result. In the first training round, the run of t-concat with Llama-3.2-3B and seed $114\,514$ was ahead of all CONCAT runs on SciEntsBank UA and UQ ($0.762$ and $0.601$). Neither the other seeds nor the repetition on another machine ($0.717$ and $0.580$) confirm this advantage.
+
+Whether the answer span or the sequence representation serves as the anchor thus makes no difference above the noise threshold under QWK on either Llama size. This is expected by construction. The anchor enters the score of the linear head only as a term that is the same for all levels and cancels (Section~\ref{sec:fusionsmechanismen}). Both variants therefore score a linear function of $r_k$, which under causal attention already carries information about the answer. The comparison thus tests the anchor only within this head. Whether the anchor matters with a non-linear or bilinear head remains open.
+
+% =====================================================================
+\subsection{Attention Mask}
+\label{sec:analyse-bidir}
+
+The attention mask is the only variation within the span-alignment architecture whose effect clearly exceeds the noise threshold in single cells. It is evaluated in two steps: first the partial removal of causality on single runs, then the complete removal with three random seeds.
+
+\subsubsection*{Partial Removal}
+
+Across the single runs, there is \emph{no} monotonic relationship between the number of bidirectional layers and performance (Figure~\ref{fig:maske-rho}). Depending on the cell, the strongest condition alternates between the causal reference, a single bidirectional layer, several bidirectional layers and the fully bidirectional condition. Since all values in Tables~\ref{tab:asap-bidir} and~\ref{tab:beetle-bidir} rest on single runs and the observed distances lie predominantly below the noise threshold of $0.037$ QWK, they cannot be interpreted individually. The fully bidirectional condition on ASAP-SAS also deviates only slightly from the causal reference. With three seeds, the difference amounts to $+0.003$ (Llama-3.2-1B), $+0.001$ (Llama-3.2-3B) and $-0.004$ QWK (Mistral-7B).
+
+\input{figures/f_maske_rho}
+
+One observation exceeds this threshold: for Llama-3.2-1B on Beetle, the UA value rises by $0.053$ QWK over the range from zero to twelve bidirectional layers, while the UQ value falls by $0.119$ over the same range. Measured against the later causal run of the same seed ($0.718$ / $0.472$, Section~\ref{sec:seedvarianz}), the changes are about $+0.03$ and $-0.06$. This opposing development is clear, but it rests on one run each and would require confirmation through repetition.
+
+\subsubsection*{Complete Removal}
+
+The more informative condition is the complete removal of causality in all layers. It was run for Llama-3.2-3B ($28$ layers), Llama-3.2-1B ($16$ layers) and Mistral-7B ($32$ layers) with three random seeds each and compared with the causal CONDIFF reference of the same backbone. Table~\ref{tab:bidirfull} first reports Llama-3.2-3B.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fully bidirectional versus causal attention ($n_{\text{bidir}} = L = 28$), Llama-3.2-3B, CONDIFF. Means over three seeds, ranges in parentheses. \enquote{---}: not demonstrable. Beetle, SciEntsBank: both conditions from the later training on one machine.}
+  \label{tab:bidirfull}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Bidirectional} & \textbf{Causal} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    ASAP-SAS    & UA & 0.836 (0.008) & 0.835 (0.004) & $+0.001$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0.688 (0.154) & 0.755 (0.037) & $-0.067$ & --- \\
+                & UQ & 0.360 (0.147) & 0.553 (0.034) & $-0.193$ & effect \\
+    \addlinespace
+    SciEntsBank & UA & 0.580 (0.541) & 0.733 (0.016) & $-0.153$ & --- \\
+                & UQ & 0.380 (0.650) & 0.588 (0.039) & $-0.209$ & --- \\
+                & UD & 0.464 (0.455) & 0.620 (0.021) & $-0.155$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For Llama-3.2-3B, Table~\ref{tab:bidirfull} contains the clearest architectural effect of this thesis.
+
+On Beetle, complete removal causes considerable harm. The loss amounts to $0.193$ QWK on UQ. The ranges do not overlap, and the best bidirectional run ($0.418$) is still $0.114$ below the worst causal one ($0.532$). On UA, the bidirectional condition is nominally behind by $0.067$, but its range of $0.154$ prevents a verdict. The variation increases on both splits, from about $0.035$ to about $0.15$, so training becomes not only worse but also less stable.
+
+On SciEntsBank, no difference is demonstrable, because training becomes unstable. The run with seed~$1$ fails completely (Section~\ref{sec:ausreisser}), so the ranges reach up to $0.650$ QWK. The two other runs lie at $0.754$ / $0.575$ / $0.612$ on average, compared with $0.733$ / $0.588$ / $0.620$ for the causal condition, i.e.\ at the same level.
+
+On ASAP-SAS, no difference is demonstrable. At $0.836$ versus $0.835$ QWK, both conditions are practically level, with ranges of at most $0.008$.
+
+Under Macro-$F_1$, the loss on Beetle UQ holds as an effect ($-0.066$), and the other five cells are not demonstrable there either (Section~\ref{sec:metrikrobustheit}).
+
+On the smallest backbone, a different picture emerges. Table~\ref{tab:bidirfull-1b} presents the same condition for Llama-3.2-1B, likewise with three random seeds.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fully bidirectional versus causal attention ($n_{\text{bidir}} = L = 16$), Llama-3.2-1B, CONDIFF. Means over three seeds, ranges in parentheses. With eight seeds of the causal condition, Beetle UA is not demonstrable (Table~\ref{tab:acht-vergleiche}). \enquote{---}: not demonstrable.}
+  \label{tab:bidirfull-1b}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Bidirectional} & \textbf{Causal} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    ASAP-SAS    & UA & 0.830 (0.010) & 0.827 (0.016) & $+0.003$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0.765 (0.017) & 0.729 (0.023) & $+0.036$ & effect \\
+                & UQ & 0.493 (0.058) & 0.509 (0.073) & $-0.016$ & --- \\
+    \addlinespace
+    SciEntsBank & UA & 0.692 (0.049) & 0.702 (0.007) & $-0.010$ & --- \\
+                & UQ & 0.553 (0.087) & 0.544 (0.058) & $+0.009$ & --- \\
+                & UD & 0.588 (0.046) & 0.560 (0.026) & $+0.028$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On ASAP-SAS and SciEntsBank, no difference is demonstrable for the smallest backbone on any split. All ranges overlap. This can be seen from the individual seeds. The run with seed $114\,514$ is the weakest of the three on all three SciEntsBank splits and, as a single run, would have suggested a loss of up to $0.084$ QWK compared with the causal reference of the same seed.
+
+On Beetle, by contrast, the sign nominally reverses. On UA, the smallest backbone gains $0.036$ QWK with three seeds. The ranges are disjoint, and the difference exceeds the larger of them ($0.023$), so that there would be an effect according to the evaluation rule. It passes the rule, however, only because both conditions vary unusually little, and it does not survive the extension of the causal reference to eight seeds: against their range of $0.079$, the difference of then $+0.033$ is no longer demonstrable (Section~\ref{sec:seedvarianz}). On UQ, where Llama-3.2-3B loses $0.193$ QWK, no difference is demonstrable for the smallest one under QWK. Under Macro-$F_1$, by contrast, the smallest backbone loses on Beetle UQ ($-0.041$), and this loss passes the evaluation rule with eight seeds as well ($-0.038$).
+
+Mistral-7B confirms the loss on Beetle. For Mistral-7B ($32$ layers), the condition is likewise available with three random seeds on all three benchmarks (Table~\ref{tab:bidirfull-7b}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fully bidirectional versus causal attention ($n_{\text{bidir}} = L = 32$), Mistral-7B, CONDIFF. Means over three seeds, ranges in parentheses. \enquote{---}: not demonstrable.}
+  \label{tab:bidirfull-7b}
+  \begin{tabular}{@{}llccrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Bidirectional} & \textbf{Causal} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    ASAP-SAS    & UA & 0.852 (0.007) & 0.856 (0.009) & $-0.004$ & --- \\
+    \addlinespace
+    Beetle      & UA & 0.802 (0.011) & 0.779 (0.046) & $+0.023$ & --- \\
+                & UQ & 0.515 (0.038) & 0.605 (0.007) & $-0.089$ & effect \\
+    \addlinespace
+    SciEntsBank & UA & 0.744 (0.110) & 0.755 (0.030) & $-0.011$ & --- \\
+                & UQ & 0.604 (0.206) & 0.639 (0.063) & $-0.035$ & --- \\
+                & UD & 0.605 (0.199) & 0.641 (0.011) & $-0.037$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On Beetle UQ, Mistral-7B loses $0.089$ QWK. The ranges are disjoint, and the difference exceeds the larger of them ($0.038$), likewise under Macro-$F_1$ ($-0.058$). The loss is smaller than for Llama-3.2-3B but points in the same direction. With respect to the nine test questions, it is not secured (Section~\ref{sec:cluster-bootstrap}). On Beetle UA, no difference is demonstrable under QWK ($+0.023$), whereas under Macro-$F_1$ a small gain holds as an effect ($+0.017$). On SciEntsBank, no difference is demonstrable on any split, and on ASAP-SAS neither under QWK nor under Macro-$F_1$. The three differences are nominally negative ($-0.011$ to $-0.037$), and the ranges of the bidirectional condition, at up to $0.206$ QWK, are the largest among the $122$ cells of the noise threshold. They go back to the run with seed~$1$, which lies far below the other two on all three splits and remains included in the mean (Section~\ref{sec:ausreisser}).
+
+Across the backbones, the direction is thus uniform on Beetle UQ: complete removal of causality costs Llama-3.2-3B and Mistral-7B demonstrably and Llama-3.2-1B under Macro-$F_1$, whereas no gain of any backbone holds up under all checks. Llama-3.2-3B on SciEntsBank adds an observation on stability. Of its eight fully bidirectional runs without and with task context, two fail completely (Section~\ref{sec:ausreisser}), whereas none of the causal runs of this backbone fails there. Removing the mask thus harms demonstrably only in single cells but possibly also makes fine-tuning less reliable, as the failures of Mistral-7B also suggest (Section~\ref{sec:ausreisser}). Why Beetle UQ is affected most cannot be isolated with three benchmarks. An obvious hypothesis relates to the data structure (Chapter~\ref{chap:datensaetze}): Beetle comprises $3\,941$ training instances for $47$ questions from a single narrowly bounded domain. Complete removal of causality removes the condition under which the backbone was pre-trained (Section~\ref{sec:attention-masken}), and the model first has to learn to use the two-sided context during fine-tuning. A narrow data basis would offer too little material for this. That ASAP-SAS, with $17\,043$ training instances by far the broadest data basis, shows no difference on any backbone is compatible with this hypothesis but does not test it.
+
+The size of the effect of the attention mask thus cannot be generalised across benchmarks or across backbones. Under the evaluation rule, both metrics and the cluster bootstrap together, only the loss of Llama-3.2-3B on Beetle UQ holds, and no gain holds anywhere. With task context, the picture is the same (Section~\ref{sec:analyse-kontext-architektur}). The data therefore give no reason to operate decoder models for ASAG bidirectionally, and the causal mask is the more cautious default. These statements concern removing the mask with last-token pooling unchanged and without additional training (Section~\ref{sec:bidir-umsetzung}).
+
+% =====================================================================
+\subsection{Fusion and Attention Mask with Task Context}
+\label{sec:analyse-kontext-architektur}
+
+All architectural comparisons so far rest on inputs without question and reference answer. To check whether their findings carry over to an input with task context, as used by \textcite{sun2026rubric}, GATE and full bidirectionality were additionally trained with task context on both Llama sizes and compared with CONDIFF with task context (Table~\ref{tab:kontext-architektur}). For these comparisons and for the fixed head, seeds $3$ and $4$ were added, so that a second check with five seeds per condition is possible. With five seeds, a two-sided Welch test~\cite{welch1947generalization} is reported in addition to the evaluation rule. For Llama-3.2-3B, all runs of this section stem from one machine.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Fusion and attention mask with task context: GATE and full bidirectionality versus CONDIFF, QWK. Means over three seeds, ranges in parentheses. \enquote{---}: not demonstrable, $^{b}$: not secured with respect to the test questions (Section~\ref{sec:cluster-bootstrap}).}
+  \label{tab:kontext-architektur}
+  \begin{tabular}{@{}llccrlcrl@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{CONDIFF} & \textbf{GATE} & \textbf{$\Delta$} & \textbf{Verdict} & \textbf{Bidirectional} & \textbf{$\Delta$} & \textbf{Verdict} \\
+    \midrule
+    \multicolumn{9}{@{}l}{\emph{Llama-3.2-1B}} \\
+    Beetle      & UA & 0.747 (0.032) & 0.759 (0.022) & $+0.012$ & --- & 0.715 (0.062) & $-0.032$ & --- \\
+                & UQ & 0.561 (0.072) & 0.568 (0.009) & $+0.006$ & --- & 0.477 (0.048) & $-0.084$ & effect \\
+    \addlinespace
+    SciEntsBank & UA & 0.760 (0.002) & 0.754 (0.024) & $-0.006$ & --- & 0.728 (0.029) & $-0.032$ & effect$^{b}$ \\
+                & UQ & 0.622 (0.005) & 0.643 (0.009) & $+0.021$ & effect$^{b}$ & 0.567 (0.046) & $-0.055$ & effect \\
+                & UD & 0.629 (0.027) & 0.626 (0.019) & $-0.003$ & --- & 0.597 (0.037) & $-0.031$ & indication \\
+    \addlinespace
+    \multicolumn{9}{@{}l}{\emph{Llama-3.2-3B}} \\
+    Beetle      & UA & 0.803 (0.013) & 0.791 (0.017) & $-0.011$ & --- & 0.680 (0.177) & $-0.123$ & indication \\
+                & UQ & 0.644 (0.031) & 0.621 (0.034) & $-0.022$ & --- & 0.499 (0.195) & $-0.145$ & indication \\
+    \addlinespace
+    SciEntsBank & UA & 0.801 (0.023) & 0.801 (0.026) & $-0.001$ & --- & 0.755 (0.066) & $-0.046$ & indication \\
+                & UQ & 0.672 (0.053) & 0.649 (0.027) & $-0.022$ & --- & 0.669 (0.092) & $-0.003$ & --- \\
+                & UD & 0.658 (0.020) & 0.634 (0.019) & $-0.025$ & effect$^{b}$ & 0.643 (0.064) & $-0.015$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With task context, eight of the ten differences between GATE and CONDIFF are not demonstrable. With Llama-3.2-1B, GATE is ahead on SciEntsBank UQ by $0.021$ QWK, with Llama-3.2-3B behind on SciEntsBank UD by $0.025$. The two differences point in opposite directions, and neither is secured with respect to the test questions. With five seeds, the advantage on UQ shrinks to an indication (Welch $p = 0.026$), while the deficit on UD persists as an effect ($p = 0.003$). Under Macro-$F_1$, GATE with Llama-3.2-3B is additionally behind on SciEntsBank UQ ($-0.040$). A systematic advantage of either fusion mechanism does not emerge with context either.
+
+Full bidirectionality, by contrast, is nominally behind CONDIFF in all ten cells. With Llama-3.2-1B, the loss holds as an effect on Beetle UQ ($-0.084$) and on SciEntsBank UA and UQ ($-0.032$ and $-0.055$), with an indication on UD. With five seeds, the loss on Beetle UQ persists as an effect ($p = 0.001$), on SciEntsBank UA and UQ as indications, and on UD it is no longer demonstrable, with Welch $p$-values between $0.004$ and $0.014$. With Llama-3.2-3B, both Beetle cells show indications ($-0.123$ and $-0.145$), on UQ also with five seeds ($p = 0.012$). On SciEntsBank, one of the five bidirectional runs of this backbone fails again (Section~\ref{sec:ausreisser}). Of the three effects of full bidirectionality, those on Beetle UQ and SciEntsBank UQ are secured with respect to the test questions, that on SciEntsBank UA is not. Of the $30$ Welch tests of this section, nine lie below $0.05$, six of them for full bidirectionality, compared with about one and a half expected by chance.
+
+For the two variations tested, task context thus reverses none of the findings on RQ2. The fusion mechanism makes no reliable difference, and complete removal of causality harms rather than helps, with Llama-3.2-1B more clearly than without context. Between span alignment and the fixed head, no difference is demonstrable with five seeds either. Only the Welch test indicates a deficit of the fixed head on Beetle UQ with Llama-3.2-3B ($p = 0.021$), which the evaluation rule does not confirm.
+
+% =====================================================================
+\subsection{Effect of Model Size}
+\label{sec:analyse-modellgroesse}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Backbone size with CONDIFF and causal attention, QWK, means over three seeds, ranges in parentheses. ASAP-SAS not trained at $2 \cdot 10^{-4}$.}
+  \label{tab:modellgroesse}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{$5 \cdot 10^{-5}$}} & \multicolumn{2}{c}{\textbf{$2 \cdot 10^{-4}$}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-7}
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Llama-3.2-1B} & \textbf{Llama-3.2-3B} & \textbf{Mistral-7B} & \textbf{Llama-3.2-1B} & \textbf{Llama-3.2-3B} \\
+    \midrule
+    ASAP-SAS    & UA & 0.827 (0.016) & 0.835 (0.004) & 0.856 (0.009) & --- & --- \\
+    \midrule
+    Beetle      & UA & 0.729 (0.023) & 0.730 (0.041) & 0.779 (0.046) & 0.766 (0.071) & 0.772 (0.030) \\
+                & UQ & 0.509 (0.073) & 0.544 (0.044) & 0.605 (0.007) & 0.551 (0.097) & 0.573 (0.067) \\
+    \midrule
+    SciEntsBank & UA & 0.702 (0.007) & 0.734 (0.047) & 0.755 (0.030) & 0.700 (0.050) & 0.750 (0.010) \\
+                & UQ & 0.544 (0.058) & 0.576 (0.009) & 0.639 (0.063) & 0.484 (0.182) & 0.546 (0.144) \\
+                & UD & 0.560 (0.026) & 0.617 (0.028) & 0.641 (0.011) & 0.490 (0.072) & 0.567 (0.006) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At the learning rate $5 \cdot 10^{-5}$ used in all main runs, Mistral-7B is ahead of both Llama sizes in every cell (Table~\ref{tab:modellgroesse}). Against Llama-3.2-1B, the lead holds as an effect in all six cells, on Beetle with $0.050$ QWK on UA and $0.095$ on UQ, on SciEntsBank with $0.053$ / $0.095$ / $0.082$. Against Llama-3.2-3B, it holds as an effect on Beetle, on SciEntsBank UQ (narrowly, $0.064$ against a range of $0.063$) and on ASAP-SAS, an indication remains on SciEntsBank UD, and no difference is demonstrable on SciEntsBank UA. Under Macro-$F_1$, the lead over Llama-3.2-3B on SciEntsBank is not demonstrable on any split. On ASAP-SAS, the differences of $0.029$ and $0.021$ QWK are small. They pass the evaluation rule only because all three groups vary unusually little (ranges of $0.004$ to $0.016$), and they lie below the median of the noise threshold. These verdicts use the CONDIFF group of Llama-3.2-3B from the first training round. Against the later group from Table~\ref{tab:bidirfull}, the lead is no longer demonstrable on Beetle UA ($+0.024$), an indication remains on SciEntsBank UQ ($+0.051$), and on SciEntsBank UD it becomes an effect ($+0.022$). With eight seeds of Llama-3.2-1B, the lead on Beetle UA is likewise no longer demonstrable ($0.047$ against a range of $0.079$, Table~\ref{tab:acht-vergleiche}). Since Mistral-7B also differs from the Llama models in pre-training data and tokeniser, these comparisons concern the backbone as a whole and not its size alone. Between the two Llama sizes without task context, Llama-3.2-3B is ahead as an effect only on SciEntsBank UD ($+0.058$, secured with respect to the test questions). In the other cells, the difference is not demonstrable under QWK. Under Macro-$F_1$, Llama-3.2-3B is ahead as an effect on all three SciEntsBank splits.
+
+As a short cross-check, CONDIFF was additionally trained on both Llama sizes at $2 \cdot 10^{-4}$ with three seeds on Beetle and SciEntsBank (Table~\ref{tab:modellgroesse}). No consistently more favourable rate emerges. Under the evaluation rule, $2 \cdot 10^{-4}$ is ahead as an effect with Llama-3.2-3B on Beetle UA ($+0.042$) and behind as an effect on SciEntsBank UD ($-0.050$). With Llama-3.2-1B, an indication in favour of $5 \cdot 10^{-5}$ remains on SciEntsBank UD ($-0.070$). The learning rate thus shifts single cells about as much as the larger architecture effects. Compared with these runs, the lead of Mistral-7B persists as an effect on SciEntsBank UD against both Llama sizes and on SciEntsBank UA against Llama-3.2-1B, but is no longer demonstrable on Beetle. Comparisons within a backbone, on which the other findings of this chapter rest, are not confounded by different learning rates. Whether they also hold at other rates has not been tested.
+
+With task context, the two Llama sizes were compared for span alignment (Table~\ref{tab:rq1-kontext}). Llama-3.2-3B is ahead on Beetle by $0.056$ (UA) and $0.082$ QWK (UQ) and on SciEntsBank UA by $0.041$, all three as effects and secured with respect to the test questions. On SciEntsBank UD, the lead of $0.030$ is an effect but not secured, and on UQ an indication remains ($+0.050$). With context, the larger backbone is thus ahead throughout, reliably on Beetle and on known questions, less reliably on new questions and in a new domain of SciEntsBank.
+
+% =====================================================================
+\section{Supplementary Analyses}
+\label{sec:ergaenzende-analysen}
+
+The following analyses do not answer a research question of their own but safeguard the findings on RQ1 and RQ2: the evaluation per task on ASAP-SAS (Section~\ref{sec:analyse-perquestion}), the test with permuted rubric texts (Section~\ref{sec:rubrik-permutation}), the diagnosis of unstable runs (Section~\ref{sec:ausreisser}), the check of which findings hold under Macro-$F_1$ (Section~\ref{sec:metrikrobustheit}) and a cluster bootstrap over the test questions (Section~\ref{sec:cluster-bootstrap}). The checks cover different sets: the comparison of the metrics $248$ comparisons, the cluster bootstrap the $100$ effects under QWK among the comparisons on RQ1 and RQ2, the pooled test $183$ comparisons on Beetle and SciEntsBank and the Welch test from Section~\ref{sec:analyse-kontext-architektur} $30$ comparisons with five seeds.
+
+% =====================================================================
+\subsection{Results per Task on ASAP-SAS}
+\label{sec:analyse-perquestion}
+
+Since ASAP-SAS consists of ten tasks that are heterogeneous in content and structure (Chapter~\ref{chap:datensaetze}), the value aggregated over all instances conceals considerable differences. Table~\ref{tab:asap-peritem} breaks down QWK by task and compares the smallest with the largest backbone.
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): QWK per task, CONDIFF, causal. Single runs. Bold: higher value per row.}
+  \label{tab:asap-peritem}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Item} & \textbf{Subject} & \textbf{Scale} & \textbf{Llama-3.2-1B} & \textbf{Mistral-7B} & \textbf{Difference} \\
+    \midrule
+    1  & Science               & $\{0..3\}$ & 0.829 & \textbf{0.881} & $+0.052$ \\
+    2  & Science               & $\{0..3\}$ & 0.776 & \textbf{0.898} & $+0.122$ \\
+    5  & Biology               & $\{0..3\}$ & 0.832 & \textbf{0.852} & $+0.020$ \\
+    6  & Biology               & $\{0..3\}$ & 0.801 & \textbf{0.892} & $+0.091$ \\
+    \addlinespace
+    3  & English Language Arts & $\{0..2\}$ & \textbf{0.663} & 0.653 & $-0.011$ \\
+    4  & English Language Arts & $\{0..2\}$ & 0.728 & \textbf{0.734} & $+0.007$ \\
+    7  & English               & $\{0..2\}$ & 0.702 & \textbf{0.738} & $+0.035$ \\
+    8  & English               & $\{0..2\}$ & 0.625 & \textbf{0.697} & $+0.072$ \\
+    9  & English               & $\{0..2\}$ & \textbf{0.834} & 0.832 & $-0.002$ \\
+    10 & Science               & $\{0..2\}$ & 0.731 & \textbf{0.772} & $+0.041$ \\
+    \midrule
+    \multicolumn{3}{l}{Mean of four-level items} & 0.810 & \textbf{0.881} & $+0.071$ \\
+    \multicolumn{3}{l}{Mean of three-level items} & 0.714 & \textbf{0.738} & $+0.024$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The variation between tasks is larger than all architectural differences investigated. With the 1B backbone, QWK ranges from $0.625$ (item~8) to $0.834$ (item~9), with the 7B backbone from $0.653$ to $0.898$. This range of about $0.21$ and $0.25$, respectively, is many times larger than the differences between fusion mechanisms, anchors or attention conditions on the same benchmark, which reach at most $0.015$ QWK, and of the same order of magnitude as the effect of the rubric text. This describes the difficulty of the tasks, not the effect of a design choice. It shows, however, how strongly aggregated benchmark values depend on which tasks a benchmark contains.
+
+Figure~\ref{fig:asap-peritem} makes this relation visible: the range over the ten tasks is contrasted there with the noise threshold against which all architectural comparisons in this chapter are to be measured.
+
+\input{figures/f_asap_peritem}
+
+The gap between the two backbones concentrates on the four-level science tasks. On the four items with scale $\{0,\dots,3\}$, all Science or Biology, Mistral-7B is ahead by $0.071$ QWK on average, on the six three-level items by only $0.024$. On the two English Language Arts tasks, the gap is practically zero: $-0.011$ on item~3 and $+0.007$ on item~4. This is not to be read as a size effect, since both columns rest on single runs.
+
+% =====================================================================
+\subsection{Order of the Rubric Levels}
+\label{sec:rubrik-permutation}
+
+The rubric levels always appear in ascending order (Section~\ref{sec:eingabeformat}). A model could therefore read the level partly from the position of a span instead of from its text. To test this, CONDIFF with Llama-3.2-1B without task context was trained again with three seeds on Beetle and SciEntsBank, and the stored models were evaluated on the test splits under three conditions without further training. The first condition is the original input, which reproduces the predictions after training exactly. The second uses permuted rubric texts: for every test instance, the texts of the levels are swapped by a fixed-point-free permutation, so that no text stays at its position, while the order of the spans and the level assigned to each position remain unchanged. The permutation depends only on the instance and is identical for all seeds. The third uses foreign rubric texts: each question receives the rubric texts of another question of the same benchmark with the same levels, in their original order. A prediction under permutation can be read in two ways. In the position reading, the chosen span counts as the level that stands at this position in the original input. In the text reading, it counts as the level whose text it now carries. A model that reads the level only from the text would keep its performance in the text reading, and a model that reads it only from the position would keep it in the position reading.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption[CONDIFF with Llama-3.2-1B under permuted and foreign rubric texts]{CONDIFF with Llama-3.2-1B under permuted and foreign rubric texts, QWK. Means over three seeds. Position, Text: permuted rubric texts in the position and the text reading. Foreign: rubric texts of another question. Same position, Same text: share of instances for which the prediction under permutation hits the same position or the same rubric text as with the original input.}
+  \label{tab:permutation}
+  \begin{tabular}{@{}llccccrr@{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Split} & \textbf{Original} & \textbf{Position} & \textbf{Text} & \textbf{Foreign} & \textbf{Same position} & \textbf{Same text} \\
+    \midrule
+    Beetle      & UA & 0.720 & 0.411 & $-0.053$ & 0.331 & 55\,\% & 38\,\% \\
+                & UQ & 0.529 & 0.285 & 0.022 & 0.279 & 60\,\% & 30\,\% \\
+    \addlinespace
+    SciEntsBank & UA & 0.706 & 0.155 & 0.261 & 0.130 & 34\,\% & 60\,\% \\
+                & UQ & 0.532 & 0.046 & 0.233 & 0.228 & 35\,\% & 55\,\% \\
+                & UD & 0.552 & 0.101 & 0.193 & $-0.023$ & 38\,\% & 53\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Both readings lose considerably (Table~\ref{tab:permutation}). In all $15$ comparisons with the original input, the loss is an effect, between $0.24$ and $0.77$ QWK, and secured with respect to the test questions under both metrics. These comparisons concern the same models under different inputs and are not part of the counts in Section~\ref{sec:cluster-bootstrap}. The values with the original input lie close to those of the CONDIFF groups in Table~\ref{tab:rq1}. The models thus read the level neither from the text alone nor from the position alone. On Beetle, the prediction mostly stays at the same position, on SciEntsBank it mostly follows the moved text, in each case for $53$ to $60$\,\% of the instances. The predictions thus depend on the rubric texts, but in combination with their position. Since the models never saw permuted or foreign rubric texts in training, part of the loss may also stem from the unfamiliar input. The foreign rubric texts also cost between $0.25$ and $0.58$ QWK, on SciEntsBank UD down to chance level. This suggests that the models also draw on the content of the question-specific rubric texts. This does not contradict the finding of Section~\ref{sec:rubriktext} that the rubric texts add nothing demonstrable under QWK to question and reference answer. There, a model is trained without them, here a model trained with them receives altered versions of them.
+
+% =====================================================================
+\subsection{Unstable Runs}
+\label{sec:ausreisser}
+
+Seven runs lie clearly below their comparison conditions (Table~\ref{tab:ausreisser}). The corresponding prediction files were evaluated separately to distinguish between a substantive effect and training instability. The two Mistral runs that were noticed first were also repeated. The reference points are the accuracy of a trivial model that always predicts the most frequent level and the QWK under random permutation of the predictions, i.e.\ with an unchanged marginal distribution but the assignment removed.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Diagnosis of the conspicuous runs. Acc$_{\text{majority}}$: constant prediction of the most frequent level, QWK$_{\text{perm}}$: after permuting the predictions, Rep.: repetition with the same seed. BERT, RoBERTa: earlier single runs with seed $114\,514$, trained separately from and before the runs of Table~\ref{tab:lr-sweep} and not identical with the runs of seed $114\,514$ in Table~\ref{tab:einzel-1} (Section~\ref{sec:trainingskonfiguration}). 3B: Llama-3.2-3B.}
+  \label{tab:ausreisser}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Run} & \textbf{Split} & QWK & Acc & Acc$_{\text{majority}}$ & QWK$_{\text{perm}}$ \\
+    \midrule
+    Beetle, Mistral, $n_{\text{bidir}}=6$   & UA & 0.587 & 0.674 & 0.401 & $-0.018$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=6$, rep. & UA & 0.778 & 0.770 & 0.401 & $\phantom{-}0.044$ \\
+    Beetle, Mistral, causal       & UA & 0.803 & 0.788 & 0.401 & $\phantom{-}0.000$ \\
+    \addlinespace
+    Beetle, Mistral, $n_{\text{bidir}}=6$   & UQ & 0.210 & 0.480 & 0.420 & $-0.001$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=6$, rep. & UQ & 0.593 & 0.652 & 0.420 & $-0.055$ \\
+    Beetle, Mistral, causal       & UQ & 0.606 & 0.661 & 0.420 & $-0.015$ \\
+    \addlinespace
+    SciEntsBank, Mistral, $n_{\text{bidir}}=19$ & UQ & 0.378 & 0.578 & 0.411 & $-0.004$ \\
+    SciEntsBank, Mistral, $n_{\text{bidir}}=19$, rep. & UQ & 0.657 & 0.700 & 0.411 & $\phantom{-}0.030$ \\
+    SciEntsBank, Mistral, $n_{\text{bidir}}=6$ & UQ & 0.627 & 0.690 & 0.411 & $-0.005$ \\
+    \addlinespace
+    Beetle, Mistral, $n_{\text{bidir}}=12$   & UA & 0.660 & 0.724 & 0.401 & $\phantom{-}0.036$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=25$   & UA & 0.761 & 0.777 & 0.401 & $\phantom{-}0.036$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=12$   & UQ & 0.275 & 0.503 & 0.420 & $-0.028$ \\
+    Beetle, Mistral, $n_{\text{bidir}}=25$   & UQ & 0.612 & 0.651 & 0.420 & $-0.097$ \\
+    \addlinespace
+    SciEntsBank, Mistral, bidir., seed~1 & UQ & 0.470 & 0.623 & 0.411 & $\phantom{-}0.026$ \\
+    SciEntsBank, Mistral, bidir., seed~2 & UQ & 0.676 & 0.719 & 0.411 & $\phantom{-}0.035$ \\
+    SciEntsBank, Mistral, causal, seed~1 & UQ & 0.680 & 0.712 & 0.411 & $\phantom{-}0.021$ \\
+    \addlinespace
+    SciEntsBank, BERT             & UA & 0.052 & \textbf{0.431} & \textbf{0.431} & $-0.012$ \\
+    SciEntsBank, RoBERTa          & UA & 0.633 & 0.680 & 0.431 & $\phantom{-}0.005$ \\
+    \addlinespace
+    SciEntsBank, 3B, bidir., seed~1 & UQ & $-0.010$ & 0.372 & 0.411 & $\phantom{-}0.011$ \\
+    SciEntsBank, 3B, bidir., context, seed~3 & UQ & $-0.022$ & 0.357 & 0.411 & $-0.001$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The four Mistral runs are functional but weak. Each of them predicts every level, and their accuracy lies above the majority baseline. The deterioration is widely distributed. On Beetle UA, the run with $n_{\text{bidir}} = 6$ drops by more than $0.1$ QWK relative to the causal reference on $28$ of the $47$ questions and the run with $n_{\text{bidir}} = 12$ on $21$, and the fully bidirectional SciEntsBank run does so on $29$ of the $46$ questions on UD. A single problematic question or a data artefact is thus ruled out as an explanation.
+
+The mask itself probably does not cause these values. Repeated with the same random seed, the two runs with $n_{\text{bidir}} = 6$ and $19$ lie close to the causal reference (Table~\ref{tab:ausreisser}). Since training within one environment proved deterministic in the configurations checked (Section~\ref{sec:seedvarianz}), the repetitions presumably ran in a different software environment. Whether the deviation is due to the environment or to a chance instability of the original run therefore cannot be separated. Such failures nevertheless occur only with a modified mask, in four of the $24$ Mistral-7B runs with bidirectional layers and in none of the runs with causal attention. Removing the mask may therefore make training less stable, as also observed for Llama-3.2-3B on Beetle (Section~\ref{sec:analyse-bidir}). The original runs with $n_{\text{bidir}} = 6$, $12$ and $19$ are not interpreted. The fully bidirectional run with seed~$1$ remains included in the mean of its group and determines the largest seed range among the $122$ cells of the noise threshold ($0.206$).
+
+The two fully bidirectional runs of Llama-3.2-3B on SciEntsBank fail completely. On UA, UQ and UD, they reach only $0.232$ / $-0.010$ / $0.169$ and $0.260$ / $-0.022$ / $-0.008$ QWK. The training loss barely decreases over the five epochs (last epoch $0.77$ to $1.00$), whereas in the functional runs of the same condition it falls to $0.08$ to $0.33$. The logs show no numerical errors. This is a failure of optimisation, not of the implementation. Both runs remain included in the means of their groups.
+
+The BERT run on SciEntsBank has learned nothing beyond the class distribution. Its accuracy of $0.431$ matches the majority baseline, and $77\,\%$ of its predictions fall on the most frequent level, compared with $43\,\%$ in the reference. The failure is systematic for this configuration. All nine runs of BERT on SciEntsBank, three seeds at each of three learning rates (Section~\ref{sec:trainingskonfiguration}), remain at chance level. Their training loss stays at about $1.04$ from the first to the last epoch, whereas that of RoBERTa at the lowest rate falls to about $0.4$. Unstable fine-tuning of BERT with individual runs stuck at chance level is a known phenomenon, which \textcite{mosbach2021stability} attribute to optimisation difficulties with vanishing gradients. That all nine runs fail here rather points to a cause tied to this configuration, which remains open.
+
+% =====================================================================
+\subsection{Robustness to the Choice of Metric}
+\label{sec:metrikrobustheit}
+
+All verdicts on RQ1 and RQ2 are based on QWK. Since Section~\ref{sec:asag-metriken} introduces Macro-$F_1$ as a second metric, every pairwise comparison with three random seeds reported there was repeated under Macro-$F_1$, applying the same evaluation rule to the means and ranges of Macro-$F_1$. $248$ comparisons are included, with each split of a pairwise comparison counted separately. They comprise the ablation and context comparisons from Section~\ref{sec:rubriktext} on both benchmarks and both Llama sizes, the learning-rate variation of both Llama sizes on Beetle and SciEntsBank, span alignment versus fixed head on all three backbones and with task context, the context gain of span alignment, the encoders versus Llama-3.2-1B, Mistral-7B versus both Llama sizes and the two Llama sizes with task context. Added to these are the transfer runs with and without task context versus the in-domain runs and versus each other, all pairs of fusion variants per backbone including Mistral-7B, t-concat versus CONCAT, and the fully bidirectional versus the causal condition on all three benchmarks.
+
+In $193$ of the $248$ comparisons, the verdict is the same under both metrics. Tables~\ref{tab:metrik} to~\ref{tab:metrik-rq2} list the $55$ deviating ones. In one of them, both metrics show an effect, but in opposite directions. The $30$ comparisons of fusion and attention mask with task context (Section~\ref{sec:analyse-kontext-architektur}) are evaluated separately. Of these, $19$ turn out the same under both metrics.
+
+\subsubsection*{Task Information}
+
+The largest effect is independent of the metric. The collapse without any task information holds as an effect under Macro-$F_1$ on all three backbones and all three SciEntsBank splits, just as under QWK. The same applies on UA to the advantage of context alone over rubric alone and to the gain from context when the rubric is present. The latter also holds on UD. On Beetle, all context effects hold on both splits under both metrics. Only the loss due to the rubric text when context is present is weaker under Macro-$F_1$ (not demonstrable on UA, an indication on UQ).
+
+The relation between the two information sources on the transfer splits, by contrast, depends on the metric. Under QWK, context alone outperforms rubric alone as an effect on UQ and UD as well. Under Macro-$F_1$, no difference is demonstrable on either split ($+0.012$ and $+0.006$). Conversely, the rubric text contributes something under Macro-$F_1$ when context is present: as an effect on UD ($+0.029$) and as an indication on UQ ($+0.019$), while QWK demonstrates no difference in either case.
+
+Llama-3.2-3B shows a similar picture. The collapse without any task information holds as an effect under both metrics. On Beetle, context alone is ahead of rubric alone under both metrics, on UA under QWK only as an indication. On SciEntsBank UA and UQ, it is ahead as an effect under QWK but not demonstrably under Macro-$F_1$. The gain from context when the rubric is present holds under Macro-$F_1$ on both Beetle splits, on SciEntsBank only as an indication on UD. The rubric text, when context is present, shows no harm under either metric and is ahead as an effect on SciEntsBank UD under Macro-$F_1$ ($+0.032$).
+
+The discrepancy can be traced to the type of errors. With three levels, QWK weights confusing \emph{incorrect} and \emph{correct} four times as heavily as confusing adjacent levels. Macro-$F_1$ does not distinguish between the two types of error. Table~\ref{tab:fehlerart} shows that the task context reduces precisely the wide errors.
+
+\begin{table}[!tbp]
+  \centering
+  \caption{SciEntsBank, Llama-3.2-1B, fixed head: share of wide errors (two levels apart, range over the seeds in parentheses) and accuracy. Means over three seeds.}
+  \label{tab:fehlerart}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{UQ}} & \multicolumn{2}{c}{\textbf{UD}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    \textbf{Condition} & Wide errors & Acc & Wide errors & Acc \\
+    \midrule
+    Context only       & 0.068 (0.064--0.074) & 0.652 & 0.074 (0.062--0.082) & 0.641 \\
+    Rubric only        & 0.107 (0.097--0.126) & 0.646 & 0.105 (0.102--0.107) & 0.630 \\
+    Context and rubric & 0.072 (0.065--0.079) & 0.675 & 0.078 (0.072--0.084) & 0.665 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Without context, prediction and reference are two levels apart for about $10.5\,\%$ of the instances on both transfer splits, with context for about $7\,\%$. The ranges over the seeds do not overlap in any case. Accuracy, by contrast, differs little, by at most $0.035$ between the three conditions. The context thus does not make the model correct substantially more often, but grossly wrong less often, a difference that QWK rewards and Macro-$F_1$ does not capture. Conversely, when context is present, the rubric text increases accuracy on UD without changing the share of wide errors. This explains why Macro-$F_1$ indicates a contribution there and QWK does not. On the transfer splits, the statement that question and reference answer are superior to the rubric text thus concerns the severity of the errors, not their frequency. In $9$ of the $61$ questions of the two transfer splits, only two levels exist, so that every confusion between them counts as a wide error. Without these questions, the shares fall to $0.055$ to $0.092$ on UQ and $0.046$ to $0.072$ on UD. Rubric text alone still causes the most wide errors on both splits, although on UD its range then overlaps slightly with that of context alone.
+
+\subsubsection*{Architecture}
+
+The following paragraphs summarise the deviations that concern an effect.
+
+\textbf{Fusion and anchor.} Among the fusion comparisons, the verdict shifts in $14$ cases, nine of them between \enquote{not demonstrable} and \enquote{indication}. Four shifts lead to an effect under Macro-$F_1$, all at the expense of DIFF and with differences between $0.009$ and $0.027$.
+
+\textbf{Span alignment and fixed head.} With the smallest backbone, span alignment is ahead as an effect under Macro-$F_1$ not only on Beetle UA ($+0.058$) but also on Beetle UQ ($+0.044$) and SciEntsBank UD ($+0.019$). With Llama-3.2-3B on SciEntsBank UD, both metrics show an effect, but in opposite directions: under QWK the fixed head is ahead ($0.026$), under Macro-$F_1$ span alignment ($0.014$). With task context, Macro-$F_1$ shifts three verdicts in favour of span alignment. One of them becomes an effect, on SciEntsBank UQ with Llama-3.2-3B ($+0.030$). The context gain of span alignment differs only on SciEntsBank UD with Llama-3.2-3B, where it is an effect under QWK alone ($+0.039$).
+
+\textbf{Encoders, model size and transfer.} The gaps between RoBERTa and Llama-3.2-1B turn out the same under both metrics on all five splits. The gap of BERT on Beetle UA becomes an effect under Macro-$F_1$ ($-0.190$). Of the twelve comparisons between Mistral-7B and the two Llama sizes, three change: the lead over Llama-3.2-1B on Beetle UQ shrinks to an indication ($+0.025$), and the leads over Llama-3.2-3B on SciEntsBank UQ and UD are no longer demonstrable. With task context, the lead of Llama-3.2-3B over Llama-3.2-1B is weaker under Macro-$F_1$ on four of the five splits. The gain of the transfer from the context is an effect under Macro-$F_1$ on all five splits, under QWK only on SciEntsBank and an indication on Beetle.
+
+\textbf{Attention mask.} The losses of Llama-3.2-3B and Mistral-7B on Beetle UQ hold as effects under both metrics. Under Macro-$F_1$, a loss of the smallest backbone is added there ($-0.041$), which also holds with eight seeds. For Mistral-7B, a small gain on Beetle UA is added ($+0.017$).
+
+\subsubsection*{Conclusion}
+
+Several findings are robust to the choice of metric. On RQ1, these are the advantage of span alignment over the fixed head on Beetle UA with the smallest backbone and without task context, the collapse without task information, the advantage of context alone over rubric alone with the smallest backbone on UA and on Beetle UQ, the lead of Llama-3.2-1B over RoBERTa on SciEntsBank and the failure of transfer between benchmarks. On RQ2, these are the absence of fusion differences above the noise threshold on all three backbones, apart from a few small effects at the expense of DIFF, none of which holds under both metrics, and the loss of Llama-3.2-3B and Mistral-7B due to the bidirectional mask on Beetle UQ. The advantage of context alone on Beetle UQ rests on the four questions with German rubric texts (Section~\ref{sec:rubriktext}). Dependent on the metric are the superiority of the context on the transfer splits of SciEntsBank and the missing contribution or, on Beetle, the harm of the rubric text when context is present with Llama-3.2-1B. The same applies to the advantage of context alone on SciEntsBank with Llama-3.2-3B and to the direction of the difference between span alignment and the fixed head on SciEntsBank UD. These statements hold in full only under QWK, which weights gross misjudgements more heavily.
+
+% =====================================================================
+\subsection{Uncertainty Due to the Test Questions}
+\label{sec:cluster-bootstrap}
+
+The evaluation rule captures the variation between training runs. It does not capture the uncertainty that arises because each test split contains only a limited number of questions and the answers to one question are not independent of each other. This matters above all on the UQ splits, which comprise only $9$ (Beetle) and $15$ questions (SciEntsBank). For every effect under QWK on RQ1 and RQ2, apart from the short learning-rate cross-check, a paired cluster bootstrap over the test questions was therefore computed~\cite{field2007bootstrapping}. In each of $5\,000$ resamples, the questions of the split are drawn with replacement, and all answers to a drawn question enter together. On the same resample, QWK is computed for each of the six runs of the comparison, and the difference of the means over the seeds is formed. The trained models remain unchanged. The $2.5\,\%$ and $97.5\,\%$ quantiles of these differences form a $95\,\%$ interval. If it excludes zero, the effect is also secured with respect to the selection of the test questions. The interval complements the evaluation rule and does not replace it, since it does not contain the variation between seeds. The Multi-Bootstrap of \textcite{sellam2022multiberts} resamples over several random seeds and limited test data jointly. With three seeds per condition, however, the resampling over the seeds would rest on very few values.
+
+As a further check, $183$ comparisons of this chapter were tested with a $t$-test on the seed variance pooled per benchmark, split and backbone and with Holm correction for multiple comparisons, once with all groups and once without the unstable groups with full bidirectionality (Appendix~\ref{app:gepoolt}). Of the $58$ effects of the evaluation rule among them, $21$ remain significant after the correction in the first variant and $33$ in the second, and no comparison judged \enquote{---} becomes significant. In both variants, the advantage of span alignment on Beetle UA with Llama-3.2-1B, the collapse without task information on SciEntsBank UQ and UD on all backbones and the gains from task context with Llama-3.2-1B hold. The exception to RQ2 (Llama-3.2-3B, SciEntsBank UD) is not significant after the correction in either variant, and the lead of Mistral-7B over Llama-3.2-1B remains significant only on SciEntsBank UD in the second. The pooled variance without the unstable groups also shows how precise the null findings are. For two groups of one backbone with three seeds each, the $95\,\%$ interval of the difference extends $\pm 0.022$ to $\pm 0.054$ QWK depending on the cell. For the rubric text in addition to the context, the ten intervals reach up to $+0.043$ QWK, and for span alignment compared with the fixed head with context, they lie between $-0.049$ and $+0.062$. Differences of this size are thus not ruled out.
+
+The CONDIFF runs with Llama-3.2-1B repeated later (Section~\ref{sec:seedvarianz}) allow a last check. If they replace the first group as the reference, $7$ of $45$ verdicts under QWK and $12$ of $45$ under Macro-$F_1$ change in the comparisons with nine other groups. Under QWK, nine of the eleven effects remain. The context gain of span alignment and the lead of Mistral-7B, both on SciEntsBank UA, become indications. The advantage of span alignment over the fixed head on Beetle UA remains an effect under both metrics ($+0.079$ QWK). Three comparisons newly become effects, among them a lead of CONDIFF over CONCAT on Beetle UQ, which is not to be expected by construction. Narrow verdicts thus also depend on the reference group.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{0.93}
+  \caption{Cluster bootstrap over the test questions for the effects under QWK. $\Delta$: difference of the means over three seeds, interval from $5\,000$ resamples of the questions. 1B, 3B, 7B: Llama-3.2-1B, -3B, Mistral-7B.}
+  \label{tab:cluster-bootstrap}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}rll@{}}
+    \toprule
+    \textbf{Comparison} & \textbf{Cell} & \textbf{$\Delta$} & \textbf{$95\,\%$ interval} & \textbf{Secured} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{RQ1}} \\
+    Span alignment vs.\ fixed head & 1B, Beetle UA & $+0.088$ & $[0.045,\ 0.132]$ & yes \\
+     & 3B, SciEntsBank UD & $-0.026$ & $[-0.050,\ -0.004]$ & yes \\
+    Context gain of span alignment & 1B, 3B, seven cells & $+0.048$ to $+0.090$ & lower bound $\geq 0.006$ & yes \\
+     & 3B, SciEntsBank UD & $+0.039$ & $[-0.019,\ 0.091]$ & no \\
+    Rubric text vs.\ no task information & 1B, 3B, 7B, SciEntsBank, nine cells & $+0.231$ to $+0.604$ & lower bound $\geq 0.163$ & yes \\
+     & 3B, Beetle UA & $+0.141$ & $[0.082,\ 0.201]$ & yes \\
+    Context only vs.\ no task information & 1B, 3B, Beetle, SciEntsBank, ten cells & $+0.149$ to $+0.597$ & lower bound $\geq 0.047$ & yes \\
+    Context only vs.\ rubric only & 1B, 3B, Beetle, SciEntsBank, eight cells & $+0.063$ to $+0.157$ & lower bound $\geq 0.009$ & yes \\
+    Context added to rubric & 1B, 3B, seven cells & $+0.043$ to $+0.120$ & lower bound $\geq 0.006$ & yes \\
+     & 1B, Beetle UQ & $+0.102$ & $[-0.030,\ 0.271]$ & no \\
+    Rubric added to context & 1B, Beetle UQ & $-0.048$ & $[-0.085,\ -0.003]$ & yes \\
+    Transfer from ASAP-SAS vs.\ in-domain & 1B, 3B, 7B, Beetle, SciEntsBank, 15 cells & $-0.510$ to $-0.778$ & upper bound $\leq -0.404$ & yes \\
+    Transfer to ASAP-SAS vs.\ in-domain & 1B, ASAP-SAS UA, two cells & $-0.670$, $-0.846$ & upper bound $\leq -0.555$ & yes \\
+    Transfer from ASAP-SAS with vs.\ without context & 1B, SciEntsBank, three cells & $+0.093$ to $+0.152$ & lower bound $\geq 0.026$ & yes \\
+    Transfer from ASAP-SAS with context vs.\ in-domain with context & 1B, Beetle, SciEntsBank, five cells & $-0.450$ to $-0.610$ & upper bound $\leq -0.310$ & yes \\
+    RoBERTa vs.\ Llama-3.2-1B & Beetle UQ, SciEntsBank UA, UD & $-0.053$ to $-0.144$ & upper bound $\leq -0.009$ & yes \\
+     & SciEntsBank UQ & $-0.061$ & $[-0.136,\ 0.016]$ & no \\
+    BERT vs.\ Llama-3.2-1B & Beetle UQ & $-0.286$ & $[-0.356,\ -0.201]$ & yes \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\emph{RQ2}} \\
+    DIFF vs.\ GATE & 1B, SciEntsBank UQ & $-0.036$ & $[-0.086,\ 0.018]$ & no \\
+    Bidirectional vs.\ causal & 1B, Beetle UA & $+0.036$ & $[0.006,\ 0.066]$ & yes \\
+     & 3B, Beetle UQ & $-0.193$ & $[-0.296,\ -0.098]$ & yes \\
+     & 7B, Beetle UQ & $-0.089$ & $[-0.178,\ 0.007]$ & no \\
+    Mistral-7B vs.\ Llama-3.2-1B & all six cells & $+0.029$ to $+0.095$ & lower bound $\geq 0.005$ & yes \\
+    Mistral-7B vs.\ Llama-3.2-3B & four cells with effect & $+0.021$ to $+0.064$ & lower bound $\geq 0.001$ & yes \\
+    Llama-3.2-3B vs.\ Llama-3.2-1B, with context & Beetle UA, UQ, SciEntsBank UA & $+0.041$ to $+0.082$ & lower bound $\geq 0.004$ & yes \\
+     & SciEntsBank UD & $+0.030$ & $[-0.008,\ 0.066]$ & no \\
+    Bidirectional vs.\ CONDIFF, with context & 1B, Beetle UQ & $-0.084$ & $[-0.158,\ -0.025]$ & yes \\
+     & 1B, SciEntsBank UA & $-0.032$ & $[-0.069,\ 0.002]$ & no \\
+     & 1B, SciEntsBank UQ & $-0.055$ & $[-0.086,\ -0.028]$ & yes \\
+    GATE vs.\ CONDIFF, with context & 1B, SciEntsBank UQ & $+0.021$ & $[-0.001,\ 0.051]$ & no \\
+     & 3B, SciEntsBank UD & $-0.025$ & $[-0.058,\ 0.002]$ & no \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Of the $100$ effects, including the five from the comparisons of fusion and attention mask with task context, $91$ are also secured with respect to the selection of the test questions (Table~\ref{tab:cluster-bootstrap}). Nine effects are not secured. Two concern the context, namely the gain from adding context to the rubric with Llama-3.2-1B on Beetle UQ and the context gain of span alignment with Llama-3.2-3B on SciEntsBank UD. One is the lead of Llama-3.2-3B over Llama-3.2-1B with context on SciEntsBank UD. Two more are the lead of Llama-3.2-1B over RoBERTa and DIFF trailing GATE with Llama-3.2-1B, both on SciEntsBank UQ. One is the loss of Mistral-7B from complete bidirectionality on Beetle UQ. The remaining three stem from the comparisons with task context, namely the loss from complete bidirectionality on SciEntsBank UA and the two small, opposite effects of GATE. Five of the nine lie on a UQ split, where only nine or fifteen questions are drawn and the intervals are correspondingly wide. The gain of the smallest backbone from complete bidirectionality on Beetle UA is secured here but is no longer demonstrable with eight seeds (Section~\ref{sec:seedvarianz}). Conversely, an interval that excludes zero does not turn a difference that fails the evaluation rule into an effect, since the bootstrap holds the trained models fixed. Two effects that are not part of this count were tested in the same way afterwards, the lead of Llama-3.2-3B over Llama-3.2-1B without task context on SciEntsBank UD (Section~\ref{sec:analyse-modellgroesse}) and the deficit of span alignment with rubric texts against the fixed head without rubric texts, both with task context, with Llama-3.2-1B on Beetle UA (Section~\ref{sec:rubriktext}). Both are secured.
+
+\FloatBarrier
+
+% =====================================================================
+\section{RQ3: Transfer to Another Sequence Classification Task}
+\label{sec:ergebnisse-rq3}
+
+The third research question asks whether span alignment can be transferred to a classification task outside ASAG. This is tested on stance detection in tweets (Section~\ref{sec:stance-daten}). The classes \emph{Against}, \emph{None} and \emph{Favor} are placed in the input as text descriptions and read out as spans like rubric levels (Section~\ref{sec:methodik-stance}). Three conditions are compared with Llama-3.2-1B and Llama-3.2-3B under three random seeds each: span alignment with CONDIFF, the fixed classification head with the class descriptions in the input, and the fixed head without them. Since the three stances do not form an ordinal scale, Macro-$F_1$ is the primary metric here. In addition, $F_{\text{avg}}$, customary in stance detection, is reported, the mean of the $F_1$ values of \emph{Against} and \emph{Favor}~\cite{mohammad2016semeval}. The pairwise comparisons follow the evaluation rule from Section~\ref{sec:seedvarianz}, applied to the respective metric.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stance detection (SemEval-2016 Task~6). Means over three seeds, ranges in parentheses. UA: five training targets, UQ: unseen target \emph{Donald Trump}. Bold: highest value per column and backbone.}
+  \label{tab:stance}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{UA (known targets)}} & \multicolumn{2}{c}{\textbf{UQ (unseen target)}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    \textbf{Backbone} & \textbf{Condition} & Macro-$F_1$ & $F_{\text{avg}}$ & Macro-$F_1$ & $F_{\text{avg}}$ \\
+    \midrule
+    Llama-3.2-1B & Span alignment & \textbf{0.749} (0.017) & \textbf{0.782} (0.007) & 0.431 (0.071) & 0.382 (0.027) \\
+                 & fixed head, with descr. & 0.724 (0.007) & 0.754 (0.028) & \textbf{0.448} (0.044) & \textbf{0.408} (0.064) \\
+                 & fixed head, without descr. & 0.707 (0.030) & 0.734 (0.031) & 0.249 (0.042) & 0.125 (0.058) \\
+    \addlinespace
+    Llama-3.2-3B & Span alignment & \textbf{0.774} (0.008) & \textbf{0.810} (0.018) & \textbf{0.374} (0.288) & \textbf{0.342} (0.277) \\
+                 & fixed head, with descr. & 0.756 (0.009) & 0.788 (0.026) & 0.366 (0.018) & 0.257 (0.031) \\
+                 & fixed head, without descr. & 0.740 (0.026) & 0.781 (0.014) & 0.322 (0.013) & 0.198 (0.017) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stance detection: pairwise comparisons according to the evaluation rule. $\Delta$: first minus second condition, \enquote{---}: not demonstrable. Descr.: class descriptions, compared for the fixed head. QWK is listed for completeness only and is not interpreted (Section~\ref{sec:methodik-stance}).}
+  \label{tab:stance-vergleiche}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lllrlrlrl@{}}
+    \toprule
+    \textbf{Backbone} & \textbf{Comparison} & \textbf{Split} & \multicolumn{2}{c}{\textbf{Macro-$F_1$}} & \multicolumn{2}{c}{\textbf{$F_{\text{avg}}$}} & \multicolumn{2}{c}{\textbf{QWK}} \\
+    \midrule
+    Llama-3.2-1B & span vs.\ fixed head & UA & $+0.026$ & effect & $+0.028$ & effect & $+0.052$ & effect \\
+                 &  & UQ & $-0.017$ & --- & $-0.026$ & --- & $-0.009$ & --- \\
+                 & with vs.\ without descr. & UA & $+0.016$ & --- & $+0.020$ & --- & $+0.016$ & --- \\
+                 &  & UQ & $+0.199$ & effect & $+0.282$ & effect & $+0.091$ & --- \\
+    \addlinespace
+    Llama-3.2-3B & span vs.\ fixed head & UA & $+0.018$ & effect & $+0.022$ & --- & $+0.034$ & --- \\
+                 &  & UQ & $+0.008$ & --- & $+0.085$ & --- & $+0.143$ & --- \\
+                 & with vs.\ without descr. & UA & $+0.015$ & --- & $+0.007$ & --- & $+0.009$ & --- \\
+                 &  & UQ & $+0.044$ & effect & $+0.059$ & effect & $-0.028$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On known targets, span alignment outperforms the fixed head with both backbones. With Llama-3.2-1B, it reaches $0.749$ Macro-$F_1$ and is ahead by $0.026$ of the fixed head that receives the same input, and the difference holds as an effect under Macro-$F_1$ and, very narrowly ($0.028$ against a range of $0.028$), under $F_{\text{avg}}$ (Tables~\ref{tab:stance} and~\ref{tab:stance-vergleiche}). With Llama-3.2-3B, the lead amounts to $0.018$ Macro-$F_1$ and holds as an effect only under Macro-$F_1$, not under $F_{\text{avg}}$. In ASAG, such an advantage was demonstrable under QWK only with the smallest backbone on Beetle UA (Section~\ref{sec:analyse-rq1}). Both differences pass the evaluation rule only because the ranges are narrow ($0.007$ to $0.017$) and are therefore read with the caution stated in Section~\ref{sec:seedvarianz}. A paired bootstrap over the $1\,249$ tweets of the known targets ($5\,000$ resamples, models fixed as in Section~\ref{sec:cluster-bootstrap}) secures both differences with respect to the selection of the test tweets, under Macro-$F_1$ (95\,\% interval from $0.014$ to $0.037$ for Llama-3.2-1B and from $0.007$ to $0.029$ for Llama-3.2-3B) and under $F_{\text{avg}}$. Like the cluster bootstrap, it does not contain the variation between seeds. The class descriptions themselves make no demonstrable contribution on known targets with either backbone: with them, the fixed head is ahead by $0.016$ and $0.015$ Macro-$F_1$, respectively, within the ranges.
+
+On the unseen target, the descriptions matter more than the architecture. Without class descriptions, the fixed head with Llama-3.2-1B drops to $0.249$ Macro-$F_1$ and $0.125$ $F_{\text{avg}}$. It assigns $72$ to $81\,\%$ of the tweets to the class \emph{None}, which accounts for $37\,\%$ of the reference data. With the descriptions, Macro-$F_1$ rises by $0.199$, an effect under both class-based metrics. With Llama-3.2-3B, this gain is considerably smaller at $0.044$ Macro-$F_1$ but likewise holds as an effect under both metrics. Whether the descriptions are read out via spans or via a fixed head makes no demonstrable difference with either backbone. With Llama-3.2-3B, span alignment moreover varies extremely on the unseen target, the three seeds reaching $0.308$, $0.551$ and $0.263$ Macro-$F_1$. Overall, the transfer remains weak. With descriptions, the models assign $52$ to $81\,\%$ of the tweets to the class \emph{Against}. The mean accuracies of the two conditions, $0.495$ to $0.505$ (Llama-3.2-1B) and $0.435$ to $0.445$ (Llama-3.2-3B), lie only slightly above the majority baseline of $0.423$, with Llama-3.2-3B by little more than one percentage point.
+
+Only part of the pattern from ASAG thus carries over. On the unseen target, as on new questions in ASAG, the information about the classes matters most. On known targets, span alignment is ahead with both backbones, which in ASAG held only for the smallest backbone. Without class descriptions, Llama-3.2-1B largely falls back on a single class on the unseen target, while Llama-3.2-3B distributes the tweets over \emph{Against} and \emph{None} and hardly predicts \emph{Favor} at all.
+
+\textcite{sun2026rubric} report results on the same dataset with the instruction-tuned variants of both backbones (Macro-$F_1$). On the known targets, CONDIFF reaches $0.761$ (Llama-3.2-1B) and $0.785$ (Llama-3.2-3B) there, close to the values in Table~\ref{tab:stance}. The fixed head with descriptions reaches $0.737$ there with Llama-3.2-1B, so span alignment is ahead in both studies. On the unseen target, the values there are clearly higher, at $0.605$ and $0.702$. The largest difference concerns the fixed head without descriptions with Llama-3.2-1B: $0.613$ there, $0.249$ here. In the set-up of this thesis, the target is named only in the class descriptions. Without them, the model does not know which target a tweet refers to. The gain from the descriptions on UQ therefore measures the descriptions and the knowledge of the target together. In \textcite{sun2026rubric}, where the target is a separate field, the fixed head with Llama-3.2-1B is even weaker on the unseen target with descriptions than without them ($0.458$ versus $0.613$).
+
+Two limitations concern the interpretation. First, the tweets are publicly available and may have been part of the pre-training data of Llama-3.2. The absolute values are therefore not comparable with the results of the original shared task. The comparisons between the conditions are less affected, since all conditions of a backbone use the same model. Second, RQ3 rests on one dataset, two backbones and a fixed template for the class descriptions.
+
+\FloatBarrier
+
+% =====================================================================
+\section{Summary of Findings}
+\label{sec:ergebnis-zusammenfassung}
+
+The results of this chapter can be organised along an overarching distinction. In the setting studied, what matters above all is \emph{which information} is available to the model, and less \emph{how} the architectural variants compared process it. Tables~\ref{tab:urteilsmatrix} and~\ref{tab:urteilsmatrix-2} list the main verdicts together with the conditions under which they hold.
+
+The methodologically most far-reaching consequence concerns the relation between finding and measurement precision. Several patterns that emerged clearly on single runs do not survive repetition with three random seeds. These are a reversal of the fusion ranking between splits, an advantage of answer-span alignment and a loss due to full bidirectionality with the smallest backbone on SciEntsBank. A gain from full bidirectionality with the smallest backbone on Beetle disappeared only with eight seeds. The cluster bootstrap over the test questions additionally leaves nine of the $100$ effects under QWK unsecured, among them the lead of Llama-3.2-1B over RoBERTa on SciEntsBank UQ (Section~\ref{sec:cluster-bootstrap}). The context runs show that a finding can also depend on the input. The advantage of span alignment over the fixed head on Beetle UA disappears as soon as both receive question and reference answer. A test with pooled variance and correction for multiple comparisons confirms this advantage without context, the collapse without task information and the gains from task context, but only part of the remaining effects (Section~\ref{sec:cluster-bootstrap}).
+
+\clearpage
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Main verdicts for RQ1. 1B, 3B, 7B: Llama-3.2-1B, -3B, Mistral-7B. \enquote{---}: not demonstrable, $^{a}$: for 7B, single indications in favour of the fixed head, $^{b}$: not secured in the bootstrap.}
+  \label{tab:urteilsmatrix}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+    \toprule
+    \textbf{Comparison} & \textbf{Scope} & \textbf{QWK} & \textbf{Macro-$F_1$} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{RQ1a: architecture}} \\
+    Span alignment vs.\ fixed head & 1B, Beetle UA & effect ($+0.088$) & effect \\
+     & 1B, Beetle UQ & --- & effect \\
+     & 1B, SciEntsBank & --- & UD effect \\
+     & 3B, SciEntsBank UD & effect ($-0.026$) & effect ($+0.014$) \\
+     & 3B, 7B, other cells & ---$^{a}$ & ---$^{a}$ \\
+    Span alignment vs.\ fixed head with mask & 1B, 3B, ASAP-SAS UA & --- & --- (1B indication) \\
+    Span alignment vs.\ fixed head, with context & 1B, Beetle, SciEntsBank & --- & SciEntsBank UD indication \\
+     & 3B, Beetle, SciEntsBank & --- & SciEntsBank UQ effect, Beetle UQ indication \\
+    Transfer from ASAP-SAS & all backbones & effect (chance level) & effect \\
+    Transfer to ASAP-SAS & 1B & effect (at most $0.157$) & effect \\
+    Transfer from ASAP-SAS with context & 1B, vs.\ without context & effect, Beetle indication & effect \\
+     & 1B, vs.\ in-domain & effect (QWK $\leq 0.160$) & effect \\
+    RoBERTa vs.\ 1B & Beetle UA & --- & --- \\
+     & Beetle UQ & effect ($-0.144$), mostly due to truncation & effect \\
+     & SciEntsBank, all splits & effect (UQ$^{b}$) & effect \\
+    BERT vs.\ 1B & Beetle UA, UQ & UA indication, UQ effect & effect \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{RQ1b: information}} \\
+    Span with rubric vs.\ head without rubric, both with context & 1B, Beetle & UA effect ($-0.050$), UQ indication & UA effect, UQ indication \\
+     & 1B, SciEntsBank, 3B & --- & SciEntsBank UD (1B), UQ (3B) effect \\
+    Context gain of span alignment & 1B, SciEntsBank & effect & effect \\
+     & 1B, Beetle & --- & --- \\
+     & 3B, Beetle, SciEntsBank UA, UQ & effect & effect \\
+     & 3B, SciEntsBank UD & effect$^{b}$ & --- \\
+     & 1B, ASAP-SAS UA & --- & --- \\
+    No task information at all & all backbones, SciEntsBank & effect (up to $-0.604$) & effect \\
+     & 1B, 3B, Beetle & UA effect (3B), otherwise indication or --- & UA effect \\
+    Context only vs.\ rubric only & 1B, SciEntsBank UA & effect & effect \\
+     & 1B, SciEntsBank UQ, UD & effect & --- \\
+     & 1B, Beetle UA, UQ & effect & effect \\
+     & 3B, Beetle & UQ effect, UA indication & effect \\
+     & 3B, SciEntsBank & UA, UQ effect, UD --- & --- \\
+    Rubric added to context & 1B, SciEntsBank & --- & UD effect, UQ indication \\
+     & 1B, Beetle (harmful) & UQ effect, UA indication & UQ indication \\
+     & 3B, Beetle & --- & --- \\
+     & 3B, SciEntsBank & --- & UD effect ($+0.032$) \\
+    Permuted or foreign rubric texts & 1B, Beetle, SciEntsBank & effect (up to $-0.773$) & effect \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Main verdicts for RQ2 and RQ3. Abbreviations as in Table~\ref{tab:urteilsmatrix}. $^{b}$: not secured in the bootstrap.}
+  \label{tab:urteilsmatrix-2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+    \toprule
+    \textbf{Comparison} & \textbf{Scope} & \textbf{QWK (RQ3: Macro-$F_1$)} & \textbf{Macro-$F_1$ (RQ3: $F_{\text{avg}}$)} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{RQ2}} \\
+    Fusion variants & all 15 cells & one effect$^{b}$, five indications, else --- & four effects against DIFF \\
+    Anchor (t-concat vs.\ CONCAT) & 3B, five cells & --- & --- \\
+     & 1B, five cells & --- & UQ, UD effect (CONCAT) \\
+    Bidirectional vs.\ causal & 3B, Beetle UA, UQ & UA ---, UQ effect ($-0.193$) & UQ effect \\
+     & 3B, SciEntsBank & --- (one run failed) & --- \\
+     & 7B, Beetle UQ & effect$^{b}$ ($-0.089$) & effect \\
+     & 1B, Beetle & --- (eight seeds) & UQ effect ($-0.041$) \\
+     & all backbones, ASAP-SAS & --- & --- \\
+    Mistral-7B vs.\ Llama-3.2-1B & all six cells & six effects, Beetle UA --- with eight seeds & five effects \\
+    Mistral-7B vs.\ Llama-3.2-3B & all six cells & four effects & three effects \\
+    GATE vs.\ CONDIFF, with context & 1B, 3B, ten cells & two opposite effects$^{b}$ & one effect (GATE behind) \\
+    Bidirectional vs.\ CONDIFF, with context & 1B, 3B, ten cells & three effects (one$^{b}$), four indications & two effects, one indication \\
+    3B vs.\ 1B, span alignment with context & Beetle UA, UQ & effect ($+0.056$, $+0.082$) & UA indication, UQ --- \\
+     & SciEntsBank UA, UD & effect ($+0.041$, $+0.030^{b}$) & UA indication, UD --- \\
+     & SciEntsBank UQ & indication & indication \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{RQ3}} \\
+    Span alignment vs.\ fixed head & 1B, known targets & effect ($+0.026$) & effect \\
+     & 3B, known targets & effect ($+0.018$) & --- \\
+     & 1B, 3B, unseen target & --- & --- \\
+    Descriptions (fixed head) & 1B, 3B, unseen target & effect ($+0.199$, $+0.044$) & effect \\
+     & 1B, 3B, known targets & --- & --- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

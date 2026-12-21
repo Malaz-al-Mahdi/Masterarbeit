@@ -1,0 +1,49 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[node distance=6mm]
+
+    % ---------- (a) Klassische Formulierung ----------
+    \node[grouplbl, anchor=west] at (0,1.15) {\subcap{a} Classical formulation according to~\eqref{eq:classic-scoring}};
+
+    \node[boxplain, anchor=west, minimum height=11mm, text width=21mm] (ain) at (0,0)
+      {Input\\[1pt]$q,\; a^{\ast},\; a$};
+    \node[boxblue, right=of ain, minimum height=11mm, text width=22mm] (amod)
+      {Model $f_\theta$};
+    \node[boxgray, right=of amod, minimum height=11mm, text width=27mm] (ahead)
+      {Head with $C$\\fixed logits};
+    \node[boxplain, right=of ahead, minimum height=11mm, text width=32mm] (aout)
+      {$\hat y \in \mathcal{Y}=\{0,\dots,C{-}1\}$};
+
+    \draw[flow] (ain) -- (amod);
+    \draw[flow] (amod) -- (ahead);
+    \draw[flow] (ahead) -- (aout);
+    \node[lbl, below=1.5mm of ahead, text width=40mm] {$C$ is fixed by the architecture};
+
+    % ---------- (b) Rubrik-konditionierte Formulierung ----------
+    \node[grouplbl, anchor=west] at (0,-2.6) {\subcap{b} Rubric-conditioned formulation according to~\eqref{eq:rubric-scoring}};
+
+    \node[boxplain, anchor=west, minimum height=8mm, text width=21mm] (bin) at (0,-4.0)
+      {Input\\[1pt]$q,\; a^{\ast},\; a$};
+    \node[boxteal, anchor=west, minimum height=9mm, text width=21mm] (brub) at (0,-5.2)
+      {Rubric texts\\[1pt]$\tau_0,\dots,\tau_{K-1}$};
+
+    \node[boxblue, minimum height=18mm, text width=22mm] (bmod) at (4.6,-4.6)
+      {Model $\sigma_\theta$};
+    \node[boxgray, right=6mm of bmod, minimum height=18mm, text width=28mm] (bhead)
+      {shared head:\\one scalar per level\\[2pt]$s_0,\dots,s_{K-1}$};
+    \node[boxplain, right=6mm of bhead, minimum height=18mm, text width=30mm] (bout)
+      {$\hat y = \operatorname*{arg\,max}\limits_{k}\, s_k$};
+
+    \draw[semithick, draw=black!70] (bin.east) -- (2.95,-4.0);
+    \draw[semithick, draw=black!70] (brub.east) -- (2.95,-5.2);
+    \draw[semithick, draw=black!70] (2.95,-4.0) -- (2.95,-5.2);
+    \draw[flow] (2.95,-4.6) -- (bmod.west);
+
+    \draw[flow] (bmod) -- (bhead);
+    \draw[flow] (bhead) -- (bout);
+    \node[lbl, below=1.5mm of bhead, text width=40mm] {$K$ follows from the input at run time};
+
+  \end{tikzpicture}
+  \caption[Classical and rubric-conditioned task formulation]{Classical~\subcap{a} and rubric-conditioned~\subcap{b} task formulation. In~\subcap{b}, a shared head assigns one scalar per rubric, so that the number of outputs follows from the number of rubrics.}
+  \label{fig:asag-formulierung}
+\end{figure}

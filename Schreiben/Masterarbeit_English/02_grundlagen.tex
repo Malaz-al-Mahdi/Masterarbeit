@@ -1,0 +1,376 @@
+\chapter{Background}
+\label{chap:grundlagen}
+
+This chapter lays the conceptual, methodological and technical foundations on which the RUSPAN system described in Chapter~\ref{chap:methodik} is built. First, the task of Automatic Short Answer Grading is defined formally and distinguished from neighbouring tasks (Section~\ref{sec:asag-definition}). Next, the evaluation metrics used in this thesis are derived and discussed with respect to their measurement assumptions (Section~\ref{sec:asag-metriken}). Sections~\ref{sec:encoder-asag} and~\ref{sec:llm-asag} review the state of research on encoder- and LLM-based methods. Section~\ref{sec:rubrik-scoring} introduces rubric-guided scoring architectures, from which the approach of this thesis is directly derived. The technical prerequisites, namely transformer architecture, self-attention, attention masks and parameter-efficient fine-tuning, are developed in Sections~\ref{sec:transformer} to~\ref{sec:lora}. Section~\ref{sec:related-fusion} situates the fusion mechanisms under investigation within the broader literature on combining vector representations.
+
+% =====================================================================
+\section{Automatic Short Answer Grading (ASAG): Task Definition}
+\label{sec:asag-definition}
+
+\subsection*{Definition and Delimitation}
+
+Automatic Short Answer Grading (ASAG) refers to the automatic assignment of a score to a freely formulated, short student answer given in response to a question with a well-defined content. The seminal survey by~\textcite{burrows2015eras} delimits the task by five characteristics: the question requires recalling external knowledge instead of recognising the answer in the question itself, the answer is formulated in natural language, its length lies roughly between one phrase and one paragraph, the assessment concerns the content and not the writing style, and the openness of the question is restricted by an objective question design. ASAG thus differs systematically from Automated Essay Scoring (AES), in which writing skills such as style and structure enter the assessment in addition to content~\cite{bai2022survey}. It is likewise distinct from multiple-choice formats, which require no language understanding. In recent literature, the term Automatic Short Answer Scoring (ASAS) is also common~\cite{bai2022survey}. This thesis uses both terms synonymously and follows the more established abbreviation ASAG.
+
+The practical relevance of the task stems from the mismatch between the didactic value of constructed responses and their marking cost: in contrast to closed formats, constructed responses require learners to formulate an answer themselves and to justify their reasoning~\cite{bai2022survey}. Their manual assessment, however, is laborious, and large groups of learners require efficient solutions~\cite{burrows2015eras}.
+
+\subsection*{Formalisation}
+
+The following formalisation describes rubric-based short answer scoring, the setting studied in this thesis. In this setting, each instance contains rubric texts that describe the performance levels in words. The earlier approaches described in Section~\ref{sec:encoder-asag} work differently. They map to a fixed label space and receive the scoring criteria at best implicitly through the training data. They correspond to the classical formulation~\eqref{eq:classic-scoring} below.
+
+An ASAG dataset is viewed as a set of annotated instances
+\begin{equation}
+  \mathcal{D} = \{(x_i, y_i)\}_{i=1}^{N},
+  \label{eq:dataset}
+\end{equation}
+where $y_i$ is the reference label assigned by human raters. Each instance $x_i$ is a tuple of textual fields
+\begin{equation}
+  x_i = \bigl(q_i,\; a^{\ast}_i,\; a_i,\; \mathcal{R}_i\bigr),
+  \label{eq:instance}
+\end{equation}
+consisting of the question $q_i$, a sample solution or reference answer $a^{\ast}_i$, the student answer to be scored $a_i$, and the set
+\begin{equation}
+  \mathcal{R}_i = \bigl(\tau_{i,0},\, \tau_{i,1},\, \dots,\, \tau_{i,K_i-1}\bigr)
+  \label{eq:rubricset}
+\end{equation}
+of $K_i$ rubric descriptions, each of which characterises one performance level in words. The availability of the fields $a^{\ast}_i$ and $\mathcal{R}_i$ depends on the benchmark. Their origin for the datasets used in this thesis is described in Chapter~\ref{chap:datensaetze}.
+
+The classical formulation of the task is a scoring function
+\begin{equation}
+  f_\theta:\; (q_i, a^{\ast}_i, a_i) \;\longmapsto\; y_i, \qquad y_i \in \mathcal{Y},
+  \label{eq:classic-scoring}
+\end{equation}
+that maps to a \emph{globally} fixed label space $\mathcal{Y}$. As a rule, $\mathcal{Y}$ is ordinal, i.e.\ there is a substantively justified ranking between the levels, without the distances between adjacent levels being interpretable as equidistant. The cardinality and semantics of $\mathcal{Y}$ vary between benchmarks and in some cases even between the individual tasks of one benchmark (cf.\ Chapter~\ref{chap:datensaetze}).
+
+It is precisely this variability that motivates the alternative pursued in this thesis. Instead of a global label space, the task is formulated in a rubric-conditioned manner: for each instance there is an instance-specific candidate set $\mathcal{Y}_i = \{0, \dots, K_i-1\}$ whose elements are described semantically by the corresponding rubric texts $\tau_{i,k}$. The scoring function then assigns a score to each level,
+\begin{equation}
+  \sigma_\theta:\; (q_i, a^{\ast}_i, a_i, \tau_{i,k}) \;\longmapsto\; s_{i,k} \in \mathbb{R},
+  \qquad
+  \hat{y}_i = \operatorname*{arg\,max}_{k \in \mathcal{Y}_i} s_{i,k}.
+  \label{eq:rubric-scoring}
+\end{equation}
+Formulation~\eqref{eq:rubric-scoring} is strictly more general than~\eqref{eq:classic-scoring}: it is applicable even when $K_i$ varies between instances, and it permits, at least structurally, transfer to unseen rubric sets, because the model is meant to learn not an index assignment but the match between answer and criterion description. The concrete architectural implementation of~\eqref{eq:rubric-scoring} and the corresponding training objective are developed in Chapter~\ref{chap:methodik}. Throughout, this thesis compares it with the classical formulation~\eqref{eq:classic-scoring} as a baseline. Figure~\ref{fig:asag-formulierung} contrasts the two formulations.
+
+\input{figures/f_asag_formulierung}
+
+\subsection*{Generalisation Dimensions and Evaluation Splits}
+
+A single score on a single test set says little about an ASAG system as long as it is unclear \emph{what kind of novelty} the system encounters. A system that scores the same exam question across several cohorts of a course faces an entirely different task from one that is applied to a newly formulated question or even to a different subject area. The split introduced in SemEval-2013 Task~7, which has been customary since then, reflects exactly this gradation by distinguishing three test conditions according to which components of a test instance already occurred during training~\cite{dzikovska2013semeval}:
+
+\begin{itemize}
+  \item \emph{Unseen Answers} (UA): only the student answer is new. The model has already seen the question, reference answer and rubric texts many times during training. What is measured is the ability to reproduce the scoring convention of a \emph{known} task.
+  \item \emph{Unseen Questions} (UQ): question and answer are new, while the subject domain remains the same. The model must have abstracted the scoring principle from the individual task but can still rely on familiar content.
+  \item \emph{Unseen Domains} (UD): question, answer and subject area are new. This condition is the most demanding, since neither the task formulation nor the subject area occurred during fine-tuning.
+\end{itemize}
+
+\input{figures/f_splits}
+
+Figure~\ref{fig:splits} depicts the three conditions as nested degrees of novelty. The split is not merely nominal but structurally realised in the datasets used: in Beetle, for example, the UA split uses exactly the same $47$ questions as training, whereas the $9$ questions of the UQ split have an empty intersection with the training questions. In SciEntsBank, the $46$ questions of the UD split come exclusively from three topic blocks that do not occur in a single training question (Chapter~\ref{chap:datensaetze}).
+
+For this thesis the distinction is more than a convention. Under UA, a model can already achieve high agreement through recurring phrasing patterns of known questions without processing the scoring criteria in substance. The results in Section~\ref{sec:rubriktext} are consistent with this shortcut occurring in the present data. Above all, however, the promise of the rubric-conditioned formulation~\eqref{eq:rubric-scoring}, i.e.\ transferability to unseen tasks and rubric sets, can only be tested under UQ and UD, since under UA the rubric texts are identical to those seen in training. All results in Chapter~\ref{chap:experimente} are therefore reported separately by split, and statements about transferability rest exclusively on UQ and UD. As a limitation, only SciEntsBank provides a UD split (Chapter~\ref{chap:datensaetze}). All findings on domain transfer therefore rest on a single benchmark.
+
+% =====================================================================
+\section{Evaluation Metrics in ASAG}
+\label{sec:asag-metriken}
+
+In this thesis, ASAG results are reported using three measures: Quadratic Weighted Kappa (QWK), Macro-$F_1$ and accuracy. All three can be derived from the confusion matrix, but they assume different scale levels and react differently to class imbalance. This section first develops them formally and then discusses their assumptions.
+
+\subsection*{Notation}
+
+Let $\mathcal{Y} = \{0, 1, \dots, C-1\}$ be the label space under consideration with $C$ levels, and let $y_i$ denote the reference labels and $\hat{y}_i$ the model predictions over $N$ test instances. The confusion matrix $O \in \mathbb{N}^{C \times C}$ is defined by
+\begin{equation}
+  O_{jk} = \bigl| \{\, i \in \{1,\dots,N\} \;:\; y_i = j \;\wedge\; \hat{y}_i = k \,\} \bigr|,
+  \label{eq:confusion}
+\end{equation}
+i.e.\ $O_{jk}$ counts the instances with reference level $j$ and prediction $k$. The marginal distributions are denoted by $n_j^{\text{ref}} = \sum_k O_{jk}$ and $n_k^{\text{pred}} = \sum_j O_{jk}$.
+
+\subsection*{Accuracy}
+
+Accuracy is the proportion of instances predicted exactly correctly,
+\begin{equation}
+  \text{Acc} = \frac{1}{N} \sum_{j=0}^{C-1} O_{jj}.
+  \label{eq:accuracy}
+\end{equation}
+It is directly interpretable but has two serious drawbacks for ASAG. First, it weights all errors equally: confusing a maximum with a minimum score counts just as much as confusing adjacent levels, although the latter is far less serious from an assessment perspective. Second, it is not robust to imbalanced label distributions: a trivial model that always predicts the most frequent level already achieves the relative frequency of that level. Since the benchmarks used in this thesis are in part markedly imbalanced (cf.\ Chapter~\ref{chap:datensaetze}), accuracy is reported only as a supplementary measure.
+
+\subsection*{Macro-$F_1$}
+
+For a level $k$, precision and recall are defined per class as
+\begin{equation}
+  P_k = \frac{O_{kk}}{n_k^{\text{pred}}}, \qquad
+  R_k = \frac{O_{kk}}{n_k^{\text{ref}}}, \qquad
+  F_{1,k} = \frac{2\,P_k\,R_k}{P_k + R_k},
+  \label{eq:prf}
+\end{equation}
+where $F_{1,k} := 0$ if $P_k + R_k = 0$. Macro-$F_1$ is the unweighted arithmetic mean over all levels,
+\begin{equation}
+  F_1^{\text{macro}} = \frac{1}{C} \sum_{k=0}^{C-1} F_{1,k}.
+  \label{eq:macrof1}
+\end{equation}
+Because of the unweighted averaging, each level enters with equal weight regardless of its frequency, so that weak performance on rare levels cannot be compensated by strong performance on the majority level. Macro-$F_1$ is thus the stricter measure under class imbalance. It is, however, blind to the ordinality of the label space, since it treats the levels as nominal categories.
+
+\subsection*{Quadratic Weighted Kappa}
+
+Cohen's $\kappa$ measures the agreement between two raters while correcting for the agreement expected by chance~\cite{cohen1960kappa}. The weighted variant $\kappa_w$ generalises this principle by weighting deviations of different severity differently~\cite{cohen1968weighted}. Let $E \in \mathbb{R}^{C \times C}$ be the frequency matrix expected under independence of the marginal distributions,
+\begin{equation}
+  E_{jk} = \frac{n_j^{\text{ref}} \cdot n_k^{\text{pred}}}{N},
+  \label{eq:expected}
+\end{equation}
+and let $W \in \mathbb{R}^{C \times C}$ be a weight matrix that assigns to each cell the severity of the corresponding deviation. Then
+\begin{equation}
+  \kappa_w = 1 - \frac{\sum_{j,k} W_{jk}\, O_{jk}}{\sum_{j,k} W_{jk}\, E_{jk}}.
+  \label{eq:kappa}
+\end{equation}
+The quadratic weighting used in this thesis sets
+\begin{equation}
+  W_{jk} = \frac{(j-k)^2}{(C-1)^2},
+  \label{eq:qwkweights}
+\end{equation}
+so that $W_{jj} = 0$ on the diagonal and $W_{jk} = 1$ for the maximum possible deviation. Substituting~\eqref{eq:qwkweights} into~\eqref{eq:kappa} yields the Quadratic Weighted Kappa
+\begin{equation}
+  \text{QWK} = 1 - \frac{\sum_{j,k} (j-k)^2\, O_{jk}}{\sum_{j,k} (j-k)^2\, E_{jk}},
+  \label{eq:qwk}
+\end{equation}
+in which the normalisation factor $(C-1)^{-2}$ cancels out. The range is $\text{QWK} \leq 1$. A value of $1$ corresponds to perfect agreement, $0$ to chance-level agreement, and negative values to systematically worse-than-chance agreement. The quadratic term penalises distant confusions disproportionately and thus reflects the ordinal structure of the scoring scheme. QWK is the established standard measure in automated scoring and was used, among others, as the official metric of the ASAP competition~\cite{hewlett2012asapsas, bai2022survey}.
+
+\subsection*{Assumptions and Limitations of QWK}
+
+The use of QWK is tied to a substantive assumption that is not always made explicit in the ASAG literature: the quadratic weighting~\eqref{eq:qwkweights} presupposes that the label indices $j$ and $k$ lie on an ordered scale and that their numerical difference can be interpreted as a meaningful measure of the severity of a deviation. In effect, QWK thus assumes interval-scaled distances, although scoring scales are, strictly speaking, only ordinal. For point scales such as that of ASAP-SAS, this idealisation is defensible where the levels count the correctly stated content elements, as in four of its ten tasks (Section~\ref{sec:analyse-transfer}). There, the distances are approximately equivalent.
+
+The assumption becomes problematic, by contrast, for nominal label sets such as the original five-way scheme of SemEval-2013 Task~7 with the categories \emph{correct}, \emph{partially\_correct\_incomplete}, \emph{contradictory}, \emph{irrelevant} and \emph{non\_domain}~\cite{dzikovska2013semeval}. These categories do not form a ranking. A \emph{contradictory} answer is not in any well-defined sense \enquote{better} than an \emph{irrelevant} answer, and the results of QWK would depend there on the arbitrary order of the categories.
+
+For Beetle and SciEntsBank, this thesis does not use the nominal five-way scheme but a three-level ordinal version with the levels \emph{incorrect}, \emph{partially correct} and \emph{correct}, which represents a genuine ranking of the degree of performance (cf.\ Chapter~\ref{chap:datensaetze}). It is not to be confused with the official three-way variant of SemEval-2013 Task~7, which distinguishes \emph{correct}, \emph{contradictory} and \emph{incorrect} and therefore likewise forms no ranking~\cite{dzikovska2013semeval}. Under this choice, the ordinality assumption of QWK is met and the metric can be interpreted comparably across all three benchmarks. This decision is explicitly declared here as a methodological choice, because it limits comparability with earlier work reporting on the five-way or three-way scheme of SemEval-2013.
+
+Irrespective of the scale level, QWK has further known weaknesses. \textcite{doewes2023qwk} show that its value depends considerably on the shape of the marginal distributions and on the length of the scale, that the paradoxes known from the kappa literature also occur in automated scoring, and that QWK should therefore not be used as the sole measure. For this reason, Macro-$F_1$ is used as a second metric in this thesis: QWK captures the ordinal proximity of misclassifications, Macro-$F_1$ the performance on rare levels. The result tables in Chapter~\ref{chap:experimente} mainly report QWK. All comparisons with several random seeds are repeated under Macro-$F_1$ in Section~\ref{sec:metrikrobustheit}, where the discrepancies between the two measures are also discussed.
+
+
+\subsection*{Reliability of Measured Differences}
+
+The measures introduced so far describe \emph{what} is measured. For the evaluation in Chapter~\ref{chap:experimente} it must additionally be clarified \emph{how precise} such a measurement is, that is, which difference between two configurations may count as a result at all.
+
+\subsubsection*{Stochastic Components of Training}
+
+Training a neural model is not a deterministic procedure. Random decisions affect the initialisation of newly added modules, in this thesis the fusion and scoring parameters and the LoRA matrices, as well as batch composition and dropout. These sources can be controlled via a \emph{random seed}, which in principle makes a run repeatable. Full reproducibility is nevertheless not guaranteed, since concurrent computations on graphics processors sum floating-point values in a non-deterministic order. In this thesis, the split into training and validation sets is performed with a fixed random seed that is independent of the seed of the run (Section~\ref{sec:trainingskonfiguration}).
+
+\subsubsection*{Variation Between Runs}
+
+In practice, this means that two training runs with identical configuration but different random seeds do not yield the same value. \textcite{reimers2017reporting} show for sequence labelling tasks that the choice of random seed alone can lead to statistically significant differences, and argue for reporting distributions over several runs instead of single values. \textcite{dodge2020finetuning} demonstrate the same effect for fine-tuning pre-trained language models and attribute it in comparable proportions to weight initialisation and data order.
+
+This gives rise to an evaluation rule that is applied throughout Chapter~\ref{chap:experimente}. A single measured value is not a point measurement but a sample from a distribution. The difference between two configurations can only be interpreted as an effect if it is \emph{larger} than the variation that the same configuration exhibits when merely the random seed is changed. This variation is referred to below as the \emph{noise threshold}. It is determined empirically in Section~\ref{sec:seedvarianz} rather than assumed.
+
+If $\{m_1, \dots, m_S\}$ denotes the measured values of a configuration over $S$ random seeds, the range
+\begin{equation}
+  w = \max_s m_s - \min_s m_s
+  \label{eq:seedspread}
+\end{equation}
+is used as the measure of variation. With the number of $S = 3$ runs per configuration feasible here, the range is a simple and transparent measure, whereas a standard deviation estimated from three values would be very uncertain. Parametric tests are not used as the primary criterion, since their assumptions cannot be checked with three observations per cell. For three against three runs, disjoint ranges correspond to the most extreme of the $20$ possible assignments in an exact permutation test, i.e.\ to a one-sided $p = 0.05$. Figure~\ref{fig:rauschgrenze} illustrates the resulting decision rule. Its effect criterion is in most cases stricter than such a test, since a difference of the means above the larger range usually, though not necessarily, goes along with disjoint ranges.
+
+\input{figures/f_rauschgrenze}
+
+\subsubsection*{Ablation}
+
+A recurring evaluation pattern in this thesis is \emph{ablation}: \emph{one} component is deliberately removed from or replaced in a working configuration, while all other components remain unchanged. An observed performance difference can then be attributed to this one component. The informative value of an ablation depends directly on the noise threshold described above: it demonstrates a contribution of the removed component only if the difference exceeds the variation between runs.
+
+
+% =====================================================================
+\section{Encoder-Based Approaches to ASAG}
+\label{sec:encoder-asag}
+
+Early ASAG systems scored answers using manually engineered features, such as semantic similarity measures to the reference answer~\cite{mohler2009text, sultan2016fast} or matching against pre-formulated scoring templates~\cite{mitchell2002use}. \textcite{burrows2015eras} give an overview of this phase. Their common drawback lies in the task-specific effort of feature engineering and in the fact that paraphrases as well as answers that are correct in content but lexically divergent are captured only insufficiently.
+
+\subsection*{Neural Encoders}
+
+With the availability of pre-trained language models, the field shifted to neural encoders. \textcite{riordan2017investigating} systematically investigated recurrent and convolutional architectures for short answer scoring and showed that neural models can outperform a strong feature-based baseline, with performance and optimal parameters varying between tasks. \textcite{kumar2019autosas} combined various feature types in AutoSAS, including lexical diversity, Word2Vec embeddings and overlap with the prompt and content, into a fast and scalable scoring system.
+
+The approach that dominates today was established by transferring BERT~\cite{devlin2019bert} and related encoder models such as RoBERTa~\cite{liu2019roberta} to the task. \textcite{sung2019pretraining} showed that domain-specific further pre-training of BERT on subject resources markedly improves scoring quality. \textcite{camus2020investigating} investigated the transfer of various transformer encoders to ASAG benchmarks, and~\textcite{ormerod2022short} demonstrated gains from ensembles of pre-trained models.
+
+Architecturally, these works follow a uniform pattern. The textual fields are concatenated into one input sequence, separated by delimiter tokens such as \texttt{[SEP]}, and processed by the encoder. A single sequence representation is obtained from the resulting hidden-state matrix (usually the state at the \texttt{[CLS]} position) and mapped by a linear output layer to $C$ logits, from which a softmax yields a distribution over the global label space $\mathcal{Y}$. This construction corresponds exactly to the classical formulation~\eqref{eq:classic-scoring}.
+
+A related but architecturally different branch dispenses with the fixed classification head and scores via similarity. \textcite{bexte2022similarity} compare the student answer with anchor answers of different scoring levels and derive the level from the highest embedding similarity, using Sentence-BERT-style bi-encoders~\cite{reimers2019sbert}. \textcite{li2023asrrn} model the relations between answers, reference answers and scoring levels as a relational network. These methods already anticipate conceptually what is systematised as rubric-guided scoring in Section~\ref{sec:rubrik-scoring}: the scoring level is represented not by an index but by a text.
+
+\subsection*{Limitations}
+
+The encoder line is strong and computationally cheap within a benchmark but has two structural limitations. First, the fixed classification head binds the model to the cardinality and semantics of a concrete label space. A change of benchmark, or even a single task with a different point scale, requires a new output layer and thus renewed training~\cite{gombert2026rubrics}. Second, the model receives the scoring criteria at best implicitly through the training data. The rubric, as an explicit textual description of what constitutes a level, does not enter the prediction. Both limitations motivate the architectures presented in Section~\ref{sec:rubrik-scoring}.
+
+% =====================================================================
+\section{LLM-Based Approaches to ASAG}
+\label{sec:llm-asag}
+
+\subsection*{Generative Scoring}
+
+With the availability of large instruction-tuned language models, it is natural to formulate scoring as text generation: the model receives the question, reference answer, student answer and, where applicable, the rubrics as a prompt and generates the scoring level as a string. \textcite{kortemeyer2024performance} evaluates GPT-4 in this configuration on the SemEval datasets SciEntsBank and Beetle, \textcite{chamieh2024llms} systematically investigate zero- and few-shot prompting, \textcite{chang2024finnish} transfer the approach to Finnish, and~\textcite{ferreiramello2025asag} compare prompt-optimised GPT-4 with classical models.
+
+The approach is maximally flexible, since it does not presuppose a fixed label space, but it has three drawbacks. First, autoregressive decoding at inference time is considerably more expensive than a single discriminative forward pass. Second, the results are sensitive to the wording and format of the prompt, which impairs reproducibility. Third, generation requires post-processing, since the model is not guaranteed to output a parsable label.
+
+\subsection*{Data Protection Context}
+
+An additional restriction that is central to education concerns the processing of student texts by commercial model providers. As set out in Section~\ref{sec:motivation}, student answers are personal data that merit specific protection, and transmitting them to external application programming interfaces raises data protection and governance issues. This gives rise to the requirement that ASAG systems remain operable locally. Locally operable generative models of sufficient size, however, are computationally expensive, so a method is desirable that exploits the representational power of large language models without having to generate at inference time.
+
+\subsection*{LLMs as Discriminative Encoders}
+
+Exactly this possibility is opened up by a more recent line of research that repurposes autoregressive language models as text encoders. \textcite{behnamghader2024llm2vec} show with LLM2Vec that decoder-only models become powerful encoders through removal of the causal mask, masked further pre-training and contrastive post-training. \textcite{lee2025nvembed} develop with NV-Embed training procedures that turn decoder models into generalist embedding models. \textcite{lin2025lookboth} investigate training-free conversion and identify the attention sink, i.e.\ the tendency of the model to concentrate attention on the first token, as a central obstacle, while~\textcite{qiao2025maskedae} reinterpret decoder-only models as masked autoencoders. Further work demonstrates the effectiveness of the approach for classification~\cite{ruan2024classifiers, liu2024llmembed} and dense retrieval tasks~\cite{luo2024dense}. \textcite{gekhman2025insideout} additionally show that language models represent factual knowledge in their hidden states even when they cannot reliably retrieve it generatively, a finding that further motivates encoder-based use for knowledge-intensive discrimination tasks.
+
+For ASAG, this approach is attractive for two reasons. On the one hand, a language model can jointly represent the heterogeneous fields question, reference answer, student answer and rubrics in a single long sequence instead of comparing them pairwise. On the other hand, it brings along the world knowledge required for subject-matter assessment. At the same time, there is a research gap: previous work on repurposing LLMs as encoders evaluates predominantly on single-sequence or sentence-pair tasks such as those prevalent in retrieval and similarity benchmarks~\cite{behnamghader2024llm2vec, lee2025nvembed, liu2024llmembed}. As \textcite{sun2026rubric} note, the joint processing of several heterogeneous input fields, as required by ASAG, has hardly been investigated so far. They address this gap for ASAG with the approach examined in this thesis.
+
+% =====================================================================
+\section{Rubric-Guided Scoring: Guided Alignment Architectures}
+\label{sec:rubrik-scoring}
+
+\subsection*{Rubrics as Label Semantics}
+
+In educational measurement, a rubric is a textual description that specifies which characteristics an answer exhibits at a particular performance level. From a modelling perspective, it is thus a \emph{semantic representation of a label}: instead of treating level~$k$ as a meaningless element of an index space, it is characterised by the text $\tau_{i,k}$.
+
+This idea is not limited to ASAG. In natural language processing, there is a broad line of work that improves classification tasks by incorporating label semantics. It includes Pattern-Exploiting Training, which maps labels to words via a verbaliser~\cite{schick2021exploiting, schick2021pet}, its extension by a label encoder that replaces the verbalisation~\cite{hardalov2021stance}, and discriminative formulations in which input and label option are jointly assessed as a statement~\cite{xu2023universal, elshabrawy2025statement}. A related approach converts language understanding tasks into a multiple-choice format for zero-shot learning~\cite{yang2022unimc}. Label descriptions in the input are also used for zero-shot text classification formulated as entailment~\cite{yin2019zeroshot} and for named entity recognition with the entity types as part of the input~\cite{zaratiana2024gliner}. Such methods replace purely index-based classification and are particularly effective in zero- and few-shot scenarios. Rubric-guided ASAG can be understood as a domain-specific instance of this principle.
+
+\subsection*{Rubric Retrieval and Pairwise Matching}
+
+Early neural approaches already feed the rubric into the scoring model in addition to the answer~\cite{wang2019inject} or predict scores per rubric criterion together with the justifying passages of the answer~\cite{mizumoto2019analytic}. One implementation treats the task as a retrieval or matching problem: each instance is expanded into $K_i$ pairs $(a_i, \tau_{i,k})$, each pair is encoded separately, and a head decides whether the answer meets the criteria described in the respective rubric text~\cite{sonkar2024ricechem}. A related variant uses anchor answers of different levels as implicit rubrics, either via similarity comparisons~\cite{bexte2022similarity} or as nodes of a relational network~\cite{li2023asrrn}.
+
+The advantage of this formulation is its flexibility: it is independent of a global label inventory and thus directly applicable to unseen rubric sets. Its drawback is its cost. If $c$ denotes the cost of one forward pass, scoring an instance requires $K_i \cdot c$ instead of $c$, both in training and at inference time. With large backbones and extensive datasets, this quickly becomes prohibitive. Rubric retrieval thus trades efficiency for flexibility. Figure~\ref{fig:rubrik-architekturen} contrasts this method with classical classification and with the span alignment developed below.
+
+\input{figures/f_rubrik_architekturen}
+
+\subsection*{Span Alignment in a Single Forward Pass}
+
+A way out of this trade-off is offered by encoding all fields jointly in a single sequence. \textcite{gombert2026rubrics} encode the answer and rubrics together and align the representation of the answer span with the representations of the individual rubric spans via a bilinear network. This removes both the fixed global label index and the pairwise expansion. With AGRAA, \textcite{gombert2026agraa} represent the rubric descriptions as low-dimensional subspaces of the embedding space and score answers by how strongly they align with these. \textcite{sun2026rubric} transfer the principle to decoder-only language models with RUSPAN and align the rubric spans with the representation of the entire sequence. With a rubric-independent mask, under which the rubric spans do not attend to one another, they also investigate an intervention in the attention mask intended to improve transfer to unseen benchmarks. This architecture forms the basis of the present thesis.
+
+The general scheme of this architecture family can be summarised as follows. The fields of~\eqref{eq:instance} are serialised into a single string, marking the field boundaries and keeping track of the character positions of the rubric spans. After encoding by the language model, a hidden-state matrix
+\begin{equation}
+  H_i \in \mathbb{R}^{T \times d}
+  \label{eq:hidden}
+\end{equation}
+is obtained, where $T$ denotes the sequence length and $d$ the model dimension. Two kinds of representations are extracted from $H_i$:
+\begin{align}
+  r_{i,k} &= H_i[e_{i,k}] && \text{rubric representation of level } k,
+  \label{eq:rubricrep} \\
+  z_i     &= H_i[T]       && \text{sequence representation.}
+  \label{eq:seqrep}
+\end{align}
+Here, $e_{i,k}$ denotes the position of the last token of the $k$-th rubric span. The choice of the last token is not arbitrary: under causal attention, the state at the end position of a span aggregates the information of the entire preceding context including that span (cf.\ Section~\ref{sec:attention-masken}). Analogously, $z_i$, as the state of the last sequence token, summarises the entire input and is accordingly used as the input of fine-tuned LLM classifiers~\cite{ruan2024classifiers}. For embedding models, by contrast, mean pooling sometimes proves superior~\cite{behnamghader2024llm2vec}.
+
+Each rubric representation is then combined with a context representation via a fusion function $g$,
+\begin{equation}
+  v_{i,k} = g\bigl(z_i,\, r_{i,k}\bigr),
+  \label{eq:fusion}
+\end{equation}
+and a shared scoring head $\phi$ projects the result onto a scalar,
+\begin{equation}
+  s_{i,k} = \phi(v_{i,k}) \in \mathbb{R}.
+  \label{eq:score}
+\end{equation}
+The prediction is obtained as the argmax over the candidate levels according to~\eqref{eq:rubric-scoring}. Since $\phi$ maps onto a scalar rather than onto $C$ logits, the architecture is independent of the number of rubric levels and can process instances with varying $K_i$ without modification.
+
+This is precisely where the present thesis comes in. It investigates, first, which context representation should be used in~\eqref{eq:fusion}, the representation of the answer span as in~\textcite{gombert2026rubrics} or the sequence representation $z_i$ as in~\textcite{sun2026rubric}, second, which fusion function $g$ should be chosen (Section~\ref{sec:related-fusion} and Chapter~\ref{chap:methodik}), and third, how decoder-only models can be adapted to this discriminative task by controlling the attention mask (Section~\ref{sec:attention-masken}).
+
+% =====================================================================
+\section{Fundamentals of the Transformer Architecture}
+\label{sec:transformer}
+
+All models used in this thesis are based on the transformer architecture~\cite{vaswani2017attention}. This section covers only the components on which the methodology rests, above all the attention mask.
+
+A tokeniser splits the input into a sequence of $T$ tokens, which an embedding matrix maps to vectors of dimension $d$. The resulting matrix passes through $L$ structurally identical blocks. Each block consists of a multi-head self-attention sublayer and a position-wise feed-forward sublayer, both with a residual connection and a normalisation. The Llama and Mistral models used in this thesis normalise before each sublayer with root mean square normalisation~\cite{zhang2019rmsnorm} and use a feed-forward network in the SwiGLU variant~\cite{shazeer2020glu}, as already in Llama~2~\cite{touvron2023llama2, grattafiori2024llama3, jiang2023mistral}. The output $H^{(L)}$ of the last layer forms the hidden-state matrix $H_i$ used in~\eqref{eq:hidden}.
+
+The central architectural difference between encoder-only models such as BERT~\cite{devlin2019bert} and decoder-only models such as Llama~\cite{grattafiori2024llama3} or Mistral~\cite{jiang2023mistral} lies less in the block structure than in the attention mask and the pre-training objective. This is elaborated in Section~\ref{sec:attention-masken}.
+
+% ---------------------------------------------------------------------
+\subsection{Self-Attention and Multi-Head Attention}
+\label{sec:self-attention}
+
+Self-attention computes for each position a weighted sum over the representations of all positions. Three learned linear projections turn the input into queries $Q$, keys $K$ and values $V$. The scaled dot products $QK^{\top}/\sqrt{d_k}$, with $d_k$ as the dimension of the queries and keys, measure how relevant position $j$ is for position $i$. A row-wise softmax turns them into the attention weights $\alpha_{ij}$, with which the values are summed~\cite{vaswani2017attention}. Equation~\eqref{eq:masked-attention} gives the full formula together with the mask. Multi-head attention performs several such operations with their own projections in parallel. The models used in this thesis employ the grouped-query attention variant, in which several query heads share one set of key and value heads~\cite{jiang2023mistral, grattafiori2024llama3}.
+The cost of self-attention grows quadratically with the sequence length. This matters here because the joint serialisation of question, reference answer, answer and all rubrics leads to longer sequences than pairwise encoding, a cost that is offset at least in part by the fact that only one instead of $K_i$ forward passes is required. Runtimes were not measured in this thesis (cf.\ Section~\ref{sec:rubrik-scoring}).
+
+Self-attention itself does not capture the order of the tokens, so positional information must be introduced explicitly. BERT uses learned absolute position embeddings~\cite{devlin2019bert}, the decoder models used in this thesis Rotary Position Embedding (RoPE)~\cite{su2024roformer}. RoPE rotates query and key vectors depending on their position, so that only the \emph{relative} distance of two tokens enters the attention logit. Since RoPE is defined for every relative distance, it remains applicable unchanged when the attention mask is modified. The distance enters with its sign, however, and attention to later positions never occurred in causal pre-training. This is a further possible source of a distribution shift after the mask is removed.
+
+% ---------------------------------------------------------------------
+\subsection{Causal vs.\ Bidirectional Attention Masks}
+\label{sec:attention-masken}
+
+Which positions may see each other is controlled by an additive mask matrix $M \in (\{0\} \cup \{-\infty\})^{T \times T}$, which is added to the scaled logits before the softmax:
+\begin{equation}
+  \text{Attention}(Q, K, V, M) = \operatorname{softmax}\!\left( \frac{Q K^{\top}}{\sqrt{d_k}} + M \right) V.
+  \label{eq:masked-attention}
+\end{equation}
+An entry $M_{ij} = -\infty$ yields $\exp(\cdot) = 0$ and thus $\alpha_{ij} = 0$: position $i$ cannot attend to position $j$. In the implementation, $-\infty$ is replaced by the smallest representable value of the floating-point format used.
+
+Two types of mask must be distinguished. The \emph{bidirectional} mask restricts attention only with respect to padding positions,
+\begin{equation}
+  M^{\text{bidir}}_{ij} =
+  \begin{cases}
+    0,       & \text{if position } j \text{ is a valid token,} \\
+    -\infty, & \text{otherwise,}
+  \end{cases}
+  \label{eq:bidirmask}
+\end{equation}
+so that every position sees every other. This is the mask of encoder-only models such as BERT and RoBERTa, whose pre-training via masked language modelling consistently presupposes a two-sided context~\cite{devlin2019bert, liu2019roberta}. The \emph{causal} mask adds a strict block on future positions to the padding condition,
+\begin{equation}
+  M^{\text{causal}}_{ij} =
+  \begin{cases}
+    0,       & \text{if } j \leq i \text{ and } j \text{ is valid,} \\
+    -\infty, & \text{otherwise,}
+  \end{cases}
+  \label{eq:causalmask}
+\end{equation}
+so that the attention weight matrix takes on a lower triangular form. This mask is constitutive for decoder-only models: it ensures that the prediction of the token at position $i+1$ is based exclusively on positions $1, \dots, i$, and thereby makes training on all positions of a sequence possible in parallel. Figure~\ref{fig:masken} contrasts the two mask types.
+
+\input{figures/f_masken}
+
+\subsubsection*{Consequences for Discriminative Use}
+
+From~\eqref{eq:causalmask} follows directly the asymmetry that is central to this thesis: in a decoder-only model, the state $H[i]$ is a function exclusively of the prefix $1, \dots, i$. Two consequences follow.
+
+First, the choice of pooling is determined. Since only the last position has seen the entire sequence, last-token pooling $z = H[T]$ is the natural sequence representation, whereas encoder models use the \texttt{[CLS]} position or a mean over all positions. It likewise determines the choice of the \emph{last} token of a rubric span as the pooling anchor in~\eqref{eq:rubricrep}: only at this position has the entire span entered the representation.
+
+Second, the causal mask is an unnecessary restriction for a pure comprehension task. For scoring a student answer, the causality condition has no substantive motivation. The model is meant to understand the input, not to continue it. Under a causal mask, the tokens of the answer cannot take the subsequent rubric texts into account, although precisely this information would be relevant for the assessment. It is exactly this observation that motivates the work on repurposing LLMs as encoders~\cite{behnamghader2024llm2vec, lin2025lookboth, qiao2025maskedae}.
+
+\subsubsection*{Removing Causality}
+
+The simplest intervention consists of replacing $M^{\text{causal}}$ by $M^{\text{bidir}}$, thereby lifting the block on future positions. Since the mask is a purely additive term in~\eqref{eq:masked-attention}, this intervention requires no change to the weights, the projections or the positional encoding.
+
+The intervention is, however, not without consequences. The model was pre-trained exclusively under a causal mask. The abrupt extension of the visible context represents a shift relative to the pre-training distribution. \textcite{behnamghader2024llm2vec} address this with additional masked further pre-training that first teaches the model to use the two-sided context. \textcite{lin2025lookboth} investigate the training-free case and identify the \emph{attention sink} as the main problem. Autoregressive models concentrate a considerable part of their attention mass on the first positions of the sequence, which serve as a store for surplus attention~\cite{xiao2024streaming}. If the mask is removed, the normalisation of the softmax in~\eqref{eq:masked-attention} changes for all positions, which disrupts this mechanism~\cite{lin2025lookboth}.
+
+Against this background, a \emph{partial} removal of causality suggests itself, in which only the top $n_{\text{bidir}}$ of the $L$ layers compute bidirectionally while the lower layers remain causal (Section~\ref{sec:bidir-umsetzung}). \textcite{dukic2024looking} remove the causal mask layer-wise during fine-tuning of open decoder models for sequence labeling and report gains that match or exceed those of removing it in all blocks. \textcite{li2023labelsupervised} fine-tune LLaMA-2 with LoRA and a classification head and use a variant without causal mask for named entity recognition. The number $n_{\text{bidir}}$ interpolates between the unchanged decoder ($n_{\text{bidir}} = 0$) and a fully bidirectional model ($n_{\text{bidir}} = L$). The intuition behind this construction is that lower layers predominantly extract local, lexical and syntactic features and should therefore stay close to the pre-training behaviour, whereas upper layers perform task-specific aggregation and can benefit from a complete context there. Figure~\ref{fig:bidir-schichten} shows the resulting layer split for the conditions investigated.
+
+\input{figures/f_bidir_schichten}
+
+% =====================================================================
+\section{Parameter-Efficient Fine-Tuning (LoRA)}
+\label{sec:lora}
+
+Full fine-tuning of all backbone parameters would be neither memory- nor compute-efficient given the number of configurations investigated in Chapter~\ref{chap:experimente}. Parameter-efficient methods therefore freeze most of the parameters and train only a small number of additional parameters~\cite{houlsby2019adapter, li2021prefix}.
+
+Low-Rank Adaptation (LoRA)~\cite{hu2022lora} parametrises the weight update of a frozen matrix $W_0 \in \mathbb{R}^{d \times k}$ as the product of two low-rank matrices $B \in \mathbb{R}^{d \times r}$ and $A \in \mathbb{R}^{r \times k}$ with $r \ll \min(d, k)$. The forward pass of the adapted layer is
+\begin{equation}
+  h = W_0 x + \frac{\alpha}{r}\, B A x,
+  \label{eq:lora-forward}
+\end{equation}
+where the scaling factor $\alpha/r$ decouples the effective learning rate from the chosen rank. Since $B$ is initialised with zeros, the adapted model corresponds exactly to the pre-trained one at the start of training. The configuration chosen in this thesis is documented in Section~\ref{sec:trainingskonfiguration}.
+
+The fusion and scoring components introduced in Chapter~\ref{chap:methodik} are not part of the pre-trained backbone. They are randomly initialised and trained in full, since the low-rank adaptation is applied exclusively to the language model.
+
+% =====================================================================
+\section{Fusion Mechanisms in Rubric-Answer Alignment}
+\label{sec:related-fusion}
+
+The fusion function $g$ from~\eqref{eq:fusion} introduced in Section~\ref{sec:rubrik-scoring} is the point at which rubric-guided architectures in ASAG differ from one another. This section situates the mechanisms compared in this thesis within this line of work.
+
+\subsection*{Similarity-Based Methods}
+
+The simplest form of combination dispenses with learned parameters and scores via a similarity measure. \textcite{bexte2022similarity} encode the student answer and the anchor answers of the individual scoring levels separately and assign the level with the highest cosine similarity. The fusion here is thus a fixed function $g(u,v) = \cos(u,v)$ without a trainable component. The advantage lies in the direct transferability to new sets of levels, the drawback in the fact that the match between answer and criterion is reduced to a single scalar and no feature-wise weighting is possible.
+
+\subsection*{Pairwise Classification}
+
+A second approach expands each instance into answer-rubric pairs and lets a model decide for each pair whether the answer meets the respective criterion~\cite{sonkar2024ricechem}. Fusion here takes place not at the level of extracted vectors but implicitly within the encoder, which processes both texts jointly. This allows arbitrarily complex interactions but comes at the price of $K$ forward passes per instance (Section~\ref{sec:rubrik-scoring}) and prevents the model from seeing the criteria of a task in relation to one another.
+
+\subsection*{Bilinear Alignment}
+
+\textcite{gombert2026rubrics} encode the answer and rubrics jointly and align the representation of the \emph{answer} span with the representations of the individual rubric spans via a bilinear form
+\begin{equation}
+  g_{\text{bl}}(u, v) = u^{\top} \mathcal{W} v, \qquad \mathcal{W} \in \mathbb{R}^{d \times d}.
+  \label{eq:bilinear}
+\end{equation}
+The bilinear form captures all pairwise feature interactions between the two vectors and is thus more expressive than a linear map over the concatenation. The price is $d^2$ additional parameters, which carry weight for large model dimensions and increase the tendency to overfit. This work is the direct methodological reference point of the present study: it establishes the principle of treating rubrics as spans in a jointly encoded sequence, but uses the answer span rather than the sequence representation as the anchor. Of its two variants, GRAASP aligns at the level of spans and ToLeGRAA at the level of individual tokens.
+
+\subsection*{Concatenative and Multiplicative Fusion}
+
+The mechanisms compared in this thesis start exactly here and vary the construction of $v_k$ while keeping the rest of the architecture unchanged. CONCAT combines both representations purely additively in the subsequent linear head, DIFF uses only their element-wise difference, CONDIFF combines both, and GATE introduces a multiplicative conditioning of the context representation by the rubric. The formal specification is given in Section~\ref{sec:fusionsmechanismen}.
+
+Comparing these four variants is of interest in the ASAG context because they differ systematically in the number of additional parameters that have to be trained in full, from none (CONCAT, DIFF, CONDIFF) to $d^2$ (GATE). With the linear scoring head used here, however, only the comparison with GATE remains informative at inference, since the three other variants then score the same linear function class of the rubric representation (Section~\ref{sec:fusionsmechanismen}). The contribution of additional fusion capacity can therefore be assessed only through GATE. \textcite{sun2026rubric} already compare CONCAT, DIFF, CONDIFF and NO-ALIGN, which scores the rubric representation alone, across several benchmarks without any function leading throughout. CONDIFF performs well overall there and is used for the joint training. The present thesis adds GATE, which the RUSPAN code provides, to this comparison and tests whether the differences between the variants exceed the variation between random seeds.

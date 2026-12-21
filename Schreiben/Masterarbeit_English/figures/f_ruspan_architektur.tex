@@ -1,0 +1,54 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ============ 1. Serialisierung ============
+    \node[boxplain, anchor=north west, text width=32mm, minimum height=27mm, font=\scriptsize] (ser) at (0,4.6)
+      {\ttfamily <question> $q$\\ <sample solution> $a^{\ast}$\\ <answer> $a$\\ <rubric> $\tau_0$ </rubric>\\ <rubric> $\tau_1$ </rubric>\\ $\vdots$\\ <rubric> $\tau_{K-1}$ </rubric>};
+    \node[grouplbl, anchor=south west] at (0,4.75) {1.~Serialisation};
+    \node[lbl, anchor=north west, text width=32mm] at (0,0.85)
+      {one string. The character positions of the rubric spans are tracked};
+
+    % ============ 2. Kodierung ============
+    \node[boxblue, anchor=north west, text width=25mm, minimum height=27mm] (lm) at (3.90,4.6)
+      {Language model\\[3pt]$L$ transformer blocks\\[3pt]\emph{one} forward pass};
+    \node[grouplbl, anchor=south west] at (3.90,4.75) {2.~Encoding};
+    \node[lbl, anchor=north west, text width=25mm] at (3.90,0.85)
+      {LoRA-adapted. The attention mask can be chosen per layer (Section~\ref{sec:bidir})};
+
+    % ============ 3. Span-Pooling ============
+    \node[boxgray, anchor=north, text width=34mm, minimum height=6mm, font=\scriptsize] (hmat) at (9.05,4.6)
+      {$H \in \mathbb{R}^{T\times d}$};
+    \node[boxplain, anchor=north, text width=34mm, minimum height=8mm, font=\scriptsize] (zrep) at (9.05,3.45)
+      {$z = H[T'-1]$\\sequence representation};
+    \node[boxteal, anchor=north, text width=34mm, minimum height=11mm, font=\scriptsize] (rrep) at (9.05,2.15)
+      {$r_k = H[e_k-1]$\\rubric representations\\$r_0,\dots,r_{K-1}$};
+    \node[grouplbl, anchor=south] at (9.05,4.75) {3.~Span pooling};
+    \node[lbl, anchor=north, text width=34mm] at (9.05,0.85)
+      {pooling at the \emph{last} token of a span, because only there has the entire span entered};
+
+    % ============ 4. Fusion und Scoring ============
+    \node[boxorange, anchor=north, text width=31mm, minimum height=9mm, font=\scriptsize] (fus) at (13.15,4.6)
+      {Fusion $v_k = g(z, r_k)$\\[2pt]\mbox{CONDIFF, CONCAT,} \mbox{DIFF or GATE}};
+    \node[boxgray, anchor=north, text width=31mm, minimum height=8mm, font=\scriptsize] (head) at (13.15,3.30)
+      {shared head $\phi$\\$s_k = w^{\top} v_k + b \in \mathbb{R}$};
+    \node[boxplain, anchor=north, text width=31mm, minimum height=8mm, font=\scriptsize] (soft) at (13.15,2.10)
+      {$p_k = \operatorname{softmax}_k(s_k)$\\$\hat y = \operatorname*{arg\,max}_k\, s_k$};
+    \node[grouplbl, anchor=south] at (13.15,4.75) {4.~Alignment and scoring};
+    \node[lbl, anchor=north, text width=31mm] at (13.15,0.85)
+      {\emph{one} scalar per level. The same vector $w$ for all levels, hence $K$ can vary freely};
+
+    % ============ Verbindungen ============
+    \draw[flow] (ser.east) -- (lm.west);
+    \draw[flow] (lm.east) -- (hmat.west);
+    \draw[flowthin] (7.30,4.30) -- (7.20,4.30) -- (7.20,3.05) -- (zrep.west);
+    \draw[flowthin] (7.30,4.30) -- (7.20,4.30) -- (7.20,1.60) -- (rrep.west);
+    \draw[flowthin] (zrep.east) -- (11.35,3.05) -- (11.35,4.15) -- (fus.west);
+    \draw[flowthin] (rrep.east) -- (11.35,1.60) -- (11.35,4.15) -- (fus.west);
+    \draw[flowthin] (fus.south) -- (head.north);
+    \draw[flowthin] (head.south) -- (soft.north);
+
+  \end{tikzpicture}
+  \caption[Overall architecture of the RUSPAN system]{Processing pipeline of the span-alignment model: serialisation, encoding in one forward pass, pooling of $z$ and $r_k$, fusion, and one scalar per candidate level. The main runs omit question and reference answer (Section~\ref{sec:eingabeformat}).}
+  \label{fig:ruspan-architektur}
+\end{figure}

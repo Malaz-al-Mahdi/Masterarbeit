@@ -1,0 +1,550 @@
+\chapter{Methodology: The RUSPAN System}
+\label{chap:methodik}
+
+This chapter describes the system investigated in this thesis. It follows the architecture of RUSPAN~\cite{sun2026rubric} and uses its implementation. Section~\ref{sec:systemarchitektur} describes the overall architecture, the input format and the extraction of the span representations. Section~\ref{sec:fusionsmechanismen} specifies the four fusion mechanisms compared: CONDIFF, CONCAT, DIFF and GATE. Section~\ref{sec:bidir} describes the partial removal of the causal attention mask. Section~\ref{sec:backbones} presents the backbone models used, Section~\ref{sec:ablationsvarianten} specifies the variants required for the ablation experiments, Section~\ref{sec:methodik-stance} describes the transfer to stance detection, and Section~\ref{sec:trainingskonfiguration} documents the training configuration.
+
+The notation introduced in Chapter~\ref{chap:grundlagen} is used throughout: $H_i \in \mathbb{R}^{T \times d}$ denotes the hidden-state matrix of the last layer, $z_i$ the sequence representation, $r_{i,k}$ the representation of the $k$-th rubric span and $g$ the fusion function. The instance index $i$ is omitted below where it is not needed for disambiguation. Unlike in Chapter~\ref{chap:grundlagen}, positions and layers are counted from $0$ in this chapter, in line with the implementation, and the end of a span denotes the position after its last token.
+
+% =====================================================================
+\section{System Architecture: Span-Alignment Model}
+\label{sec:systemarchitektur}
+
+\subsection*{Overview}
+
+The system implements the architecture family outlined in Section~\ref{sec:rubrik-scoring} in four processing steps:
+
+\begin{enumerate}
+  \item \textbf{Serialisation.} The textual fields of an instance are assembled into a single string, keeping track of the character positions of the answer and of each rubric span.
+  \item \textbf{Encoding.} The sequence is processed by the language model in \emph{one} forward pass. The result is the hidden-state matrix $H \in \mathbb{R}^{T \times d}$.
+  \item \textbf{Span pooling.} The sequence representation $z$ and, for each scoring level $k$, the rubric representation $r_k$ are extracted from $H$.
+  \item \textbf{Alignment and scoring.} Each pair $(z, r_k)$ is combined via the fusion function $g$ and mapped to a scalar $s_k$ by a shared scoring head. A distribution is formed over the scalars and optimised listwise, i.e.\ jointly over all candidate levels of an instance (Equation~\eqref{eq:listwise-loss}).
+\end{enumerate}
+
+The difference from a classifier with a fixed output head lies in step~4. The scoring head maps to \emph{one} scalar per candidate level rather than to a vector of fixed length. The number of outputs is thus determined at run time by the number of rubric spans in the input rather than by the architecture. Figure~\ref{fig:ruspan-architektur} shows the complete processing pipeline.
+
+\input{figures/f_ruspan_architektur}
+
+% ---------------------------------------------------------------------
+\subsection{Input Format}
+\label{sec:eingabeformat}
+
+\subsubsection*{Serialisation with Field Markers}
+
+The fields of an instance are wrapped in XML-like tags and concatenated line by line. For an instance with $K$ scoring levels, the following string is produced:
+
+\begin{quote}\ttfamily
+\textup{\texttt{<question>}} $q$ \textup{\texttt{</question>}}\\
+\textup{\texttt{<sample solution>}} $a^{\ast}$ \textup{\texttt{</sample solution>}}\\
+\textup{\texttt{<answer>}} $a$ \textup{\texttt{</answer>}}\\
+\textup{\texttt{<rubric>}} $\tau_0$ \textup{\texttt{</rubric>}}\\
+\textup{\texttt{<rubric>}} $\tau_1$ \textup{\texttt{</rubric>}}\\
+$\vdots$\\
+\textup{\texttt{<rubric>}} $\tau_{K-1}$ \textup{\texttt{</rubric>}}\\
+\textup{[instruction]}
+\end{quote}
+
+The tags, which RUSPAN adopts from \textcite{ruan2024classifiers}, serve two functions. First, they structure the input for the language model, which is familiar with XML-like markup from pre-training. Second, and essential for the architecture, the closing tags \texttt{</rubric>} provide unique end positions of the rubric spans that can be located in the character stream and at which pooling later takes place.
+
+The order is not arbitrary: the rubrics come \emph{after} all other fields and thus in particular after the student answer. Under causal attention (Section~\ref{sec:attention-masken}), it follows that each rubric representation has seen the preceding input including the student answer. The rubric representation is therefore not the embedding of an isolated text but a \emph{contextualised} representation of the scoring level in view of the answer actually given. This property is the actual mechanism through which the architecture relates answer and criterion.
+
+The candidate levels are serialised in ascending order of the score. The lowest level is thus always in the first position and the highest in the last.
+
+\subsubsection*{Optional Components}
+
+Both the task context (question and reference answer) and the final instruction are configurable and can be omitted. For this thesis, this configuration must be stated explicitly: \textbf{all main runs were carried out without task context and without a final instruction} ($\texttt{add\_context} = \texttt{False}$, $\texttt{add\_suffix} = \texttt{False}$). This is the default setting of the training script of the implementation used. \textcite{sun2026rubric}, by contrast, place question, reference answer and an instruction in the input. The exceptions are the context runs described in Section~\ref{sec:ablation-kontext}, which deliberately lift this restriction. In the main runs, the input actually processed thus consists exclusively of the student answer and the $K$ rubric texts:
+
+\begin{quote}\ttfamily
+\textup{\texttt{<answer>}} $a$ \textup{\texttt{</answer>}}\\
+\textup{\texttt{<rubric>}} $\tau_0$ \textup{\texttt{</rubric>}}\\
+$\vdots$\\
+\textup{\texttt{<rubric>}} $\tau_{K-1}$ \textup{\texttt{</rubric>}}
+\end{quote}
+
+The influence of this decision is not a mere formality but essential for interpreting the results. Without question and reference answer, the sequence representation $z$ must reconstruct the entire basis for assessment from the answer and the rubric texts. In particular, the model does not learn \emph{what} the given answer is responding to. The rubric texts are thus the only task-related information in the input, a circumstance that makes the ablation reported in Section~\ref{sec:rubriktext} particularly sharp: if they are removed as well, only the answer text remains.
+
+\subsubsection*{Tokenisation}
+
+The serialised string is encoded with the tokeniser of the respective backbone. The maximum sequence length is $2\,048$ tokens. Longer inputs are truncated on the right. Shorter sequences within a batch are likewise padded on the right (\emph{right padding}). For the decoder models, the end-of-sequence (EOS) token serves as the padding token. This choice is relevant for pooling and is taken up again in Section~\ref{sec:span-pooling}.
+
+% ---------------------------------------------------------------------
+\subsection{Span Extraction and Pooling}
+\label{sec:span-pooling}
+
+\subsubsection*{Mapping Character to Token Positions}
+
+Serialisation initially yields the spans as character intervals. Since tokenisation does not map character positions to token positions in a length-preserving way, the intervals are translated using the \emph{offset mapping} provided by the tokeniser. For a character interval $[c_{\text{start}}, c_{\text{end}})$, the token start position is determined as the token whose character interval contains $c_{\text{start}}$, and the token end position analogously as the first token whose interval ends at or extends beyond $c_{\text{end}}$. The resulting token spans follow the convention of half-open intervals
+\begin{equation}
+  \text{Span}_k = [\,b_k,\; e_k\,), \qquad b_k, e_k \in \{0, \dots, T\},
+  \label{eq:span-interval}
+\end{equation}
+i.e.\ $e_k$ is the position \emph{after} the last token of the span.
+
+\subsubsection*{Rubric Representations}
+
+For each scoring level $k$, the representation is formed as the state of the \emph{last} token of the corresponding span:
+\begin{equation}
+  r_k = H\bigl[e_k - 1\bigr] \in \mathbb{R}^{d}.
+  \label{eq:rubric-pooling}
+\end{equation}
+The choice of the end position follows directly from causality: under the mask~\eqref{eq:causalmask}, $H[j]$ is a function of all positions $\leq j$. Only at the end position of the span has the entire rubric text entered the representation. Concretely, this position falls on a token of the closing tag \texttt{</rubric>}, which has the additional advantage that the pooling anchor is structurally identical for all levels and all benchmarks.
+
+Alternatively, the implementation supports averaging over all tokens of the span,
+\begin{equation}
+  r_k^{\text{mean}} = \frac{1}{e_k - b_k} \sum_{j=b_k}^{e_k - 1} H[j],
+  \label{eq:rubric-meanpool}
+\end{equation}
+which, however, is not used in the experiments reported here.
+
+\subsubsection*{Sequence Representation}
+
+The sequence representation is formed as the state of the last \emph{valid} token of the sequence. If $m \in \{0,1\}^{T}$ denotes the padding mask and $T' = \sum_{j} m_j$ the actual sequence length (the symbol $L$ being reserved for the number of transformer layers), then with right padding and positions counted from $0$,
+\begin{equation}
+  z = H\bigl[T' - 1\bigr] \in \mathbb{R}^{d}.
+  \label{eq:seq-pooling}
+\end{equation}
+Before pooling, the states at padding positions are set to zero and dropout with rate $0.1$ is applied. Since the rubrics are at the end of the sequence, $z$ has seen the entire input including \emph{all} rubric texts under causal attention. Thus, $z$ is not a pure answer representation but a summary of the entire scoring situation. Since no instruction follows the rubrics in the configuration used here, the last valid token is at the same time the last token of the last rubric span. At inference, the sequence representation $z$ therefore coincides with the representation $r_{K-1}$ of the highest level~\eqref{eq:rubric-pooling}, and for this level the difference term of CONDIFF (Section~\ref{sec:condiff}) is zero. During training, the two differ only by the dropout applied before pooling $z$. Figure~\ref{fig:serialisierung} shows serialisation, span boundaries and pooling anchors together.
+
+\input{figures/f_serialisierung}
+
+\subsubsection*{Distinction from the Answer-Span Representation}
+
+The implementation additionally extracts a representation of the answer span using the same procedure as~\eqref{eq:rubric-pooling}. Apart from the anchor variant in Section~\ref{sec:tconcat}, however, it is not used as the context: all reported fusion mechanisms (Section~\ref{sec:fusionsmechanismen}) combine the rubric representation with the \emph{sequence} representation $z$, not with the answer representation. The alternative, aligning the answer span with the rubric spans, corresponds to the approach of~\textcite{gombert2026rubrics} and serves as a conceptual reference point in this thesis.
+
+\subsubsection*{Handling a Variable Number of Levels}
+
+Since the number of scoring levels $K_i$ varies between instances (cf.\ Chapter~\ref{chap:datensaetze}), the instances of a batch are padded to the maximum number of levels occurring, $K_{\max}$. A validity mask $m^{\text{rub}} \in \{0,1\}^{B \times K_{\max}}$ marks the real levels. The scores of the padding positions are set to $-\infty$ before normalisation and thus contribute neither to the distribution nor to the gradient.
+
+% =====================================================================
+\section{Fusion Mechanisms}
+\label{sec:fusionsmechanismen}
+
+The fusion function $g$ from~\eqref{eq:fusion} combines the sequence representation $z \in \mathbb{R}^d$ with a rubric representation $r_k \in \mathbb{R}^d$ into a vector $v_k$, which a shared linear scoring head, identical for all levels, maps to a scalar:
+\begin{equation}
+  s_k = w^{\top} \operatorname{Dropout}(v_k) + b, \qquad w \in \mathbb{R}^{d_g},\; b \in \mathbb{R},
+  \label{eq:scoring-head}
+\end{equation}
+where $d_g$ is the dimension produced by the respective fusion function and the dropout rate is $0.1$. Using the \emph{same} vector $w$ for all levels is the architectural condition that allows the number of levels to vary freely: the head does not learn a level-specific pattern but a general assessment of the match between scoring situation and criterion description.
+
+The four mechanisms compared differ exclusively in the construction of $v_k$ and thus in the type of interaction modelled. CONCAT, DIFF and CONDIFF correspond to the alignment functions of RUSPAN~\cite{sun2026rubric}. GATE is a multiplicative variant that the implementation also provides but that is not reported there.
+
+A property of the shared linear head~\eqref{eq:scoring-head} must be noted for the interpretation. For CONCAT, the score decomposes into $s_k = w_z^{\top} z + w_r^{\top} r_k + b$. The term $w_z^{\top} z$ is the same for all candidate levels of an instance and cancels in the normalisation over the levels and in the argmax. The same holds for DIFF ($s_k = w^{\top} z - w^{\top} r_k + b$), for CONDIFF ($s_k = (w_1 + w_3)^{\top} z + (w_2 - w_3)^{\top} r_k + b$, with $w_1, w_2, w_3$ acting on the three blocks of~\eqref{eq:condiff}) and for the answer span as anchor (Section~\ref{sec:tconcat}). At inference, these four variants thus each score a linear function of $r_k$, and the anchor has no influence on the prediction. They differ only in their parametrisation and in the dropout noise during training. The variant NO-ALIGN reported by \textcite{sun2026rubric}, which scores $r_k$ alone, belongs to the same function class and is therefore not examined separately. Only GATE combines $z$ and $r_k$ non-linearly. Since $z$ coincides with $r_{K-1}$ at inference, GATE too receives as context the state of the last rubric token, which under causal attention summarises the entire input. No systematic difference is therefore to be expected between CONCAT, DIFF and CONDIFF, and only the comparison with GATE is informative.
+
+% ---------------------------------------------------------------------
+\subsection{CONDIFF: Concatenation with Difference}
+\label{sec:condiff}
+
+CONDIFF concatenates both representations and adds their element-wise difference:
+\begin{equation}
+  v_k^{\text{CONDIFF}} = \bigl[\, z \;\|\; r_k \;\|\; (z - r_k) \,\bigr] \in \mathbb{R}^{3d},
+  \qquad d_g = 3d.
+  \label{eq:condiff}
+\end{equation}
+
+The difference term is motivated by heuristic matching from sentence-pair modelling~\cite{mou2016heuristic, conneau2017infersent, chen2017esim, reimers2019sbert}: if the scoring situation is compatible with the rubric in the dimensions that describe the criterion, the corresponding components of $z - r_k$ are close to zero. The cited works, however, combine such features with a non-linear classifier, often together with $|z - r_k|$ and $z \odot r_k$. With the linear head used here, the difference term adds no expressive power: the part of the head that acts on $z - r_k$ is again a linear combination of $z$ and $r_k$, so that CONDIFF spans the same function class as CONCAT (see above).
+
+The difference term introduces no additional parameters in the fusion step itself. It is a parameter-free transformation. The additional cost arises exclusively in the scoring head, whose input dimension grows from $2d$ to $3d$, which means $d$ additional parameters.
+
+% ---------------------------------------------------------------------
+\subsection{CONCAT: Plain Concatenation as a Baseline}
+\label{sec:concat}
+
+CONCAT dispenses with the difference term and merely concatenates:
+\begin{equation}
+  v_k^{\text{CONCAT}} = \bigl[\, z \;\|\; r_k \,\bigr] \in \mathbb{R}^{2d},
+  \qquad d_g = 2d.
+  \label{eq:concat}
+\end{equation}
+
+CONCAT is designed as an \emph{ablative} baseline: it is identical to CONDIFF in all components (same span extraction, same pooling, same head type, same loss function) and differs only by the absence of $(z - r_k)$. With the linear head, however, both variants span the same function class (Section~\ref{sec:fusionsmechanismen}), so that a difference could only arise from parametrisation and training. Their comparison therefore serves as a control.
+
+% ---------------------------------------------------------------------
+\subsection{DIFF: The Difference as the Sole Input}
+\label{sec:diff}
+
+DIFF is the counterpart of CONCAT: instead of the two representations, the head receives only their element-wise difference,
+\begin{equation}
+  v_k^{\text{DIFF}} = z - r_k \in \mathbb{R}^{d},
+  \qquad d_g = d.
+  \label{eq:diff}
+\end{equation}
+
+Together with CONCAT, DIFF decomposes the construction of CONDIFF into its two components: CONDIFF~\eqref{eq:condiff} contains exactly the components of CONCAT~\eqref{eq:concat} and DIFF~\eqref{eq:diff} at the same time. In terms of construction, the three variants thus decompose CONDIFF completely. With the linear head, however, they span the same function class, so this decomposition concerns their parametrisation rather than what the head can express. Like CONCAT and CONDIFF, DIFF is parameter-free in the fusion step. With $d_g = d$ its head is even smaller than in both.
+
+% ---------------------------------------------------------------------
+\subsection{GATE: Gated Fusion}
+\label{sec:gate}
+
+GATE replaces the concatenative combination with a multiplicative one. An element-wise gate is computed from the rubric representation that modulates the sequence representation. A residual connection and layer normalisation stabilise the result:
+\begin{align}
+  \gamma_k &= \sigma\bigl(W_g\, r_k + b_g\bigr) \in (0,1)^{d},
+  \label{eq:gate-gamma} \\
+  v_k^{\text{GATE}} &= \operatorname{LayerNorm}\bigl(z + z \odot \gamma_k\bigr) \in \mathbb{R}^{d},
+  \qquad d_g = d,
+  \label{eq:gate}
+\end{align}
+with $W_g \in \mathbb{R}^{d \times d}$, $\sigma$ the logistic function and $\odot$ the element-wise product.
+
+The construction is to be read as follows. The gate $\gamma_k$ depends \emph{exclusively} on the rubric and acts as a criterion-specific feature filter: for each dimension of the sequence representation, the rubric decides how strongly this dimension enters the assessment of this level. Features that are irrelevant to the criterion under consideration can be suppressed. The residual term $z$ in~\eqref{eq:gate} ensures that the unfiltered sequence information is retained and the gate contributes only an additive amplification. Since $\gamma_k \in (0,1)^d$, the expression $z + z \odot \gamma_k$ acts as an element-wise scaling of $z$ by factors in $(1,2)$. Layer normalisation absorbs the resulting shift in scale.
+
+Unlike CONDIFF, CONCAT and DIFF, GATE introduces additional parameters in the fusion step: the gate projection $W_g$ with $d^2$ parameters and the normalisation parameters. For $d = 4096$ (Mistral-7B), $W_g$ alone amounts to about $1.7 \cdot 10^{7}$ additional parameters that must be trained in full. Since the fusion modules are not part of the LoRA-adapted backbone but are trained from scratch (Section~\ref{sec:trainingskonfiguration}), GATE is the variant with the most parameters of the four and potentially more prone to overfitting, an aspect that must be taken into account when interpreting the results in Chapter~\ref{chap:experimente}.
+
+\subsection*{Overview}
+
+Figure~\ref{fig:fusion} contrasts three of the four mechanisms schematically (DIFF corresponds to the difference branch of CONDIFF and is not shown separately), and Table~\ref{tab:fusion-vergleich} summarises the key figures of all four.
+
+\input{figures/f_fusion}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The four fusion mechanisms compared. $d$ denotes the model dimension, $d_g$ the input dimension of the scoring head.}
+  \label{tab:fusion-vergleich}
+  \begin{tabular}{@{}llcl@{}}
+    \toprule
+    \textbf{Variant} & \textbf{Construction of $v_k$} & \textbf{$d_g$} & \textbf{Additional parameters} \\
+    \midrule
+    CONCAT  & $[z \,\|\, r_k]$                    & $2d$ & --- \\
+    DIFF    & $z - r_k$                           & $d$  & --- \\
+    CONDIFF & $[z \,\|\, r_k \,\|\, (z - r_k)]$   & $3d$ & --- \\
+    GATE    & $\operatorname{LayerNorm}(z + z \odot \sigma(W_g r_k + b_g))$ & $d$ & $W_g \in \mathbb{R}^{d\times d}$, LayerNorm \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection*{Training Objective}
+
+Irrespective of the fusion mechanism, the scalars $s_k$ are normalised over the valid candidate levels,
+\begin{equation}
+  p_k = \frac{\exp(s_k)}{\sum_{k' \in \mathcal{Y}_i} \exp(s_{k'})},
+  \label{eq:softmax}
+\end{equation}
+and the cross-entropy loss with respect to the reference level $y_i$ is minimised over the training set:
+\begin{equation}
+  \mathcal{L} = -\frac{1}{N} \sum_{i=1}^{N} \log p_{i, y_i}.
+  \label{eq:listwise-loss}
+\end{equation}
+
+This formulation is \emph{listwise}: it assesses all candidate levels of an instance jointly and in competition with one another, instead of treating each answer-rubric pairing in isolation as a binary decision. The gradient pushes the score of the correct level up and the scores of the other levels \emph{of the same instance} down. The model thus learns a relative ranking among the criteria of a concrete task. Formally, \eqref{eq:listwise-loss} is identical to the cross-entropy loss of a classifier, but over an instance-dependent candidate set instead of a fixed label space. The prediction is obtained as the argmax over the candidate levels according to~\eqref{eq:rubric-scoring}.
+
+% =====================================================================
+\section{Bidirectional Attention in Decoder-Only Models}
+\label{sec:bidir}
+
+% ---------------------------------------------------------------------
+\subsection{Motivation}
+\label{sec:bidir-motivation}
+
+The observation developed in Section~\ref{sec:attention-masken} is applied here to the concrete architecture. Under the causal mask, the representations from~\eqref{eq:rubric-pooling} and~\eqref{eq:seq-pooling} are subject to an asymmetry that results from the serialisation order:
+
+\begin{itemize}
+  \item The tokens of the \textbf{student answer} precede all rubrics. They can therefore see \emph{no} rubric. The answer is thus encoded without the model knowing against which criteria it is to be checked.
+  \item The representation $r_k$ of the \textbf{$k$-th rubric} sees the context, the answer and all \emph{preceding} rubrics $r_0, \dots, r_{k-1}$, but not the subsequent ones. The representations of the levels are thus conditioned asymmetrically on one another: the first level is encoded without knowledge of the alternatives, the last with complete knowledge.
+\end{itemize}
+
+Neither asymmetry has a substantive motivation. For the scoring task, the temporal order of the fields is an artefact of serialisation, not a substantive feature: a human rater reads criteria and answer in any order and switches between the two. Removing causality establishes exactly this mutual visibility: the answer tokens can take the criteria into account, and all levels are encoded under the same visibility conditions.
+
+This is countered by the objection discussed in Section~\ref{sec:attention-masken}: the backbone was pre-trained exclusively under a causal mask. A complete removal represents a deviation from the pre-training distribution and can disrupt established mechanisms such as the attention sink~\cite{xiao2024streaming, lin2025lookboth}. Instead of deciding between the two extremes, the implementation used treats the degree of removal as a parameter that can be set in steps of single layers.
+
+% ---------------------------------------------------------------------
+\subsection{Implementation: Partial Removal of the Causal Mask}
+\label{sec:bidir-umsetzung}
+
+\subsubsection*{Layer-Wise Choice of Mask}
+
+Let $L$ be the number of transformer layers of the backbone and $n_{\text{bidir}} \in \{0, \dots, L\}$ the number of layers computing bidirectionally. The bidirectional layers are always chosen as the \emph{top} contiguous group. The layer indices are counted from $0$, in line with the implementation:
+\begin{equation}
+  \mathcal{B} = \bigl\{\, \ell \;:\; L - n_{\text{bidir}} \leq \ell < L \,\bigr\},
+  \label{eq:bidir-set}
+\end{equation}
+and the mask used in layer $\ell$ is
+\begin{equation}
+  M^{(\ell)} =
+  \begin{cases}
+    M^{\text{bidir}}, & \ell \in \mathcal{B}, \\[2pt]
+    M^{\text{causal}}, & \text{otherwise,}
+  \end{cases}
+  \label{eq:bidir-layerwise}
+\end{equation}
+with $M^{\text{bidir}}$ and $M^{\text{causal}}$ according to~\eqref{eq:bidirmask} and~\eqref{eq:causalmask}. The choice of the top layers follows the consideration given in Section~\ref{sec:attention-masken}.
+
+\subsubsection*{Depth of the Intervention}
+
+The intervention is limited to the additive mask term in~\eqref{eq:masked-attention}. In particular, the following remain unchanged:
+\begin{itemize}
+  \item all weights of the backbone, including the projections $W_Q, W_K, W_V, W_O$,
+  \item the positional encoding: RoPE is applied unchanged and the position indices remain the original ones. This is possible because RoPE is defined for every relative distance, although positive distances did not occur in causal pre-training (Section~\ref{sec:self-attention}),
+  \item the computation rule of scaled dot-product attention itself.
+\end{itemize}
+Concretely, only the mask matrix is exchanged for the affected layers: instead of the lower triangular structure, a pure padding mask is passed that makes all valid positions mutually visible. In addition, the causality flag of the affected attention modules is deactivated so that efficient attention implementations do not add a causal mask of their own. The intervention is thus minimal. Last-token pooling remains unchanged, however, although it is motivated by causal attention (Section~\ref{sec:attention-masken}). An observed effect therefore concerns the open mask together with last-token pooling.
+
+\subsubsection*{Parametrisation via a Proportion}
+
+Since the three backbones have different numbers of layers (Section~\ref{sec:backbones}), $n_{\text{bidir}}$ is specified not in absolute terms but via a proportion $\rho$. The conversion follows
+\begin{equation}
+  n_{\text{bidir}}(\rho) =
+  \begin{cases}
+    0, & \rho = 0, \\[2pt]
+    \max\bigl(1,\; \lfloor \rho \cdot L \rfloor\bigr), & 0 < \rho < 1, \\[2pt]
+    \rho, & \rho \geq 1 \;\text{and}\; \rho \in \mathbb{N},
+  \end{cases}
+  \label{eq:bidir-normalize}
+\end{equation}
+i.e.\ values in the open interval $(0,1)$ are interpreted as a proportion of the number of layers and rounded down, while values of $1$ and above are read as an absolute number of layers. Table~\ref{tab:bidir-layers} gives the resulting numbers of layers for the proportions and backbones investigated. Figure~\ref{fig:bidir-schichten} illustrates the split using Llama-3.2-1B as an example.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Number of bidirectional layers $n_{\text{bidir}}$ per backbone according to rule~\eqref{eq:bidir-normalize}, ordered by $n_{\text{bidir}}$ rather than by the nominal value of $\rho$.}
+  \label{tab:bidir-layers}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & \textbf{Llama-3.2-1B} & \textbf{Llama-3.2-3B} & \textbf{Mistral-7B} \\
+    \textbf{$\rho$} & ($L = 16$) & ($L = 28$) & ($L = 32$) \\
+    \midrule
+    $1.0$ & 1  & 1  & 1  \\
+    $0.2$ & 3  & 5  & 6  \\
+    $0.4$ & 6  & 11 & 12 \\
+    $0.6$ & 9  & 16 & 19 \\
+    $0.8$ & 12 & 22 & 25 \\
+    $\rho = L$ & 16 & 28 & 32 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The edge cases deserve explicit mention. For $\rho = 0$, the model is identical to the unchanged decoder. This condition corresponds to the runs without a bidir label. The lower bound $\max(1, \cdot)$ in~\eqref{eq:bidir-normalize} ensures that a non-zero proportion always covers at least one layer. According to~\eqref{eq:bidir-normalize}, the value $\rho = 1$ already falls into the branch of the absolute specification and therefore denotes \emph{one} layer, not the fully bidirectional model. For the latter, $\rho = L$ must be set. To avoid this ambiguity, the following chapters designate the conditions by $n_{\text{bidir}}$ and not by $\rho$.
+
+\subsubsection*{Relation to the Fusion Mechanism}
+
+The variation of $n_{\text{bidir}}$ is orthogonal to the choice of fusion mechanism. To be able to assess both effects separately, the fusion mechanism is fixed to CONDIFF in all runs with varied $n_{\text{bidir}}$. Differences between these runs can thus be attributed exclusively to the attention mask.
+
+% =====================================================================
+\section{Backbone Models}
+\label{sec:backbones}
+
+The architecture is backbone-agnostic: it only requires that the model provides a hidden-state matrix $H \in \mathbb{R}^{T \times d}$ and that token spans can be located in this matrix. Three decoder-only models of different sizes and two encoder models as baselines are investigated.
+
+% ---------------------------------------------------------------------
+\subsection{Llama-3.2-1B/3B}
+\label{sec:llama}
+
+The two smaller backbones come from the Llama~3.2 family. They follow the architecture described for Llama~3~\cite{grattafiori2024llama3}. Their model configuration shows the same characteristics, including eight key-value heads and the RoPE base $500\,000$. They are decoder-only transformers with a pre-norm structure, RMS normalisation~\cite{zhang2019rmsnorm}, SwiGLU feed-forward layers~\cite{shazeer2020glu}, grouped-query attention and RoPE as positional encoding~\cite{su2024roformer}. The 1B variant has $16$ layers with a model dimension of $d = 2048$, the 3B variant $28$ layers with $d = 3072$. Both are used as pre-trained base models, not in the instruction-tuned variants used by \textcite{sun2026rubric}.
+
+The size difference between the two variants is of particular interest for this thesis: it makes it possible to examine whether the effectiveness of the fusion mechanisms and of bidirectional attention depends on the capacity of the backbone. Before the analysis of the linear head in Section~\ref{sec:fusionsmechanismen}, it was moreover expected that a fusion mechanism with many parameters such as GATE carries relatively more weight in smaller backbones. Measured against the LoRA parameters, however, GATE adds about $9$ to $10\,\%$ on all three backbones, so the number of parameters does not support this expectation.
+
+% ---------------------------------------------------------------------
+\subsection{Mistral-7B}
+\label{sec:mistral}
+
+The largest backbone is Mistral-7B-v0.1~\cite{jiang2023mistral} with $32$ layers and a model dimension of $d = 4096$. The model likewise uses pre-norm, RMS normalisation, SwiGLU and RoPE, supplemented by grouped-query attention and sliding-window attention for efficiency on long sequences.
+
+It is integrated via the same extension as Llama: the layer-wise choice of mask according to~\eqref{eq:bidir-layerwise} is implemented identically for both model families, so that the bidir conditions are comparable across all three decoder backbones.
+
+% ---------------------------------------------------------------------
+\subsection{BERT/RoBERTa as Encoder Baselines}
+\label{sec:encoder-baseline}
+
+BERT-base-uncased~\cite{devlin2019bert} and RoBERTa-base~\cite{liu2019roberta} serve as baselines. Both are encoder-only models with $12$ layers and $d = 768$ that already compute fully bidirectionally during pre-training. They thus make it possible to answer an obvious question: if bidirectional visibility is advantageous for the task, how does a model perform that possesses this property from the outset, albeit with lower capacity and without the world knowledge of large language models?
+
+In the implementation used, the span-alignment architecture is adopted unchanged for the encoder baselines. Only the serialisation is adapted. Since the encoder tokenisers have not been pre-trained with XML-like tags as structural separators, the fields are instead separated by the model's own \texttt{[SEP]} token, and the rubric span is defined so that it includes the following \texttt{[SEP]} token. The pooling anchor according to~\eqref{eq:rubric-pooling} thus falls on this separator, which takes over the structural role of the closing tag \texttt{</rubric>}. The fusion mechanisms, the scoring head and the loss function remain identical, so that the comparison between encoder and decoder backbones keeps the architecture constant.
+
+% =====================================================================
+\section{Variants for the Ablation Experiments}
+\label{sec:ablationsvarianten}
+
+In addition to the four fusion mechanisms and the variation of the attention mask, five further configurations are evaluated in Chapter~\ref{chap:experimente}. Four of them do not serve to improve the system but to attribute observed performance to individual components. The fifth tests the transferability of a trained model between benchmarks. This section specifies them.
+
+\subsection{Fixed Classification Head as a Baseline}
+\label{sec:seqclass}
+
+The most basic baseline condition dispenses with span alignment entirely. The input is serialised and encoded unchanged, and the sequence representation $z$ is also formed according to~\eqref{eq:seq-pooling}. However, the rubric representations $r_k$ are not included in the scoring. Instead, a single linear map
+\begin{equation}
+  \bigl(s_0, \dots, s_{C-1}\bigr)^{\top} = W_{\text{cls}}\, \operatorname{Dropout}(z) + b_{\text{cls}},
+  \qquad W_{\text{cls}} \in \mathbb{R}^{C \times d},
+  \label{eq:seqclass-head}
+\end{equation}
+maps the sequence representation directly to $C$ logits, and the ordinary cross-entropy loss over the fixed label space is optimised. This variant thus corresponds exactly to the classical formulation~\eqref{eq:classic-scoring} from Section~\ref{sec:asag-definition}.
+
+Two properties are essential for the evaluation. First, the model still \emph{sees} the rubric texts: they are part of the serialised input and enter $z$ via causal attention. They are merely not read out as spans. A comparison of this variant with span alignment therefore measures the contribution of explicit span extraction, not that of the rubric information (Section~\ref{sec:analyse-rq1}). Second, \eqref{eq:seqclass-head} presupposes a number of levels $C$ that is constant across all instances. On ASAP-SAS, whose number of levels varies between three and four depending on the task (Chapter~\ref{chap:datensaetze}), the head therefore has $C = 4$ outputs. For the three-level tasks, the logit of the unused level is set to a large negative value before the softmax, so that this level is never predicted and receives no probability mass in the loss.
+
+\subsection{Ablation of the Rubric Texts}
+\label{sec:ablation-rubrik}
+
+For the ablation, all rubric texts are removed from the instance before serialisation. The input then consists only of those fields that remain according to the task-context configuration. Since the rubric spans thus disappear, this condition can only be combined with the fixed classification head from Section~\ref{sec:seqclass}. The implementation enforces this. All other components (backbone, LoRA configuration, pooling, head, loss function and all hyperparameters) remain unchanged, so that an observed difference can be attributed solely to the presence of the rubric texts.
+
+\subsection{Variation of the Task Context}
+\label{sec:ablation-kontext}
+
+As documented in Section~\ref{sec:eingabeformat}, the main runs of this thesis contain neither question nor reference answer. To separate the contribution of the rubric texts from that of the task description, this restriction is lifted in a dedicated experiment: question and reference answer are prepended to the serialisation, and everything else remains unchanged. In combination with the ablation from Section~\ref{sec:ablation-rubrik}, this yields a full $2\times 2$ design over the availability of both information sources, which is trained with the fixed head for Llama-3.2-1B and Llama-3.2-3B on Beetle and SciEntsBank and evaluated in Section~\ref{sec:rubriktext}. In addition, span alignment with CONDIFF, GATE and full bidirectionality was trained with task context for both Llama sizes (Section~\ref{sec:analyse-kontext-architektur}). For these conditions and the fixed head with context, seeds $3$ and $4$ were added. On ASAP-SAS, CONDIFF with Llama-3.2-1B was trained with task context and evaluated both in-domain and in the transfer to Beetle and SciEntsBank (Section~\ref{sec:analyse-transfer}). This allows span alignment and fixed head to be compared under the same input as in \textcite{sun2026rubric} as well (Section~\ref{sec:analyse-rq1}). Table~\ref{tab:eingabebedingungen} lists the fields of all conditions.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Input fields of the conditions with Llama-3.2-1B and Llama-3.2-3B on Beetle and SciEntsBank. Context: question and reference answer. Last two columns: architectures trained in this condition.}
+  \label{tab:eingabebedingungen}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Condition} & \textbf{Context} & \textbf{Rubric texts} & \textbf{Answer} & \textbf{Span alignment} & \textbf{Fixed head} \\
+    \midrule
+    Main runs              & no  & yes & yes & yes & yes \\
+    Without rubric text    & no  & no  & yes & --- & yes \\
+    Context only           & yes & no  & yes & --- & yes \\
+    Context and rubric     & yes & yes & yes & yes & yes \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Answer Span as the Anchor of the Fusion}
+\label{sec:tconcat}
+
+The mechanisms specified in Section~\ref{sec:fusionsmechanismen} consistently use the sequence representation $z$ as the anchor. To test this design decision, a variant is investigated that uses the representation of the answer span instead. It is formed using the same procedure as the rubric representations, i.e.\ as the state of the last token of the answer span,
+\begin{equation}
+  t = H\bigl[e_{\text{ans}} - 1\bigr] \in \mathbb{R}^{d},
+  \label{eq:answer-pooling}
+\end{equation}
+and replaces $z$ in the fusion:
+\begin{equation}
+  v_k^{\text{t-concat}} = \bigl[\, t \;\|\; r_k \,\bigr] \in \mathbb{R}^{2d}.
+  \label{eq:tconcat}
+\end{equation}
+The variant is thus the exact counterpart of CONCAT~\eqref{eq:concat} with the anchor exchanged. With the linear head, however, the anchor term cancels across the levels (Section~\ref{sec:fusionsmechanismen}), so that no difference is to be expected and the comparison serves as a control. In terms of content, the two quantities differ in the context they have seen: under the causal mask, $t$ precedes all rubric texts and does not know them, whereas $z$ is at the end of the sequence and has seen all levels. With the answer span as the anchor, this variant takes up the approach of~\textcite{gombert2026rubrics}. It differs from it in three respects. There, a bidirectional encoder processes rubric texts and answer, so that the representation of the answer has seen the rubric texts, whereas here, under the causal mask, it has not. In addition, the spans there are averaged over their tokens rather than pooled at the last token, and answer and rubric are combined bilinearly rather than by concatenation (Section~\ref{sec:related-fusion}). It is evaluated in Section~\ref{sec:analyse-anker}.
+
+\subsection{Transfer Between Benchmarks}
+\label{sec:ablation-transfer}
+
+In all configurations described so far, training and testing take place on the same benchmark. The transfer variant separates the two: training and model selection take place on ASAP-SAS only, and testing is carried out without further training on all test splits of Beetle and SciEntsBank. Architecture, fusion (CONDIFF), mask (causal) and all hyperparameters correspond to the main runs. In particular, the input contains no task context, apart from a repetition with Llama-3.2-1B (Section~\ref{sec:ablation-kontext}), and the rubric-independent mask with which \textcite{sun2026rubric} improve transfer to held-out benchmarks is not used. In the implementation used, it is available only together with scoring the rubric representations directly, without fusion. With a linear head, this scoring corresponds to CONDIFF at inference (Section~\ref{sec:fusionsmechanismen}). The mask was not used because it would have required a separate series of transfer runs. At test time, each instance contains the rubric texts of the target benchmark. Thanks to the variable candidate set (Section~\ref{sec:span-pooling}), the model scores it against their levels without adapting the scoring head. The fixed classification head with four outputs and a mask from Section~\ref{sec:seqclass} could technically be applied to the three-level target benchmarks as well. This control was not run. In addition, the reverse direction is tested with Llama-3.2-1B: training and model selection on Beetle or SciEntsBank, testing on ASAP-SAS. The evaluation follows in Section~\ref{sec:analyse-transfer}.
+
+% =====================================================================
+\section{Transfer to Stance Detection}
+\label{sec:methodik-stance}
+
+For RQ3, span alignment is applied to stance detection in tweets without changing the architecture (Section~\ref{sec:stance-daten}). The mapping onto the input format from Section~\ref{sec:eingabeformat} is direct: the tweet takes the place of the student answer, and the three class descriptions are placed in the input like rubric levels and read out as spans. In the data, the target takes the place of the question. As in the ASAG main runs, however, the input contains no further context, so the target is known to the model only through the class descriptions, which mention its name. \textcite{sun2026rubric} already apply RUSPAN to this dataset (in the appendix there). Their set-up differs in three respects: the backbones are the instruction-tuned variants, the target is a separate field of the input, and the class descriptions are short phrases. In addition, learning rate, checkpoint selection, number of runs and the final instruction of the input differ as in the ASAG comparison (Section~\ref{sec:analyse-rq1}). The experiment in this thesis repeats the transfer with three random seeds and the evaluation rule from Section~\ref{sec:seedvarianz}.
+
+Three conditions are investigated that correspond to the comparisons from RQ1:
+\begin{enumerate}
+  \item \textbf{span alignment} with CONDIFF and causal attention,
+  \item the \textbf{fixed classification head} from Section~\ref{sec:seqclass}, whose input contains the class descriptions,
+  \item the same fixed head \textbf{without class descriptions}, corresponding to the ablation from Section~\ref{sec:ablation-rubrik}. The model then sees only the tweet.
+\end{enumerate}
+As in Section~\ref{sec:analyse-rq1}, the first comparison measures the value of the explicit extraction as spans, the second the value of the class descriptions themselves.
+
+The backbones are Llama-3.2-1B and Llama-3.2-3B. Learning rate, batch size, number of epochs, LoRA configuration and model selection correspond to the ASAG main runs (Section~\ref{sec:trainingskonfiguration}), and each condition is trained with the three random seeds $114\,514$, $1$ and $2$. Since the three stances do not form an ordinal scale, Macro-$F_1$ is the primary metric. In addition, $F_{\text{avg}}$ is reported, the mean of the $F_1$ values of \emph{Against} and \emph{Favor}, which is customary as the main metric in stance detection~\cite{mohammad2016semeval}. QWK is given for completeness but is not to be interpreted here.
+
+% =====================================================================
+\section{Training Configuration}
+\label{sec:trainingskonfiguration}
+
+\subsection*{Parameter-Efficient Fine-Tuning}
+
+The backbones are not fine-tuned in full but adapted using LoRA~\cite{hu2022lora} (cf.\ Section~\ref{sec:lora}). The configuration uses rank $r = 64$ and scaling factor $\alpha = 64$, which according to~\eqref{eq:lora-forward} yields an effective scaling factor of $\alpha/r = 1$. The LoRA dropout rate is $0.1$. Bias terms are not adapted. Adapters are applied to \emph{all} linear modules of the transformer blocks, i.e.\ for the Llama and Mistral backbones to the four attention projections $W_Q, W_K, W_V, W_O$ and to the three projections of the SwiGLU feed-forward layer.
+
+The architecture-specific components, i.e.\ the gate projection and layer normalisation of the GATE variant and the scoring head~\eqref{eq:scoring-head}, are excluded from the LoRA adaptation. They are not part of the pre-trained backbone, are randomly initialised and are trained in full.
+
+\subsection*{Optimisation}
+
+Table~\ref{tab:hyperparameter} summarises the training configuration. Optimisation uses AdamW. For the decoder backbones, a memory-efficient paged variant in 32-bit precision is used, for the encoder baselines the standard implementation. The learning rate of $5 \cdot 10^{-5}$ is the rate that \textcite{sun2026rubric} use for the larger backbones Mistral-7B and Llama-3.1-8B. It is also the highest of the rates recommended for the full fine-tuning of BERT~\cite{devlin2019bert}, a recommendation that does not carry over directly to LoRA. Section~\ref{sec:analyse-modellgroesse} therefore reports a cross-check at a higher rate. The rate follows a cosine schedule with a short warm-up phase. The decoder backbones compute in \texttt{bfloat16} during training and inference and additionally use gradient checkpointing to reduce the memory required for activations. The encoder baselines compute in 32-bit floating-point precision.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Training configuration of the decoder runs. The deviations of the encoder baselines are described in the following subsection.}
+  \label{tab:hyperparameter}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} \\
+    \midrule
+    LoRA rank $r$ / scaling $\alpha$    & $64$ / $64$ \\
+    LoRA dropout                        & $0.1$ \\
+    LoRA target modules                 & all linear modules \\
+    \midrule
+    Batch size (per device)             & $4$ \\
+    Gradient accumulation               & $4$ \\
+    Effective batch size                & $16$ \\
+    Maximum number of epochs            & $5$ \\
+    Learning rate                       & $5 \cdot 10^{-5}$ \\
+    Learning rate schedule              & cosine \\
+    Warm-up ratio                       & $0.01$ \\
+    Weight decay                        & $0.01$ \\
+    Adam-$\varepsilon$                  & $10^{-8}$ \\
+    Gradient clipping (norm)            & $1.0$ \\
+    Dropout (fusion / scoring head)     & $0.1$ \\
+    Numerical format                    & \texttt{bfloat16} \\
+    \midrule
+    Maximum sequence length             & $2\,048$ tokens \\
+    Task context (question, reference answer) & not included (context runs: included) \\
+    Final instruction                   & not included \\
+    Random seeds                        & $114\,514$ (reference), $1$, $2$ (partly $3$ to $7$, Table~\ref{tab:einzel-5}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection*{Deviating Configuration of the Encoder Baselines}
+
+The encoder backbones are not trained in the same configuration as the decoder models. Since BERT and RoBERTa have a maximum context length of $512$ tokens, the limit of $2\,048$ tokens used for the decoders is not applicable to them. Inputs are therefore truncated to $512$ tokens. With the serialisation used here, the truncation only takes effect on Beetle, where some questions have long rubric texts. It cuts off the end of the input, where the rubric texts are located, for RoBERTa in $62$ of the $3\,546$ training instances and in $7$ UA and $201$ UQ test instances, and for BERT in $200$ UQ test instances. On SciEntsBank and ASAP-SAS, all inputs remain below $512$ tokens. Furthermore, the encoders are trained for ten instead of five epochs and undergo full fine-tuning without LoRA, since their number of parameters readily allows this. They compute in 32-bit floating-point precision, with a batch size of $16$ and without gradient accumulation.
+
+For both encoders, the learning rates $1 \cdot 10^{-5}$, $2 \cdot 10^{-5}$ and $5 \cdot 10^{-5}$ were trained on Beetle and SciEntsBank with three seeds each (Table~\ref{tab:lr-sweep}). The rate is selected per encoder and benchmark by the mean validation accuracy over the seeds, i.e.\ by the same criterion as the checkpoint and not on the test split. This yields $1 \cdot 10^{-5}$ for RoBERTa on both benchmarks and for BERT on Beetle. These groups enter Table~\ref{tab:encoder-vs-llm}. At the higher rates, the encoders become unstable. At $5 \cdot 10^{-5}$, two of the three RoBERTa runs on Beetle and all runs on SciEntsBank collapse to chance level, as do all three BERT runs on Beetle. At $2 \cdot 10^{-5}$, one RoBERTa run on SciEntsBank collapses. BERT remains at chance level on SciEntsBank at every rate and with every seed, so this row of Table~\ref{tab:encoder-vs-llm} is not interpreted. A check run showed that the encoder runs with seed $114\,514$ do not reproduce earlier single runs with the same seed, since they stem from a different software environment. All three runs of a group in Table~\ref{tab:lr-sweep} therefore stem from the same environment, with one exception: for BERT at $5 \cdot 10^{-5}$ on SciEntsBank, the run with seed $114\,514$ stems from the earlier environment. This group remains at chance level like all BERT runs on SciEntsBank. On ASAP-SAS, each encoder was trained once.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Learning-rate variation of the encoder baselines (CONDIFF): validation accuracy and QWK on the test splits. Means over three seeds, ranges in parentheses. Bold: rate selected by validation accuracy.}
+  \label{tab:lr-sweep}
+  \begin{tabular}{@{}lllccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Benchmark} & & $1 \cdot 10^{-5}$ & $2 \cdot 10^{-5}$ & $5 \cdot 10^{-5}$ \\
+    \midrule
+    RoBERTa-base & Beetle & Val.\ acc. & \textbf{0.758} & 0.745 & 0.554 \\
+                 &        & UA & 0.723 (0.054) & 0.713 (0.054) & 0.242 (0.701) \\
+                 &        & UQ & 0.365 (0.057) & 0.358 (0.209) & 0.128 (0.417) \\
+    \addlinespace
+                 & SciEntsBank & Val.\ acc. & \textbf{0.742} & 0.643 & 0.401 \\
+                 &             & UA & 0.649 (0.020) & 0.450 (0.655) & $-0.006$ (0.047) \\
+                 &             & UQ & 0.483 (0.022) & 0.319 (0.525) & $-0.008$ (0.024) \\
+                 &             & UD & 0.447 (0.013) & 0.308 (0.476) & 0.006 (0.024) \\
+    \addlinespace
+    BERT-base & Beetle & Val.\ acc. & \textbf{0.651} & 0.624 & 0.423 \\
+              &        & UA & 0.536 (0.259) & 0.533 (0.338) & $-0.034$ (0.045) \\
+              &        & UQ & 0.223 (0.209) & 0.250 (0.262) & 0.020 (0.041) \\
+    \addlinespace
+              & SciEntsBank & Val.\ acc. & 0.386 & 0.405 & \textbf{0.410} \\
+              &             & UA & $-0.085$ (0.041) & 0.023 (0.032) & 0.001 (0.045) \\
+              &             & UQ & $-0.041$ (0.128) & 0.023 (0.088) & $-0.007$ (0.088) \\
+              &             & UD & $-0.022$ (0.072) & 0.011 (0.046) & $-0.007$ (0.016) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+These differences must be taken into account when interpreting the encoder-decoder comparison: the comparison keeps the \emph{architecture} constant (serialisation, span pooling, fusion mechanism, scoring head and loss function are identical), but not all optimisation conditions.
+
+\subsection*{Model Selection and Validation}
+
+Since the three benchmarks do not provide an official development split, $10\,\%$ of the training split is randomly held out as a validation set. The split uses a fixed random seed and is therefore identical across all runs. Evaluation on this set takes place after each epoch. Accuracy serves as the selection criterion. The checkpoint with the highest value is loaded at the end of training and used for test evaluation. In addition, an early-stopping criterion ends training if the validation performance does not improve for three consecutive epochs.
+
+That model selection uses accuracy rather than the primarily reported metrics QWK or Macro-$F_1$ is a property of the configuration used. It must be taken into account when interpreting the results, since under imbalanced label distributions (cf.\ Chapter~\ref{chap:datensaetze}) accuracy can favour checkpoints that perform well on frequent levels and poorly on rare ones.
+
+\subsection*{Evaluation Protocol}
+
+Test evaluation takes place on the splits described in Chapter~\ref{chap:datensaetze}. The metrics defined in Section~\ref{sec:asag-metriken} are reported: Quadratic Weighted Kappa with the quadratic weight matrix~\eqref{eq:qwkweights}, Macro-$F_1$~\eqref{eq:macrof1} and accuracy~\eqref{eq:accuracy}. They are computed jointly over all test instances of a split. On ASAP-SAS, QWK is thus computed over all ten items jointly and not as the mean of the item-wise values that is customary for this benchmark~\cite{hewlett2012asapsas}. The pooled value is higher (for CONDIFF with Llama-3.2-1B in the run with seed $114\,514$, $0.818$ pooled versus $0.752$ as the mean over the items, Table~\ref{tab:asap-peritem}), so the absolute values on ASAP-SAS are not directly comparable with published results. In addition, the metrics are computed and logged separately for each task, which allows a differentiated evaluation in particular for ASAP-SAS with its ten heterogeneous tasks (cf.\ Chapter~\ref{chap:experimente}).
+
+Data collection took place in two stages. In the first stage, each configuration was trained once with the reference seed $114\,514$. These runs cover the entire space of the investigation and serve as an overview. In the second stage, those configurations on which the substantive statements of this thesis rest were additionally repeated with seeds $1$ and $2$. Across all benchmarks, backbones, variants and splits, this yields $122$ cells with three runs each, excluding the transfer runs. The later runs with task context for span alignment and for the $2\times 2$ design with Llama-3.2-3B, the runs on DIFF and t-concat with Llama-3.2-1B and the learning-rate variation of the encoders add a further $23$, $10$ and $30$ cells. The context runs of the fixed head with Llama-3.2-1B were trained earlier and belong to the $122$ cells. One group was extended to eight seeds to check the noise threshold (Section~\ref{sec:seedvarianz}).
+
+\begin{table}[!tb]
+  \centering
+  \small
+  \caption{Reference groups of Llama-3.2-3B per comparison. First round: group of the first training round. Later: retrained on the machine of the compared groups. Backbones: the text also reports the comparison with the later group.}
+  \label{tab:referenzgruppen}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Comparison} & \textbf{Reference group} & \textbf{Table} \\
+    \midrule
+    Span alignment vs.\ fixed head, Beetle & CONDIFF, first round & \ref{tab:rq1} \\
+    Span alignment vs.\ fixed head, SciEntsBank & CONDIFF, later & \ref{tab:rq1} \\
+    Span alignment vs.\ fixed head, ASAP-SAS & CONDIFF, later & \ref{tab:rq1-asap} \\
+    Context gain of span alignment & CONDIFF, later & \ref{tab:rq1-kontext} \\
+    Fusion and mask with task context & CONDIFF with context, later & \ref{tab:kontext-architektur} \\
+    Full bidirectionality & CONDIFF, later & \ref{tab:bidirfull} \\
+    Fusion variants & CONDIFF, first round & \ref{tab:fusion-condiff-concat} \\
+    Anchor (t-concat) & CONCAT, first round & \ref{tab:anker} \\
+    Backbones, learning rate & CONDIFF, first round & \ref{tab:modellgroesse} \\
+    Transfer from ASAP-SAS & CONDIFF, first round & \ref{tab:transfer} \\
+    Context gain of the fixed head, Beetle & fixed head without context, first round & \ref{tab:beetle2x2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+This two-stage design carries through to the evaluation: single runs are reported in Chapter~\ref{chap:experimente} for documentation only, whereas every substantive statement rests on means over three seeds and is checked against the noise threshold determined in Section~\ref{sec:seedvarianz}. Where possible, the three runs of a group come from the same software environment, since a change of environment represents a separate source of disturbance that is independent of the random seed (Section~\ref{sec:seedvarianz}). Most runs used PyTorch 2.11.0, transformers 4.57.6 and PEFT 0.20.0. Seeds $1$ and $2$ of eight groups had first been trained with transformers 5.16.1: on Beetle, full bidirectionality and t-concat with Llama-3.2-3B, on SciEntsBank, the fixed head with and without rubric text with Llama-3.2-1B and full bidirectionality, the fixed head with and without rubric text and t-concat with Llama-3.2-3B. These eight groups were trained again with transformers 4.57.6. The earlier runs enter only the comparison of the two versions (Section~\ref{sec:seedvarianz}). Runs repeated on another machine were bitwise identical in some cases but not in general, with either Llama size (Section~\ref{sec:seedvarianz}). For comparisons of Llama-3.2-3B with a retrained group, the reference group was therefore trained again on the same machine where needed. This applies to CONDIFF with and without task context, to the fixed head with task context and to CONDIFF on ASAP-SAS as the reference for the fixed head there, which was trained for both Llama sizes on one machine. Two comparisons on Beetle, of t-concat and of the fixed head with task context, are exceptions and use a group from the first training round (Tables~\ref{tab:anker} and~\ref{tab:beetle2x2}). Table~\ref{tab:referenzgruppen} lists the reference groups of Llama-3.2-3B. The means of the two versions of CONDIFF without context differ by at most $0.025$ QWK. With Llama-3.2-1B, comparisons with retrained groups use CONDIFF from the first training round, except on ASAP-SAS. How the verdicts change with the group retrained later is reported in Section~\ref{sec:cluster-bootstrap}. In total, there are $480$ training runs, including stance detection, repetitions and failed runs.

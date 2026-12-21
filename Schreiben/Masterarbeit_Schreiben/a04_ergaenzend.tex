@@ -1,0 +1,161 @@
+% Belegtabellen zu Kapitel 5: Einzellaeufe und Vergleiche mit abweichendem Urteil.
+\chapter{Ergänzende Tabellen}
+\label{app:ergaenzend}
+
+Die Tabellen~\ref{tab:asap-fusion} bis~\ref{tab:beetle-bidir} enthalten die Einzelläufe zu den Fusionsmechanismen auf ASAP-SAS und zur anteiligen Aufhebung der kausalen Maske (Abschnitte~\ref{sec:analyse-fusion} und~\ref{sec:analyse-bidir}). Die Tabellen~\ref{tab:metrik} bis~\ref{tab:metrik-rq2} führen die $55$ Vergleiche auf, deren Urteil unter QWK und Macro-$F_1$ verschieden ausfällt (Abschnitt~\ref{sec:metrikrobustheit}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): Fusionsmechanismen bei kausaler Attention. Einzelläufe, Saat $114\,514$. Fett: höchster Wert je Spalte.}
+  \label{tab:asap-fusion}
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Llama-3.2-1B}} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B}} & \multicolumn{3}{c}{\textbf{Mistral-7B}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+    & QWK & $F_1$ & Acc & QWK & $F_1$ & Acc & QWK & $F_1$ & Acc \\
+    \midrule
+    CONDIFF & 0{,}818 & 0{,}729 & 0{,}767 & 0{,}838 & 0{,}762 & 0{,}786 & \textbf{0{,}860} & \textbf{0{,}803} & \textbf{0{,}809} \\
+    CONCAT  & 0{,}828 & \textbf{0{,}750} & \textbf{0{,}781} & \textbf{0{,}842} & \textbf{0{,}769} & \textbf{0{,}796} & 0{,}855 & 0{,}788 & 0{,}800 \\
+    GATE    & \textbf{0{,}829} & \textbf{0{,}750} & 0{,}777 & 0{,}841 & 0{,}765 & 0{,}789 & 0{,}858 & 0{,}790 & 0{,}801 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ASAP-SAS (UA): Attention-Maske bei CONDIFF, sortiert nach der Zahl bidirektionaler Schichten $n_{\text{bidir}}$. Einzelläufe, Saat $114\,514$. Drei Saaten in den Tabellen~\ref{tab:bidirfull}, \ref{tab:bidirfull-1b} und~\ref{tab:bidirfull-7b}. Fett: höchster Wert je Spalte.}
+  \label{tab:asap-bidir}
+  \begin{tabular}{@{}lrccrccrcc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Llama-3.2-1B} ($L=16$)} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B} ($L=28$)} & \multicolumn{3}{c}{\textbf{Mistral-7B} ($L=32$)} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+    Bedingung & $n_{\text{bidir}}$ & QWK & $F_1$ & $n_{\text{bidir}}$ & QWK & $F_1$ & $n_{\text{bidir}}$ & QWK & $F_1$ \\
+    \midrule
+    $0$ (kausal) & 0  & 0{,}818 & 0{,}729 & 0  & 0{,}838 & 0{,}762 & 0  & \textbf{0{,}860} & \textbf{0{,}803} \\
+    $1$ & 1  & 0{,}821 & 0{,}743 & 1  & \textbf{0{,}843} & \textbf{0{,}773} & 1  & 0{,}849 & 0{,}782 \\
+    $\lfloor 0{,}2L \rfloor$ & 3  & 0{,}822 & 0{,}745 & 5  & 0{,}836 & 0{,}764 & 6  & 0{,}851 & 0{,}784 \\
+    $\lfloor 0{,}4L \rfloor$ & 6  & 0{,}822 & 0{,}738 & 11 & 0{,}834 & 0{,}765 & 12 & 0{,}845 & 0{,}783 \\
+    $\lfloor 0{,}6L \rfloor$ & 9  & 0{,}819 & 0{,}744 & 16 & 0{,}834 & 0{,}765 & 19 & 0{,}855 & 0{,}792 \\
+    $\lfloor 0{,}8L \rfloor$ & 12 & 0{,}823 & 0{,}748 & 22 & 0{,}839 & 0{,}767 & 25 & 0{,}847 & 0{,}787 \\
+    $L$ (vollst.) & 16 & \textbf{0{,}825} & \textbf{0{,}754} & 28 & 0{,}840 & 0{,}770 & 32 & 0{,}853 & 0{,}782 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Beetle und SciEntsBank, Llama-3.2-1B: Attention-Maske bei CONDIFF, QWK, sortiert nach $n_{\text{bidir}}$. Einzelläufe, Saat $114\,514$. Die entsprechenden Einzelläufe von Llama-3.2-3B und Mistral-7B sind nicht aufgeführt. Kausale Referenz: erster Lauf mit Saat $114\,514$ (Abschnitt~\ref{sec:seedvarianz}), aus derselben Trainingsrunde wie die Läufe mit veränderter Maske. Fett: höchster Wert je Spalte.}
+  \label{tab:beetle-bidir}
+  \begin{tabular}{@{}lrccrccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{Beetle, Llama-3.2-1B}} & \multicolumn{4}{c}{\textbf{SciEntsBank, Llama-3.2-1B}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-8}
+    Bedingung & $n_{\text{bidir}}$ & UA & UQ & $n_{\text{bidir}}$ & UA & UQ & UD \\
+    \midrule
+    $0$ (kausal) & 0  & 0{,}696 & 0{,}532 & 0  & \textbf{0{,}705} & \textbf{0{,}582} & 0{,}572 \\
+    $1$ & 1  & 0{,}707 & \textbf{0{,}544} & 1  & 0{,}691 & 0{,}547 & 0{,}558 \\
+    $\lfloor 0{,}2L \rfloor$ & 3  & 0{,}711 & 0{,}526 & 3  & 0{,}697 & 0{,}551 & 0{,}555 \\
+    $\lfloor 0{,}4L \rfloor$ & 6  & 0{,}691 & 0{,}472 & 6  & 0{,}683 & 0{,}571 & 0{,}561 \\
+    $\lfloor 0{,}6L \rfloor$ & 9  & 0{,}724 & 0{,}503 & 9  & 0{,}681 & 0{,}533 & 0{,}541 \\
+    $\lfloor 0{,}8L \rfloor$ & 12 & \textbf{0{,}750} & 0{,}413 & 12 & 0{,}704 & 0{,}567 & \textbf{0{,}589} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Paarvergleiche mit drei Saaten, deren Urteil sich zwischen QWK und Macro-$F_1$ unterscheidet. $\Delta$: erste minus zweite Bedingung, \enquote{---}: nicht nachweisbar, Kontext: Frage und Musterlösung.}
+  \label{tab:metrik}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Abschn.} & \textbf{Vergleich} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Urteil} & \textbf{$\Delta$ $F_1$} & \textbf{Urteil} \\
+    \midrule
+    \ref{sec:analyse-rq1} & Beetle 1B: Span-Alignment gegen festen Kopf & UQ & $+0{,}054$ & --- & $+0{,}044$ & Effekt \\
+    \ref{sec:analyse-rq1} & Beetle 7B: Span-Alignment gegen festen Kopf & UQ & $+0{,}003$ & --- & $-0{,}013$ & Hinweis \\
+    \ref{sec:analyse-rq1} & SciEntsBank 7B: Span-Alignment gegen festen Kopf & UA & $-0{,}010$ & --- & $-0{,}013$ & Hinweis \\
+    \ref{sec:analyse-rq1} & SciEntsBank 1B: Span-Alignment gegen festen Kopf & UD & $+0{,}014$ & --- & $+0{,}019$ & Effekt \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B: Span-Alignment gegen festen Kopf & UD & $-0{,}026$ & Effekt & $+0{,}014$ & Effekt \\
+    \ref{sec:analyse-rq1} & SciEntsBank 1B mit Kontext: Span-Alignment gegen festen Kopf & UD & $+0{,}012$ & --- & $+0{,}012$ & Hinweis \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B mit Kontext: Span-Alignment gegen festen Kopf & UQ & $+0{,}018$ & --- & $+0{,}030$ & Effekt \\
+    \ref{sec:analyse-rq1} & Beetle 3B mit Kontext: Span-Alignment gegen festen Kopf & UQ & $+0{,}022$ & --- & $+0{,}015$ & Hinweis \\
+    \ref{sec:analyse-rq1} & SciEntsBank 3B: Kontextgewinn des Span-Alignments & UD & $+0{,}039$ & Effekt & $+0{,}007$ & --- \\
+    \addlinespace
+    \ref{sec:analyse-encoder-llm} & Beetle: BERT gegen 1B & UA & $-0{,}193$ & Hinweis & $-0{,}190$ & Effekt \\
+    \addlinespace
+    \ref{sec:analyse-transfer} & Beetle 1B: Transfer von ASAP-SAS mit gegen ohne Kontext & UA & $+0{,}139$ & Hinweis & $+0{,}072$ & Effekt \\
+    \ref{sec:analyse-transfer} & Beetle 1B: Transfer von ASAP-SAS mit gegen ohne Kontext & UQ & $+0{,}112$ & Hinweis & $+0{,}061$ & Effekt \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Fortsetzung von Tabelle~\ref{tab:metrik} (Aufgabeninformation).}
+  \label{tab:metrik-rubrik}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Abschn.} & \textbf{Vergleich} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Urteil} & \textbf{$\Delta$ $F_1$} & \textbf{Urteil} \\
+    \midrule
+    \ref{sec:rubriktext} & SciEntsBank 1B: Kontext mit gegen ohne Rubrik & UQ & $+0{,}015$ & --- & $+0{,}019$ & Hinweis \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: Kontext mit gegen ohne Rubrik & UD & $+0{,}006$ & --- & $+0{,}029$ & Effekt \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: nur Kontext gegen nur Rubrik & UQ & $+0{,}063$ & Effekt & $+0{,}012$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: nur Kontext gegen nur Rubrik & UD & $+0{,}066$ & Effekt & $+0{,}006$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 1B: Kontext und Rubrik gegen nur Rubrik & UQ & $+0{,}078$ & Effekt & $+0{,}031$ & Hinweis \\
+    \ref{sec:rubriktext} & Beetle 1B: Kontext mit gegen ohne Rubrik & UA & $-0{,}036$ & Hinweis & $-0{,}027$ & --- \\
+    \ref{sec:rubriktext} & Beetle 1B: Kontext mit gegen ohne Rubrik & UQ & $-0{,}048$ & Effekt & $-0{,}019$ & Hinweis \\
+    \ref{sec:rubriktext} & Beetle 1B: Rubrik gegen weder noch & UA & $+0{,}054$ & Hinweis & $+0{,}040$ & Effekt \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: nur Kontext gegen nur Rubrik & UA & $+0{,}063$ & Effekt & $+0{,}023$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: nur Kontext gegen nur Rubrik & UQ & $+0{,}137$ & Effekt & $+0{,}028$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: Kontext und Rubrik gegen nur Rubrik & UA & $+0{,}043$ & Effekt & $+0{,}005$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: Kontext und Rubrik gegen nur Rubrik & UQ & $+0{,}104$ & Effekt & $+0{,}025$ & --- \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: Kontext und Rubrik gegen nur Rubrik & UD & $+0{,}016$ & --- & $+0{,}028$ & Hinweis \\
+    \ref{sec:rubriktext} & SciEntsBank 3B: Kontext mit gegen ohne Rubrik & UD & $+0{,}014$ & --- & $+0{,}032$ & Effekt \\
+    \ref{sec:rubriktext} & Beetle 3B: nur Kontext gegen nur Rubrik & UA & $+0{,}080$ & Hinweis & $+0{,}053$ & Effekt \\
+    \ref{sec:rubriktext} & Beetle 3B: Kontext und Rubrik gegen nur Rubrik & UA & $+0{,}060$ & --- & $+0{,}042$ & Effekt \\
+    \ref{sec:rubriktext} & Beetle 3B: Rubrik gegen weder noch & UQ & $+0{,}065$ & Hinweis & $+0{,}015$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering
+  \small
+  \caption{Fortsetzung von Tabelle~\ref{tab:metrik} (RQ2).}
+  \label{tab:metrik-rq2}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}lrlrl@{}}
+    \toprule
+    \textbf{Abschn.} & \textbf{Vergleich} & \textbf{Split} & \textbf{$\Delta$ QWK} & \textbf{Urteil} & \textbf{$\Delta$ $F_1$} & \textbf{Urteil} \\
+    \midrule
+    \ref{sec:analyse-fusion} & Beetle 1B: CONDIFF gegen CONCAT & UA & $+0{,}005$ & --- & $+0{,}006$ & Hinweis \\
+    \ref{sec:analyse-fusion} & Beetle 1B: CONDIFF gegen GATE & UQ & $+0{,}038$ & --- & $+0{,}041$ & Hinweis \\
+    \ref{sec:analyse-fusion} & Beetle 1B: CONCAT gegen GATE & UQ & $+0{,}032$ & --- & $+0{,}036$ & Hinweis \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: CONDIFF gegen CONCAT & UD & $-0{,}017$ & --- & $-0{,}011$ & Hinweis \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: CONCAT gegen GATE & UD & $+0{,}017$ & --- & $+0{,}019$ & Hinweis \\
+    \ref{sec:analyse-fusion} & Beetle 1B: DIFF gegen CONDIFF & UA & $-0{,}019$ & --- & $-0{,}014$ & Effekt \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF gegen CONDIFF & UQ & $-0{,}016$ & --- & $-0{,}018$ & Hinweis \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF gegen CONCAT & UQ & $-0{,}041$ & Hinweis & $-0{,}027$ & Effekt \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF gegen GATE & UQ & $-0{,}036$ & Effekt & $-0{,}006$ & --- \\
+    \ref{sec:analyse-fusion} & SciEntsBank 1B: DIFF gegen CONCAT & UD & $-0{,}012$ & --- & $-0{,}015$ & Effekt \\
+    \ref{sec:analyse-fusion} & Beetle 3B: DIFF gegen GATE & UA & $-0{,}017$ & Hinweis & $-0{,}009$ & Effekt \\
+    \ref{sec:analyse-fusion} & SciEntsBank 3B: CONDIFF gegen GATE & UQ & $-0{,}049$ & Hinweis & $-0{,}019$ & --- \\
+    \ref{sec:analyse-fusion} & SciEntsBank 3B: DIFF gegen GATE & UA & $-0{,}014$ & --- & $-0{,}012$ & Hinweis \\
+    \ref{sec:analyse-fusion} & Beetle 7B: CONDIFF gegen GATE & UQ & $+0{,}038$ & Hinweis & $+0{,}013$ & --- \\
+    \addlinespace
+    \ref{sec:analyse-anker} & SciEntsBank 1B: t-concat gegen CONCAT & UQ & $-0{,}033$ & --- & $-0{,}029$ & Effekt \\
+    \ref{sec:analyse-anker} & SciEntsBank 1B: t-concat gegen CONCAT & UD & $-0{,}011$ & --- & $-0{,}014$ & Effekt \\
+    \addlinespace
+    \ref{sec:analyse-bidir} & Beetle 1B: bidirektional gegen kausal & UQ & $-0{,}016$ & --- & $-0{,}041$ & Effekt \\
+    \ref{sec:analyse-bidir} & Beetle 7B: bidirektional gegen kausal & UA & $+0{,}023$ & --- & $+0{,}017$ & Effekt \\
+    \ref{sec:analyse-modellgroesse} & Beetle 3B: Lernrate $2 \cdot 10^{-4}$ gegen $5 \cdot 10^{-5}$ & UQ & $+0{,}029$ & --- & $+0{,}026$ & Hinweis \\
+    \ref{sec:analyse-modellgroesse} & Beetle: 7B gegen 1B & UQ & $+0{,}095$ & Effekt & $+0{,}025$ & Hinweis \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank: 7B gegen 3B & UQ & $+0{,}064$ & Effekt & $+0{,}026$ & --- \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank: 7B gegen 3B & UD & $+0{,}024$ & Hinweis & $+0{,}006$ & --- \\
+    \ref{sec:analyse-modellgroesse} & Beetle mit Kontext: 3B gegen 1B & UA & $+0{,}056$ & Effekt & $+0{,}024$ & Hinweis \\
+    \ref{sec:analyse-modellgroesse} & Beetle mit Kontext: 3B gegen 1B & UQ & $+0{,}082$ & Effekt & $+0{,}019$ & --- \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank mit Kontext: 3B gegen 1B & UA & $+0{,}041$ & Effekt & $+0{,}015$ & Hinweis \\
+    \ref{sec:analyse-modellgroesse} & SciEntsBank mit Kontext: 3B gegen 1B & UD & $+0{,}030$ & Effekt & $+0{,}008$ & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}

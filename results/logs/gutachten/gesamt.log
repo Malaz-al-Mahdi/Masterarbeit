@@ -1,0 +1,172 @@
+==================================================================
+run_umzug.sh  Start 17.12. 03:45
+==================================================================
+Zurueckgespielt: 25 Laeufe. Ordner mit Ergebnissen: 25
+=== Maschinentest: scientsbank_bidirfull_llama3b_seed1_tf4576 neu 17.12. 03:45 ===
+Maschinentest 2026-12-17 04:15 UTC, Dauer 29 min
+Lauf: scientsbank_bidirfull_llama3b_seed1_tf4576 (alt: m:153627, 16.12.2026)
+neue GPU: NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+  test_ua_predictions.csv: gleich
+  test_ua_metrics.json: gleich
+  test_uq_predictions.csv: gleich
+  test_uq_metrics.json: gleich
+  test_ud_predictions.csv: gleich
+  test_ud_metrics.json: gleich
+  ua QWK neu 0.2317  alt 0.2317
+  uq QWK neu -0.0103  alt -0.0103
+  ud QWK neu 0.1687  alt 0.1687
+GLEICH=ja
+=== weiter mit run_gutachten.sh 17.12. 04:15 ===
+==================================================================
+run_gutachten.sh  Start 17.12. 04:15  Stufen: P 1 2 3 4 5 6  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-17 04:15 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe P: Reproduktionsprobe 17.12. 04:15 ===
+[fertig]  beetle_bidirfull_llama3b_seed114514_v2
+    ua: neu QWK 0.6157 F1 0.6620 Acc 0.6811 | alt QWK 0.6364 F1 0.6847 Acc 0.7016
+    uq: neu QWK 0.4182 F1 0.5427 Acc 0.5653 | alt QWK 0.4195 F1 0.5579 Acc 0.5836
+Reproduktionsprobe: nein
+=== Stufe 1: Volle Bidirektionalitaet mit Kontext, Llama-3.2-3B 17.12. 04:15 ===
+[fertig]  beetle_bidirfull_ctx_llama3b
+[fertig]  beetle_bidirfull_ctx_llama3b_seed1
+[fertig]  beetle_bidirfull_ctx_llama3b_seed2
+[fertig]  scientsbank_bidirfull_ctx_llama3b
+[fertig]  scientsbank_bidirfull_ctx_llama3b_seed1
+[fertig]  scientsbank_bidirfull_ctx_llama3b_seed2
+=== STUFE 1 FERTIG 17.12. 04:15 ===
+=== Stufe 2: Bidirektionalitaet 3B ohne Kontext in 4.57.6 17.12. 04:15 ===
+[fertig]  scientsbank_bidirfull_llama3b_seed114514_v2
+[fertig]  beetle_bidirfull_llama3b_seed1_tf4576
+[fertig]  beetle_bidirfull_llama3b_seed2_tf4576
+[fertig]  scientsbank_bidirfull_llama3b_seed1_tf4576
+[fertig]  scientsbank_bidirfull_llama3b_seed2_tf4576
+[fertig]  beetle_condiff_llama3b_seed114514_v2
+[fertig]  beetle_condiff_llama3b_seed1_v2
+[fertig]  beetle_condiff_llama3b_seed2_v2
+[fertig]  scientsbank_condiff_llama3b_seed114514_v2
+[fertig]  scientsbank_condiff_llama3b_seed1_v2
+[fertig]  scientsbank_condiff_llama3b_seed2_v2
+=== STUFE 2 FERTIG 17.12. 04:15 ===
+=== Stufe 3: GATE mit Kontext, Llama-3.2-3B 17.12. 04:15 ===
+[fertig]  beetle_gate_ctx_llama3b
+[fertig]  beetle_gate_ctx_llama3b_seed1
+[fertig]  beetle_gate_ctx_llama3b_seed2
+[fertig]  scientsbank_gate_ctx_llama3b
+[fertig]  scientsbank_gate_ctx_llama3b_seed1
+[fertig]  scientsbank_gate_ctx_llama3b_seed2
+=== STUFE 3 FERTIG 17.12. 04:15 ===
+=== Stufe 4: GATE mit Kontext, Llama-3.2-1B 17.12. 04:15 ===
+[fertig]  beetle_gate_ctx_llama1b
+=== beetle_gate_ctx_llama1b_seed1 === 17.12. 04:15  (frei: 135 GB)
+    fertig nach 13 min: ua QWK 0.768  uq QWK 0.563
+--- gesichert: 26 Laeufe in /workspace/results_gutachten.zip (17.12. 04:29)
+=== beetle_gate_ctx_llama1b_seed2 === 17.12. 04:29  (frei: 132 GB)
+    fertig nach 12 min: ua QWK 0.763  uq QWK 0.568
+--- gesichert: 27 Laeufe in /workspace/results_gutachten.zip (17.12. 04:41)
+=== scientsbank_gate_ctx_llama1b === 17.12. 04:41  (frei: 132 GB)
+    fertig nach 16 min: ua QWK 0.740  uq QWK 0.646  ud QWK 0.620
+--- gesichert: 28 Laeufe in /workspace/results_gutachten.zip (17.12. 04:58)
+=== scientsbank_gate_ctx_llama1b_seed1 === 17.12. 04:58  (frei: 132 GB)
+    fertig nach 16 min: ua QWK 0.758  uq QWK 0.646  ud QWK 0.620
+--- gesichert: 29 Laeufe in /workspace/results_gutachten.zip (17.12. 05:14)
+=== scientsbank_gate_ctx_llama1b_seed2 === 17.12. 05:14  (frei: 131 GB)
+    fertig nach 16 min: ua QWK 0.764  uq QWK 0.637  ud QWK 0.639
+--- gesichert: 30 Laeufe in /workspace/results_gutachten.zip (17.12. 05:31)
+=== STUFE 4 FERTIG 17.12. 05:31 ===
+=== Stufe 5: Volle Bidirektionalitaet mit Kontext, Llama-3.2-1B 17.12. 05:31 ===
+=== beetle_bidirfull_ctx_llama1b === 17.12. 05:31  (frei: 131 GB)
+    fertig nach 12 min: ua QWK 0.729  uq QWK 0.465
+--- gesichert: 31 Laeufe in /workspace/results_gutachten.zip (17.12. 05:43)
+=== beetle_bidirfull_ctx_llama1b_seed1 === 17.12. 05:43  (frei: 131 GB)
+    fertig nach 12 min: ua QWK 0.677  uq QWK 0.459
+--- gesichert: 32 Laeufe in /workspace/results_gutachten.zip (17.12. 05:56)
+=== beetle_bidirfull_ctx_llama1b_seed2 === 17.12. 05:56  (frei: 131 GB)
+    fertig nach 12 min: ua QWK 0.739  uq QWK 0.507
+--- gesichert: 33 Laeufe in /workspace/results_gutachten.zip (17.12. 06:08)
+=== scientsbank_bidirfull_ctx_llama1b === 17.12. 06:08  (frei: 131 GB)
+    fertig nach 16 min: ua QWK 0.730  uq QWK 0.591  ud QWK 0.598
+--- gesichert: 34 Laeufe in /workspace/results_gutachten.zip (17.12. 06:25)
+=== scientsbank_bidirfull_ctx_llama1b_seed1 === 17.12. 06:25  (frei: 131 GB)
+    fertig nach 16 min: ua QWK 0.741  uq QWK 0.565  ud QWK 0.578
+--- gesichert: 35 Laeufe in /workspace/results_gutachten.zip (17.12. 06:41)
+=== scientsbank_bidirfull_ctx_llama1b_seed2 === 17.12. 06:41  (frei: 130 GB)
+    fertig nach 16 min: ua QWK 0.712  uq QWK 0.545  ud QWK 0.615
+--- gesichert: 36 Laeufe in /workspace/results_gutachten.zip (17.12. 06:58)
+=== STUFE 5 FERTIG 17.12. 06:58 ===
+=== Stufe 6: uebrige Gruppen in 4.57.6 17.12. 06:58 ===
+=== scientsbank_seqclass_llama1b_seed114514_v2 === 17.12. 06:58  (frei: 130 GB)
+    fertig nach 13 min: ua QWK 0.682  uq QWK 0.540  ud QWK 0.547
+--- gesichert: 37 Laeufe in /workspace/results_gutachten.zip (17.12. 07:11)
+=== scientsbank_seqclass_norub_llama1b_seed114514_v2 === 17.12. 07:11  (frei: 130 GB)
+    fertig nach 13 min: ua QWK 0.458  uq QWK 0.025  ud QWK 0.184
+--- gesichert: 38 Laeufe in /workspace/results_gutachten.zip (17.12. 07:25)
+=== scientsbank_seqclass_llama1b_seed1_tf4576 === 17.12. 07:25  (frei: 130 GB)
+    fertig nach 13 min: ua QWK 0.712  uq QWK 0.548  ud QWK 0.537
+--- gesichert: 39 Laeufe in /workspace/results_gutachten.zip (17.12. 07:39)
+=== scientsbank_seqclass_norub_llama1b_seed1_tf4576 === 17.12. 07:39  (frei: 130 GB)
+    fertig nach 12 min: ua QWK 0.488  uq QWK 0.060  ud QWK 0.102
+--- gesichert: 40 Laeufe in /workspace/results_gutachten.zip (17.12. 07:51)
+=== scientsbank_seqclass_llama1b_seed2_tf4576 === 17.12. 07:51  (frei: 130 GB)
+    fertig nach 12 min: ua QWK 0.695  uq QWK 0.567  ud QWK 0.552
+--- gesichert: 41 Laeufe in /workspace/results_gutachten.zip (17.12. 08:04)
+=== scientsbank_seqclass_norub_llama1b_seed2_tf4576 === 17.12. 08:04  (frei: 129 GB)
+    fertig nach 12 min: ua QWK 0.450  uq QWK 0.050  ud QWK 0.140
+--- gesichert: 42 Laeufe in /workspace/results_gutachten.zip (17.12. 08:16)
+=== beetle_tconcat_llama3b_seed114514_v2 === 17.12. 08:16  (frei: 129 GB)
+    fertig nach 24 min: ua QWK 0.739  uq QWK 0.531
+--- gesichert: 43 Laeufe in /workspace/results_gutachten.zip (17.12. 08:41)
+=== beetle_tconcat_llama3b_seed1_tf4576 === 17.12. 08:41  (frei: 129 GB)
+    fertig nach 24 min: ua QWK 0.746  uq QWK 0.517
+--- gesichert: 44 Laeufe in /workspace/results_gutachten.zip (17.12. 09:06)
+=== beetle_tconcat_llama3b_seed2_tf4576 === 17.12. 09:06  (frei: 129 GB)
+    fertig nach 24 min: ua QWK 0.748  uq QWK 0.581
+--- gesichert: 45 Laeufe in /workspace/results_gutachten.zip (17.12. 09:31)
+=== scientsbank_tconcat_llama3b_seed114514_v2 === 17.12. 09:31  (frei: 128 GB)
+    fertig nach 25 min: ua QWK 0.717  uq QWK 0.580  ud QWK 0.624
+--- gesichert: 46 Laeufe in /workspace/results_gutachten.zip (17.12. 09:57)
+=== scientsbank_tconcat_llama3b_seed1_tf4576 === 17.12. 09:57  (frei: 128 GB)
+    fertig nach 25 min: ua QWK 0.729  uq QWK 0.559  ud QWK 0.611
+--- gesichert: 47 Laeufe in /workspace/results_gutachten.zip (17.12. 10:23)
+=== scientsbank_tconcat_llama3b_seed2_tf4576 === 17.12. 10:23  (frei: 127 GB)
+    fertig nach 25 min: ua QWK 0.726  uq QWK 0.571  ud QWK 0.636
+--- gesichert: 48 Laeufe in /workspace/results_gutachten.zip (17.12. 10:48)
+=== scientsbank_seqclass_llama3b_seed114514_v2 === 17.12. 10:48  (frei: 127 GB)
+    fertig nach 25 min: ua QWK 0.732  uq QWK 0.530  ud QWK 0.656
+--- gesichert: 49 Laeufe in /workspace/results_gutachten.zip (17.12. 11:14)
+=== scientsbank_seqclass_llama3b_seed1_tf4576 === 17.12. 11:14  (frei: 127 GB)
+    fertig nach 25 min: ua QWK 0.734  uq QWK 0.586  ud QWK 0.641
+--- gesichert: 50 Laeufe in /workspace/results_gutachten.zip (17.12. 11:40)
+=== scientsbank_seqclass_llama3b_seed2_tf4576 === 17.12. 11:40  (frei: 126 GB)
+    fertig nach 25 min: ua QWK 0.769  uq QWK 0.533  ud QWK 0.639
+--- gesichert: 51 Laeufe in /workspace/results_gutachten.zip (17.12. 12:06)
+=== scientsbank_seqclass_norub_llama3b_tf4576 === 17.12. 12:06  (frei: 126 GB)
+    fertig nach 21 min: ua QWK 0.481  uq QWK 0.125  ud QWK 0.208
+--- gesichert: 52 Laeufe in /workspace/results_gutachten.zip (17.12. 12:27)
+=== scientsbank_seqclass_norub_llama3b_seed1_tf4576 === 17.12. 12:27  (frei: 126 GB)
+    fertig nach 20 min: ua QWK 0.474  uq QWK 0.073  ud QWK 0.235
+--- gesichert: 53 Laeufe in /workspace/results_gutachten.zip (17.12. 12:48)
+=== scientsbank_seqclass_norub_llama3b_seed2_tf4576 === 17.12. 12:48  (frei: 125 GB)
+    fertig nach 21 min: ua QWK 0.468  uq QWK 0.070  ud QWK 0.183
+--- gesichert: 54 Laeufe in /workspace/results_gutachten.zip (17.12. 13:09)
+=== STUFE 6 FERTIG 17.12. 13:09 ===
+--- gesichert: 54 Laeufe in /workspace/results_gutachten.zip (17.12. 13:09)
+
+==================================================================
+Abschlusspruefung 17.12. 13:09: 54 erwartete Laeufe
+ALLE 54 LAEUFE VOLLSTAENDIG.
+--- Reproduktionsprobe:
+Llama-3B volle Bidirektionalitaet, Beetle, Saat 114514 identisch mit beetle_bidirfull_llama3b: nein
+Ergebnisse: /workspace/results_gutachten.zip   Protokolle: logs_gutachten/
+==================================================================

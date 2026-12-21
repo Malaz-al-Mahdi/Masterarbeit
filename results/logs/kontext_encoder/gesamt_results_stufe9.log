@@ -1,0 +1,62 @@
+==================================================================
+run_kontext_encoder.sh  Start 05.12. 09:35  Stufen: 9  STUFE5=auto  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-05 09:36 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 615.71.09
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+Reproduktionsprobe: Llama=offen  Encoder=offen
+=== Stufe 9: TCONCAT und DIFF, Llama-3.2-1B 05.12. 09:36 ===
+=== beetle_tconcat_llama1b_seed114514_v2 === 05.12. 09:36  (frei: 76 GB)
+    fertig nach 18 min: ua QWK 0.686  uq QWK 0.502
+--- gesichert: 1 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 09:55)
+Reproduktionsprobe TCONCAT: ja
+=== beetle_tconcat_llama1b_seed1 === 05.12. 09:55  (frei: 76 GB)
+    fertig nach 18 min: ua QWK 0.720  uq QWK 0.497
+--- gesichert: 2 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 10:13)
+=== beetle_tconcat_llama1b_seed2 === 05.12. 10:13  (frei: 76 GB)
+    fertig nach 18 min: ua QWK 0.745  uq QWK 0.540
+--- gesichert: 3 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 10:32)
+=== beetle_diff_llama1b === 05.12. 10:32  (frei: 76 GB)
+    fertig nach 19 min: ua QWK 0.696  uq QWK 0.459
+--- gesichert: 4 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 10:51)
+=== beetle_diff_llama1b_seed1 === 05.12. 10:51  (frei: 75 GB)
+    fertig nach 18 min: ua QWK 0.723  uq QWK 0.528
+--- gesichert: 5 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 11:10)
+=== beetle_diff_llama1b_seed2 === 05.12. 11:10  (frei: 75 GB)
+    fertig nach 18 min: ua QWK 0.712  uq QWK 0.511
+--- gesichert: 6 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 11:29)
+=== scientsbank_tconcat_llama1b_seed1 === 05.12. 11:29  (frei: 75 GB)
+    fertig nach 24 min: ua QWK 0.679  uq QWK 0.521  ud QWK 0.566
+--- gesichert: 7 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 11:53)
+=== scientsbank_tconcat_llama1b_seed2 === 05.12. 11:53  (frei: 75 GB)
+    fertig nach 24 min: ua QWK 0.725  uq QWK 0.550  ud QWK 0.556
+--- gesichert: 8 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 12:18)
+=== scientsbank_diff_llama1b === 05.12. 12:18  (frei: 75 GB)
+    fertig nach 24 min: ua QWK 0.690  uq QWK 0.535  ud QWK 0.559
+--- gesichert: 9 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 12:42)
+=== scientsbank_diff_llama1b_seed1 === 05.12. 12:42  (frei: 74 GB)
+    fertig nach 24 min: ua QWK 0.718  uq QWK 0.537  ud QWK 0.580
+--- gesichert: 10 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 13:06)
+=== scientsbank_diff_llama1b_seed2 === 05.12. 13:06  (frei: 74 GB)
+    fertig nach 23 min: ua QWK 0.701  uq QWK 0.514  ud QWK 0.557
+--- gesichert: 11 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 13:30)
+=== STUFE 9 FERTIG 05.12. 13:30 ===
+--- gesichert: 11 Laeufe in /workspace/results_kontext_encoder.zip (05.12. 13:30)
+
+==================================================================
+Abschlusspruefung 05.12. 13:30: 11 erwartete Laeufe
+ALLE 11 LAEUFE VOLLSTAENDIG.
+--- Reproduktionsprobe:
+Llama-1B TCONCAT, Beetle, Saat 114514 identisch mit beetle_tconcat_llama1b: ja
+Ergebnisse: /workspace/results_kontext_encoder.zip   Protokolle: logs_kontext/
+==================================================================

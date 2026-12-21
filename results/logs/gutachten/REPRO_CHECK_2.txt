@@ -1,0 +1,3 @@
+Wiederholung auf derselben Instanz bitgleich (beetle_bidirfull_llama3b_seed114514_v3 vs beetle_bidirfull_llama3b_seed114514_v2): ja
+  ua: v2 QWK 0.6157  v3 QWK 0.6157
+  uq: v2 QWK 0.4182  v3 QWK 0.4182

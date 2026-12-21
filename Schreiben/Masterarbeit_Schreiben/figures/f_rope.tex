@@ -1,0 +1,48 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % =============== (a) Rotation im 2D-Unterraum ===============
+    \begin{scope}[shift={(0,0)}]
+      \draw[black!35] (-1.75,0) -- (1.75,0);
+      \draw[black!35] (0,-1.75) -- (0,1.75);
+      \draw[black!20] (0,0) circle (1.35);
+
+      \draw[figgray, thick, -{Latex[length=1.8mm]}] (0,0) -- (35:1.35)
+        node[anchor=south west, font=\scriptsize, text=figgray] {$Q_p$};
+      \draw[figblue, thick, -{Latex[length=1.8mm]}] (0,0) -- (95:1.35)
+        node[anchor=south, font=\scriptsize, text=figblue] {$\tilde Q_p = R_p Q_p$};
+      \draw[figblue, -{Latex[length=1.4mm]}] (35:0.85) arc (35:95:0.85);
+      \node[lblsmall, text=figblue] at (63:1.08) {$p\,\theta_m$};
+
+      \node[grouplbl, anchor=north] at (0,-2.05) {\subcap{a} Rotation im $m$-ten Unterraum};
+      \node[lbl, anchor=north, text width=48mm] at (0,-2.5)
+        {Der Vektor wird um einen Winkel gedreht, der \emph{proportional zur Position} $p$ ist. Der Betrag bleibt unverändert.};
+    \end{scope}
+
+    % =============== (b) Relative Wirkung im Logit ===============
+    \begin{scope}[shift={(7.2,0)}]
+      \draw[black!35] (-1.75,0) -- (1.75,0);
+      \draw[black!35] (0,-1.75) -- (0,1.75);
+      \draw[black!20] (0,0) circle (1.35);
+
+      \draw[figblue, thick, -{Latex[length=1.8mm]}] (0,0) -- (40:1.35)
+        node[anchor=south west, font=\scriptsize, text=figblue] {$\tilde Q_i$};
+      \draw[figorange, thick, -{Latex[length=1.8mm]}] (0,0) -- (130:1.35)
+        node[anchor=south east, font=\scriptsize, text=figorange] {$\tilde K_j$};
+      \draw[black!70, -{Latex[length=1.4mm]}] (40:0.95) arc (40:130:0.95);
+      \node[lblsmall] at (85:1.18) {$(j-i)\,\theta_m$};
+
+      \node[grouplbl, anchor=north] at (0,-2.05) {\subcap{b} Wirkung auf das Attention-Logit};
+      \node[lbl, anchor=north, text width=48mm] at (0,-2.5)
+        {Der eingeschlossene Winkel hängt nur von der \emph{Differenz} $j-i$ ab, nicht von den absoluten Positionen.};
+    \end{scope}
+
+    % =============== Formel ===============
+    \node[boxblue, anchor=north, text width=62mm] at (3.6,-4.25)
+      {$\tilde Q_i^{\top}\tilde K_j = Q_i^{\top} R_i^{\top} R_j K_j = Q_i^{\top} R_{j-i} K_j$};
+
+  \end{tikzpicture}
+  \caption[Rotary Position Embedding]{Wirkungsweise von Rotary Position Embedding~\cite{su2024roformer}. Der Anfrage- beziehungsweise Schlüsselvektor wird in $d_k/2$ zweidimensionale Unterräume zerlegt. In jedem Unterraum wird er um einen positionsabhängigen Winkel gedreht~\subcap{a}. Da Rotationsmatrizen orthogonal sind, hebt sich der absolute Anteil im Skalarprodukt auf, und das Attention-Logit hängt nur noch von der relativen Position $j-i$ ab~\subcap{b}, wie in~\eqref{eq:rope-relative} hergeleitet. Für diese Arbeit folgt daraus zweierlei: Eine Änderung der Attention-Maske erfordert keine Anpassung der Positionskodierung, und Positionsindizes lassen sich gezielt umnummerieren, um Eingabeblöcke positional zu entkoppeln.}
+  \label{fig:rope}
+\end{figure}

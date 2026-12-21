@@ -1,0 +1,60 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % =================== (a) CONCAT ===================
+    \begin{scope}[shift={(0,0)}]
+      \node[grouplbl, anchor=north west] at (-0.20,3.35) {\subcap{a} CONCAT};
+      \node[boxblue, minimum width=11mm, minimum height=5mm, font=\scriptsize] (az) at (0.75,2.55) {$z$};
+      \node[boxteal, minimum width=11mm, minimum height=5mm, font=\scriptsize] (ar) at (3.05,2.55) {$r_k$};
+      \node[boxplain, minimum width=30mm, minimum height=6mm, font=\scriptsize] (av) at (1.90,1.30)
+        {$v_k = [\, z \,\|\, r_k \,]$};
+      \draw[flowthin] (az.south) -- (0.75,1.75) -- (av.north);
+      \draw[flowthin] (ar.south) -- (3.05,1.75) -- (av.north);
+      \node[lbl, anchor=north, text width=42mm] at (1.90,0.85)
+        {$d_g = 2d$, keine zusätzlichen Fusionsparameter. Die Passung muss der Kopf aus zwei getrennt gewichteten Termen rekonstruieren};
+    \end{scope}
+
+    % =================== (b) CONDIFF ===================
+    \begin{scope}[shift={(5.20,0)}]
+      \node[grouplbl, anchor=north west] at (-0.20,3.35) {\subcap{b} CONDIFF};
+      \node[boxblue, minimum width=11mm, minimum height=5mm, font=\scriptsize] (bz) at (0.75,2.55) {$z$};
+      \node[boxteal, minimum width=11mm, minimum height=5mm, font=\scriptsize] (br) at (3.05,2.55) {$r_k$};
+      \node[circle, draw=figorange, thick, fill=figorangeL, inner sep=0.8pt, font=\tiny] (bm) at (1.90,2.55) {$-$};
+      \node[boxplain, minimum width=34mm, minimum height=6mm, font=\scriptsize] (bv) at (1.90,1.30)
+        {$v_k = [\, z \,\|\, r_k \,\|\, (z-r_k) \,]$};
+      \draw[flowthin] (bz.south) -- (0.75,1.75) -- (bv.north);
+      \draw[flowthin] (br.south) -- (3.05,1.75) -- (bv.north);
+      \draw[semithick, draw=figorange] (bz.east) -- (bm.west);
+      \draw[semithick, draw=figorange] (br.west) -- (bm.east);
+      \draw[flowthin, draw=figorange] (bm.south) -- (bv.north);
+      \node[lbl, anchor=north, text width=42mm] at (1.90,0.85)
+        {$d_g = 3d$. Der Differenzterm ist parameterfrei und macht die komponentenweise Abweichung explizit. Bei linearem Kopf erhöht er die Ausdrucksstärke nicht (Abschnitt~\ref{sec:fusionsmechanismen})};
+    \end{scope}
+
+    % =================== (c) GATE ===================
+    \begin{scope}[shift={(10.40,0)}]
+      \node[grouplbl, anchor=north west] at (-0.20,3.35) {\subcap{c} GATE};
+      \node[boxblue, minimum width=11mm, minimum height=5mm, font=\scriptsize] (cz) at (0.75,2.55) {$z$};
+      \node[boxteal, minimum width=11mm, minimum height=5mm, font=\scriptsize] (cr) at (3.05,2.55) {$r_k$};
+      \node[boxorange, minimum width=24mm, minimum height=5mm, font=\scriptsize] (cg) at (2.55,1.90)
+        {$\gamma_k = \sigma(W_g r_k + b_g)$};
+      \node[boxplain, minimum width=36mm, minimum height=6mm, font=\scriptsize] (cv) at (1.90,1.20)
+        {$v_k = \operatorname{LayerNorm}(z + z \odot \gamma_k)$};
+      \draw[flowthin] (cr.south) -- (3.05,2.15) -- (cg.north);
+      \draw[flowthin] (cg.south) -- (2.55,1.55) -- (cv.north);
+      \draw[flowthin] (cz.south) -- (0.75,1.55) -- (cv.north);
+      \node[lbl, anchor=north, text width=42mm] at (1.90,0.75)
+        {$d_g = d$. Das Gate hängt allein von der Rubrik ab und wirkt als kriteriumsspezifischer Merkmalsfilter, um den Preis von $d^2$ zusätzlichen, vollständig zu trainierenden Parametern};
+    \end{scope}
+
+    % =================== gemeinsamer Kopf ===================
+    \node[boxgray, anchor=north, text width=128mm, minimum height=8mm, font=\footnotesize, align=center]
+      (head) at (7.15,-1.55)
+      {In allen Varianten identisch: der gemeinsame Scoring-Kopf $s_k = w^{\top}\operatorname{Dropout}(v_k) + b$.\\
+       Lediglich seine Eingabedimension $d_g$ unterscheidet sich zwischen den Varianten.};
+
+  \end{tikzpicture}
+  \caption[Konstruktionen der Fusionsmechanismen]{Konstruktion von $v_k$ in CONCAT~\subcap{a}, CONDIFF~\subcap{b} und GATE~\subcap{c}. DIFF~\eqref{eq:diff} entspricht dem orangefarbenen Zweig in~\subcap{b}.}
+  \label{fig:fusion}
+\end{figure}

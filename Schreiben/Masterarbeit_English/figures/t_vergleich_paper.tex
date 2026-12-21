@@ -1,0 +1,30 @@
+% Erzeugt von results/gen_vergleich_saaten.py. Paper-Werte: Sun et al. (2026), Tabelle 2.
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption[Comparison with the published RUSPAN values]{Macro-$F_1$ of span alignment (CONDIFF) and the fixed head compared with \textcite{sun2026rubric}. There, single runs with task context, here means over three seeds. \enquote{---}: not reported or not trained.}
+  \label{tab:vergleich-paper}
+  \begin{tabular}{@{}llccrccrccr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Sun et al.}} & \multicolumn{3}{c}{\textbf{Here, with context}} & \multicolumn{3}{c}{\textbf{Here, without context}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+    \textbf{Backbone} & \textbf{Split} & Span & Head & $\Delta$ & Span & Head & $\Delta$ & Span & Head & $\Delta$ \\
+    \midrule
+    Llama-3.2-1B & ASAP-SAS UA & $0.778$ & --- & --- & $0.753$ & --- & --- & $0.745$ & $0.737$ & $+0.007$ \\
+                 & Beetle UQ & $0.619$ & $0.662$ & $-0.043$ & $0.631$ & $0.636$ & $-0.006$ & $0.603$ & $0.559$ & $+0.044$ \\
+                 & SciEntsBank UQ & $0.642$ & $0.660$ & $-0.018$ & $0.658$ & $0.659$ & $-0.001$ & $0.607$ & $0.628$ & $-0.021$ \\
+                 & SciEntsBank UD & $0.680$ & $0.618$ & $+0.062$ & $0.658$ & $0.646$ & $+0.012$ & $0.630$ & $0.611$ & $+0.019$ \\
+    \addlinespace
+    Llama-3.2-3B & ASAP-SAS UA & $0.807$ & --- & --- & --- & --- & --- & $0.768$ & $0.757$ & $+0.011$ \\
+                 & Beetle UQ & $0.680$ & $0.660$ & $+0.020$ & $0.650$ & $0.635$ & $+0.015$ & $0.596$ & $0.578$ & $+0.018$ \\
+                 & SciEntsBank UQ & $0.725$ & $0.708$ & $+0.017$ & $0.690$ & $0.660$ & $+0.030$ & $0.652$ & $0.636$ & $+0.017$ \\
+                 & SciEntsBank UD & $0.718$ & $0.678$ & $+0.040$ & $0.666$ & $0.673$ & $-0.007$ & $0.659$ & $0.644$ & $+0.014$ \\
+    \addlinespace
+    Mistral-7B & ASAP-SAS UA & $0.803$ & --- & --- & --- & --- & --- & $0.794$ & --- & --- \\
+                 & Beetle UQ & $0.680$ & $0.670$ & $+0.010$ & --- & --- & --- & $0.628$ & $0.641$ & $-0.013$ \\
+                 & SciEntsBank UQ & $0.759$ & $0.660$ & $+0.099$ & --- & --- & --- & $0.671$ & $0.662$ & $+0.009$ \\
+                 & SciEntsBank UD & $0.714$ & $0.676$ & $+0.038$ & --- & --- & --- & $0.662$ & $0.671$ & $-0.009$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

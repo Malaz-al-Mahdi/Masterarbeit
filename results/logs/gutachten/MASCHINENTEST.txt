@@ -1,0 +1,13 @@
+Maschinentest 2026-12-17 04:15 UTC, Dauer 29 min
+Lauf: scientsbank_bidirfull_llama3b_seed1_tf4576 (alt: m:153627, 16.12.2026)
+neue GPU: NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+  test_ua_predictions.csv: gleich
+  test_ua_metrics.json: gleich
+  test_uq_predictions.csv: gleich
+  test_uq_metrics.json: gleich
+  test_ud_predictions.csv: gleich
+  test_ud_metrics.json: gleich
+  ua QWK neu 0.2317  alt 0.2317
+  uq QWK neu -0.0103  alt -0.0103
+  ud QWK neu 0.1687  alt 0.1687
+GLEICH=ja

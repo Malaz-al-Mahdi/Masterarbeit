@@ -1,0 +1,376 @@
+\chapter{Grundlagen}
+\label{chap:grundlagen}
+
+Das vorliegende Kapitel legt die begrifflichen, methodischen und technischen Grundlagen, auf denen das in Kapitel~\ref{chap:methodik} beschriebene RUSPAN-System aufbaut. Zunächst wird die Aufgabe des Automatic Short Answer Grading formal gefasst und von benachbarten Aufgabenstellungen abgegrenzt (Abschnitt~\ref{sec:asag-definition}). Anschließend werden die in dieser Arbeit verwendeten Evaluationsmetriken hergeleitet und hinsichtlich ihrer Messvoraussetzungen diskutiert (Abschnitt~\ref{sec:asag-metriken}). Die Abschnitte~\ref{sec:encoder-asag} und~\ref{sec:llm-asag} referieren den Stand der Forschung zu Encoder- und LLM-basierten Verfahren, Abschnitt~\ref{sec:rubrik-scoring} führt in rubrik-geleitete Scoring-Architekturen ein, aus denen sich der Ansatz dieser Arbeit unmittelbar ableitet. Die technischen Voraussetzungen, nämlich Transformer-Architektur, Self-Attention, Attention-Masken und parameter-effizientes Finetuning, werden in den Abschnitten~\ref{sec:transformer} bis~\ref{sec:lora} entwickelt. Abschnitt~\ref{sec:related-fusion} ordnet die untersuchten Fusionsmechanismen in die breitere Literatur zur Kombination von Vektorrepräsentationen ein.
+
+% =====================================================================
+\section{Automatic Short Answer Grading (ASAG): Aufgabendefinition}
+\label{sec:asag-definition}
+
+\subsection*{Begriffsbestimmung und Abgrenzung}
+
+Unter Automatic Short Answer Grading (ASAG) wird die maschinelle Zuweisung einer Bewertung zu einer frei formulierten, kurzen Schülerantwort verstanden, die auf eine inhaltlich determinierte Frage gegeben wurde. Der maßgebliche Überblicksartikel von~\textcite{burrows2015eras} grenzt die Aufgabe über fünf Merkmale ab: Die Frage verlangt, externes Wissen abzurufen, statt die Antwort in der Frage selbst wiederzuerkennen, die Antwort ist in natürlicher Sprache formuliert, ihre Länge liegt etwa zwischen einer Phrase und einem Absatz, die Bewertung bezieht sich auf den Inhalt und nicht auf den Schreibstil, und die Offenheit der Frage ist durch eine objektive Fragegestaltung begrenzt. Damit unterscheidet sich ASAG systematisch vom Automated Essay Scoring (AES), bei dem neben dem Inhalt auch Schreibkompetenzen wie Stil und Struktur in die Bewertung eingehen~\cite{bai2022survey}. Ebenso grenzt es sich von Multiple-Choice-Formaten ab, bei denen kein sprachliches Verstehen erforderlich ist. In der jüngeren Literatur ist daneben die Bezeichnung Automatic Short Answer Scoring (ASAS) gebräuchlich~\cite{bai2022survey}. Die vorliegende Arbeit verwendet beide Bezeichnungen synonym und folgt dem etablierteren Kürzel ASAG.
+
+Die praktische Relevanz der Aufgabe ergibt sich aus dem Missverhältnis zwischen dem didaktischen Wert konstruierter Antworten und ihren Korrekturkosten: Konstruierte Antworten verlangen im Gegensatz zu geschlossenen Formaten, dass Lernende eine Antwort selbst formulieren und ihr Vorgehen begründen~\cite{bai2022survey}. Ihre manuelle Bewertung ist jedoch aufwendig, und große Lerngruppen erfordern effiziente Lösungen~\cite{burrows2015eras}.
+
+\subsection*{Formalisierung}
+
+Die folgende Formalisierung beschreibt rubrikbasiertes Short Answer Scoring, also die Aufgabe, die diese Arbeit untersucht. Jede Instanz enthält dabei Rubriktexte, die die Leistungsstufen sprachlich beschreiben. Die in Abschnitt~\ref{sec:encoder-asag} beschriebenen früheren Ansätze arbeiten anders. Sie bilden auf einen festen Labelraum ab und erhalten die Bewertungskriterien allenfalls implizit über die Trainingsdaten. Sie entsprechen der weiter unten eingeführten klassischen Formulierung~\eqref{eq:classic-scoring}.
+
+Ein Datensatz für ASAG wird als Menge annotierter Instanzen
+\begin{equation}
+  \mathcal{D} = \{(x_i, y_i)\}_{i=1}^{N}
+  \label{eq:dataset}
+\end{equation}
+aufgefasst, wobei $y_i$ das von menschlichen Beurteilenden vergebene Referenzlabel ist. Jede Instanz $x_i$ ist ein Tupel textueller Felder
+\begin{equation}
+  x_i = \bigl(q_i,\; a^{\ast}_i,\; a_i,\; \mathcal{R}_i\bigr),
+  \label{eq:instance}
+\end{equation}
+bestehend aus der Aufgabenstellung $q_i$ (\emph{question}), einer Musterlösung oder Referenzantwort $a^{\ast}_i$ (\emph{sample solution}), der zu bewertenden Schülerantwort $a_i$ (\emph{answer}) sowie der Menge
+\begin{equation}
+  \mathcal{R}_i = \bigl(\tau_{i,0},\, \tau_{i,1},\, \dots,\, \tau_{i,K_i-1}\bigr)
+  \label{eq:rubricset}
+\end{equation}
+der $K_i$ Rubrik-Beschreibungen, die jeweils eine Leistungsstufe sprachlich charakterisieren. Die Felder $a^{\ast}_i$ und $\mathcal{R}_i$ sind benchmarkabhängig verfügbar. Ihre Herkunft für die in dieser Arbeit verwendeten Datensätze wird in Kapitel~\ref{chap:datensaetze} dargestellt.
+
+Die klassische Formulierung der Aufgabe besteht in einer Scoring-Funktion
+\begin{equation}
+  f_\theta:\; (q_i, a^{\ast}_i, a_i) \;\longmapsto\; y_i, \qquad y_i \in \mathcal{Y},
+  \label{eq:classic-scoring}
+\end{equation}
+die auf einen \emph{global} festgelegten Labelraum $\mathcal{Y}$ abbildet. $\mathcal{Y}$ ist in aller Regel ordinal skaliert, das heißt zwischen den Stufen besteht eine inhaltlich begründete Rangordnung, ohne dass die Abstände zwischen benachbarten Stufen als äquidistant interpretiert werden dürften. Die Kardinalität und Semantik von $\mathcal{Y}$ variiert zwischen den Benchmarks und teilweise sogar zwischen den Einzelaufgaben eines Benchmarks (vgl.\ Kapitel~\ref{chap:datensaetze}).
+
+Genau diese Variabilität motiviert die in dieser Arbeit verfolgte Alternative. Statt eines globalen Labelraums wird die Aufgabe rubrik-konditioniert formuliert: Für jede Instanz existiert eine instanzspezifische Kandidatenmenge $\mathcal{Y}_i = \{0, \dots, K_i-1\}$, deren Elemente durch die zugehörigen Rubriktexte $\tau_{i,k}$ semantisch beschrieben sind. Die Scoring-Funktion vergibt dann für jede Stufe einen Score
+\begin{equation}
+  \sigma_\theta:\; (q_i, a^{\ast}_i, a_i, \tau_{i,k}) \;\longmapsto\; s_{i,k} \in \mathbb{R},
+  \qquad
+  \hat{y}_i = \operatorname*{arg\,max}_{k \in \mathcal{Y}_i} s_{i,k}.
+  \label{eq:rubric-scoring}
+\end{equation}
+Formulierung~\eqref{eq:rubric-scoring} ist strikt allgemeiner als~\eqref{eq:classic-scoring}: Sie ist auch dann anwendbar, wenn $K_i$ zwischen Instanzen variiert, und sie erlaubt zumindest strukturell die Übertragung auf ungesehene Rubriksätze, da das Modell keine Indexzuordnung, sondern eine Passung zwischen Antwort und Kriterienbeschreibung lernen soll. Die konkrete architektonische Umsetzung von~\eqref{eq:rubric-scoring} sowie die zugehörige Trainingszielfunktion werden in Kapitel~\ref{chap:methodik} entwickelt. Die vorliegende Arbeit vergleicht sie durchgängig mit der klassischen Formulierung~\eqref{eq:classic-scoring} als Baseline. Abbildung~\ref{fig:asag-formulierung} stellt beide Formulierungen einander gegenüber.
+
+\input{figures/f_asag_formulierung}
+
+\subsection*{Generalisierungsdimensionen und Evaluationssplits}
+
+Ein einzelner Kennwert auf einer einzelnen Testmenge sagt über ein ASAG-System wenig aus, solange nicht geklärt ist, \emph{welcher Art von Neuheit} das System dabei begegnet. Ein System, das in einer Lehrveranstaltung dieselbe Klausuraufgabe über mehrere Jahrgänge hinweg bewertet, steht vor einer völlig anderen Aufgabe als eines, das auf eine neu formulierte Frage oder gar auf ein anderes Fachgebiet angewandt wird. Die im Rahmen von SemEval-2013 Task~7 eingeführte und seither übliche Aufteilung bildet genau diese Abstufung ab, indem sie drei Testbedingungen danach unterscheidet, welche Bestandteile einer Testinstanz bereits im Training vorkamen~\cite{dzikovska2013semeval}:
+
+\begin{itemize}
+  \item \emph{Unseen Answers} (UA): Neu ist ausschließlich die Schülerantwort. Frage, Musterlösung und Rubriktexte hat das Modell im Training bereits vielfach gesehen. Gemessen wird die Fähigkeit, die Bewertungskonvention einer \emph{bekannten} Aufgabe zu reproduzieren.
+  \item \emph{Unseen Questions} (UQ): Neu sind Frage und Antwort, die Fachdomäne bleibt dieselbe. Das Modell muss das Bewertungsprinzip von der einzelnen Aufgabe abstrahiert haben, kann sich aber weiterhin auf vertraute Inhalte stützen.
+  \item \emph{Unseen Domains} (UD): Neu sind Frage, Antwort und Fachgebiet. Diese Bedingung stellt die höchste Anforderung, da weder die Aufgabenformulierung noch der Gegenstandsbereich im Finetuning vorkam.
+\end{itemize}
+
+\input{figures/f_splits}
+
+Abbildung~\ref{fig:splits} stellt die drei Bedingungen als geschachtelte Neuheitsgrade dar. Die Aufteilung ist dabei nicht nominell, sondern in den verwendeten Datensätzen strukturell realisiert: Bei Beetle etwa verwendet der UA-Split exakt dieselben $47$ Fragen wie das Training, während die $9$ Fragen des UQ-Splits mit den Trainingsfragen eine leere Schnittmenge bilden. Bei SciEntsBank stammen die $46$ Fragen des UD-Splits ausschließlich aus drei Themenblöcken, die in keiner einzigen Trainingsfrage auftreten (Kapitel~\ref{chap:datensaetze}).
+
+Für diese Arbeit ist die Unterscheidung mehr als eine Konvention. Unter UA kann ein Modell eine hohe Übereinstimmung bereits über wiederkehrende Formulierungsmuster bekannter Fragen erreichen, ohne die Bewertungskriterien inhaltlich zu verarbeiten. Die Ergebnisse in Abschnitt~\ref{sec:rubriktext} sind damit vereinbar, dass dieser Kurzschluss in den vorliegenden Daten auftritt. Vor allem aber ist das Versprechen der rubrik-konditionierten Formulierung~\eqref{eq:rubric-scoring}, auf ungesehene Aufgaben und Rubriksätze übertragbar zu sein, nur unter UQ und UD prüfbar, da die Rubriktexte unter UA mit denen des Trainings identisch sind. Sämtliche Ergebnisse werden daher in Kapitel~\ref{chap:experimente} nach Split getrennt berichtet, und Aussagen über die Übertragbarkeit stützen sich ausschließlich auf UQ und UD. Einschränkend ist festzuhalten, dass allein SciEntsBank einen UD-Split bereitstellt (Kapitel~\ref{chap:datensaetze}). Alle Befunde zum Domänentransfer beruhen daher auf einem einzigen Benchmark.
+
+% =====================================================================
+\section{Evaluationsmetriken im ASAG}
+\label{sec:asag-metriken}
+
+ASAG-Ergebnisse werden in dieser Arbeit über drei Maße berichtet: Quadratic Weighted Kappa (QWK), Macro-$F_1$ und Accuracy. Alle drei Maße lassen sich aus der Konfusionsmatrix ableiten, unterstellen aber unterschiedliche Skalenniveaus und reagieren unterschiedlich auf Klassenungleichgewichte. Der Abschnitt entwickelt sie zunächst formal und diskutiert anschließend ihre Voraussetzungen.
+
+\subsection*{Notation}
+
+Sei $\mathcal{Y} = \{0, 1, \dots, C-1\}$ der betrachtete Labelraum mit $C$ Stufen, seien $y_i$ die Referenz- und $\hat{y}_i$ die Modellvorhersagen über $N$ Testinstanzen. Die Konfusionsmatrix $O \in \mathbb{N}^{C \times C}$ ist definiert durch
+\begin{equation}
+  O_{jk} = \bigl| \{\, i \in \{1,\dots,N\} \;:\; y_i = j \;\wedge\; \hat{y}_i = k \,\} \bigr|,
+  \label{eq:confusion}
+\end{equation}
+das heißt $O_{jk}$ zählt die Instanzen mit Referenzstufe $j$ und Vorhersage $k$. Die Randverteilungen werden mit $n_j^{\text{ref}} = \sum_k O_{jk}$ und $n_k^{\text{pred}} = \sum_j O_{jk}$ bezeichnet.
+
+\subsection*{Accuracy}
+
+Die Accuracy ist der Anteil exakt korrekt vorhergesagter Instanzen,
+\begin{equation}
+  \text{Acc} = \frac{1}{N} \sum_{j=0}^{C-1} O_{jj}.
+  \label{eq:accuracy}
+\end{equation}
+Sie ist unmittelbar interpretierbar, hat aber zwei für ASAG gravierende Nachteile. Erstens gewichtet sie alle Fehler gleich: Die Verwechslung einer maximalen mit einer minimalen Punktzahl geht ebenso ein wie die Verwechslung benachbarter Stufen, obwohl Letztere aus Bewertungssicht deutlich weniger schwer wiegt. Zweitens ist sie gegenüber unbalancierten Labelverteilungen nicht robust: Ein triviales Modell, das stets die häufigste Stufe vorhersagt, erreicht bereits die relative Häufigkeit dieser Stufe. Da die in dieser Arbeit verwendeten Benchmarks teils deutlich unbalanciert sind (vgl.\ Kapitel~\ref{chap:datensaetze}), wird Accuracy ausschließlich als ergänzende Größe berichtet.
+
+\subsection*{Macro-$F_1$}
+
+Für eine Stufe $k$ werden Präzision und Recall klassenweise definiert als
+\begin{equation}
+  P_k = \frac{O_{kk}}{n_k^{\text{pred}}}, \qquad
+  R_k = \frac{O_{kk}}{n_k^{\text{ref}}}, \qquad
+  F_{1,k} = \frac{2\,P_k\,R_k}{P_k + R_k},
+  \label{eq:prf}
+\end{equation}
+wobei $F_{1,k} := 0$ gesetzt wird, falls $P_k + R_k = 0$. Das Macro-$F_1$ ist das ungewichtete arithmetische Mittel über alle Stufen,
+\begin{equation}
+  F_1^{\text{macro}} = \frac{1}{C} \sum_{k=0}^{C-1} F_{1,k}.
+  \label{eq:macrof1}
+\end{equation}
+Durch die ungewichtete Mittelung geht jede Stufe unabhängig von ihrer Häufigkeit mit gleichem Gewicht ein, sodass eine schwache Leistung auf seltenen Stufen nicht durch eine starke Leistung auf der Mehrheitsstufe kompensiert werden kann. Macro-$F_1$ ist damit das strengere Maß unter Klassenungleichgewicht. Es ist allerdings gegenüber der Ordinalität des Labelraums blind, da es die Stufen wie nominale Kategorien behandelt.
+
+\subsection*{Quadratic Weighted Kappa}
+
+Cohens $\kappa$ misst die Übereinstimmung zweier Beurteilungsinstanzen unter Korrektur der zufällig zu erwartenden Übereinstimmung~\cite{cohen1960kappa}. Die gewichtete Variante $\kappa_w$ verallgemeinert dieses Prinzip, indem Abweichungen unterschiedlicher Schwere unterschiedlich stark gewichtet werden~\cite{cohen1968weighted}. Sei $E \in \mathbb{R}^{C \times C}$ die unter Unabhängigkeit der Randverteilungen erwartete Häufigkeitsmatrix,
+\begin{equation}
+  E_{jk} = \frac{n_j^{\text{ref}} \cdot n_k^{\text{pred}}}{N},
+  \label{eq:expected}
+\end{equation}
+und sei $W \in \mathbb{R}^{C \times C}$ eine Gewichtsmatrix, die jeder Zelle die Schwere der zugehörigen Abweichung zuordnet. Dann gilt
+\begin{equation}
+  \kappa_w = 1 - \frac{\sum_{j,k} W_{jk}\, O_{jk}}{\sum_{j,k} W_{jk}\, E_{jk}}.
+  \label{eq:kappa}
+\end{equation}
+Die in dieser Arbeit verwendete quadratische Gewichtung setzt
+\begin{equation}
+  W_{jk} = \frac{(j-k)^2}{(C-1)^2},
+  \label{eq:qwkweights}
+\end{equation}
+sodass $W_{jj} = 0$ für die Diagonale und $W_{jk} = 1$ für die maximal mögliche Abweichung gilt. Einsetzen von~\eqref{eq:qwkweights} in~\eqref{eq:kappa} ergibt das Quadratic Weighted Kappa
+\begin{equation}
+  \text{QWK} = 1 - \frac{\sum_{j,k} (j-k)^2\, O_{jk}}{\sum_{j,k} (j-k)^2\, E_{jk}},
+  \label{eq:qwk}
+\end{equation}
+in dem sich der Normierungsfaktor $(C-1)^{-2}$ herauskürzt. Der Wertebereich ist $\text{QWK} \leq 1$. Der Wert $1$ entspricht perfekter Übereinstimmung, der Wert $0$ einer Übereinstimmung auf Zufallsniveau, negative Werte einer systematisch schlechteren als zufälligen Übereinstimmung. Der quadratische Term bestraft weit entfernte Verwechslungen überproportional und bildet damit die Ordinalstruktur des Bewertungsschemas ab. QWK ist das im Bereich des automatisierten Scorings etablierte Standardmaß und wurde unter anderem als offizielle Metrik des ASAP-Wettbewerbs verwendet~\cite{hewlett2012asapsas, bai2022survey}.
+
+\subsection*{Voraussetzungen und Grenzen von QWK}
+
+Die Verwendung von QWK ist an eine inhaltliche Voraussetzung gebunden, die in der ASAG-Literatur nicht immer explizit gemacht wird: Die quadratische Gewichtung~\eqref{eq:qwkweights} setzt voraus, dass die Labelindizes $j$ und $k$ auf einer geordneten Skala liegen und dass ihre numerische Differenz als sinnvolles Maß der Abweichungsschwere interpretiert werden kann. Faktisch unterstellt QWK damit ein intervallskaliertes Verhalten der Distanzen, obwohl Bewertungsskalen streng genommen nur ordinal skaliert sind. Bei Punkteskalen wie derjenigen von ASAP-SAS ist diese Idealisierung dort vertretbar, wo die Stufen die korrekt genannten inhaltlichen Elemente zählen, wie in vier ihrer zehn Aufgaben (Abschnitt~\ref{sec:analyse-transfer}). Dort sind die Abstände näherungsweise gleichbedeutend.
+
+Problematisch wird die Voraussetzung dagegen bei nominalen Labelsätzen wie dem ursprünglichen Fünf-Wege-Schema von SemEval-2013 Task~7 mit den Kategorien \emph{correct}, \emph{partially\_correct\_incomplete}, \emph{contradictory}, \emph{irrelevant} und \emph{non\_domain}~\cite{dzikovska2013semeval}. Diese Kategorien bilden keine Rangordnung. Eine \emph{contradictory}-Antwort ist nicht in einem wohldefinierten Sinne \enquote{besser} als eine \emph{irrelevant}-Antwort, und die Ergebnisse von QWK hingen dort von der willkürlichen Reihenfolge der Kategorien ab.
+
+Die vorliegende Arbeit verwendet für Beetle und SciEntsBank nicht das nominale Fünf-Wege-Schema, sondern eine dreistufige ordinale Fassung mit den Stufen \emph{incorrect}, \emph{partially correct} und \emph{correct}, die eine echte Rangordnung des Leistungsgrades darstellt (vgl.\ Kapitel~\ref{chap:datensaetze}). Sie ist nicht mit der offiziellen Drei-Wege-Variante von SemEval-2013 Task~7 zu verwechseln, die \emph{correct}, \emph{contradictory} und \emph{incorrect} unterscheidet und damit ebenfalls keine Rangordnung bildet~\cite{dzikovska2013semeval}. Unter dieser Wahl ist die Ordinalitätsannahme von QWK erfüllt und die Metrik über alle drei Benchmarks hinweg vergleichbar interpretierbar. Diese Festlegung wird hier ausdrücklich als methodische Entscheidung ausgewiesen, weil sie die Vergleichbarkeit mit älteren Arbeiten einschränkt, die auf dem Fünf- oder Drei-Wege-Schema von SemEval-2013 berichten.
+
+Unabhängig vom Skalenniveau weist QWK weitere bekannte Schwächen auf. \textcite{doewes2023qwk} zeigen, dass der Wert erheblich von der Form der Randverteilungen und von der Länge der Skala abhängt, dass die aus der Kappa-Literatur bekannten Paradoxa auch im Kontext des automatisierten Scorings auftreten und dass QWK deshalb nicht als alleinige Kennzahl verwendet werden sollte. Aus diesem Grund wird Macro-$F_1$ in dieser Arbeit als zweite Metrik herangezogen: QWK erfasst die ordinale Nähe der Fehlklassifikationen, Macro-$F_1$ die Leistung auf seltenen Stufen. Die Ergebnistabellen in Kapitel~\ref{chap:experimente} berichten überwiegend QWK. Sämtliche Vergleiche mit mehreren Zufallssaaten werden in Abschnitt~\ref{sec:metrikrobustheit} unter Macro-$F_1$ wiederholt, wo auch die Abweichungen zwischen beiden Maßen diskutiert werden.
+
+
+\subsection*{Zuverlässigkeit gemessener Unterschiede}
+
+Die bisher eingeführten Maße beschreiben, \emph{was} gemessen wird. Für die Auswertung in Kapitel~\ref{chap:experimente} ist zusätzlich zu klären, \emph{wie genau} eine solche Messung ist, also welcher Unterschied zwischen zwei Konfigurationen überhaupt als Ergebnis gelten darf.
+
+\subsubsection*{Stochastische Anteile im Training}
+
+Das Training eines neuronalen Modells ist kein deterministisches Verfahren. Zufallsentscheidungen betreffen die Initialisierung neu hinzugefügter Module, in dieser Arbeit die Fusions- und Scoring-Parameter sowie die LoRA-Matrizen, ferner die Zusammenstellung der Batches und das Dropout. Diese Quellen lassen sich über eine \emph{Zufallssaat} (\emph{random seed}) steuern, die einen Lauf im Prinzip wiederholbar macht. Vollständige Reproduzierbarkeit ist damit allerdings nicht garantiert, da nebenläufige Berechnungen auf Grafikprozessoren Gleitkommawerte in nicht festgelegter Reihenfolge summieren. Die Aufteilung in Trainings- und Validierungsmenge erfolgt in dieser Arbeit mit einer festen, von der Saat des Laufs unabhängigen Zufallssaat (Abschnitt~\ref{sec:trainingskonfiguration}).
+
+\subsubsection*{Streuung zwischen Läufen}
+
+Praktisch folgt daraus: Zwei Trainingsläufe mit identischer Konfiguration, aber unterschiedlicher Zufallssaat liefern nicht denselben Wert. \textcite{reimers2017reporting} zeigen für Sequenzmarkierungsaufgaben, dass allein die Wahl der Zufallssaat zu statistisch signifikanten Unterschieden führen kann, und plädieren dafür, Verteilungen über mehrere Läufe statt einzelner Werte zu berichten. \textcite{dodge2020finetuning} weisen denselben Effekt für das Finetuning vortrainierter Sprachmodelle nach und führen ihn zu vergleichbaren Anteilen auf die Gewichtsinitialisierung und die Datenreihenfolge zurück.
+
+Daraus folgt eine Auswertungsregel, die in Kapitel~\ref{chap:experimente} durchgehend angewandt wird. Ein einzelner Messwert ist keine Punktmessung, sondern eine Stichprobe aus einer Verteilung. Der Unterschied zwischen zwei Konfigurationen ist nur dann als Effekt interpretierbar, wenn er \emph{größer} ist als die Streuung, die dieselbe Konfiguration bei bloßem Wechsel der Zufallssaat aufweist. Diese Streuung wird im Folgenden als \emph{Rauschgrenze} bezeichnet, sie wird in Abschnitt~\ref{sec:seedvarianz} empirisch bestimmt, statt sie anzunehmen.
+
+Bezeichnet $\{m_1, \dots, m_S\}$ die Messwerte einer Konfiguration über $S$ Zufallssaaten, so wird als Kennwert der Streuung die Spannweite
+\begin{equation}
+  w = \max_s m_s - \min_s m_s
+  \label{eq:seedspread}
+\end{equation}
+verwendet. Bei der hier realisierbaren Zahl von $S = 3$ Läufen je Konfiguration ist die Spannweite ein einfacher und transparenter Kennwert, während eine aus drei Werten geschätzte Standardabweichung sehr unsicher wäre. Parametrische Tests dienen nicht als primäres Kriterium, da sich ihre Voraussetzungen bei drei Beobachtungen je Zelle nicht prüfen lassen. Bei drei gegen drei Läufe entsprechen disjunkte Spannweiten der extremsten der $20$ möglichen Zuordnungen in einem exakten Permutationstest, also einem einseitigen $p = 0{,}05$. Abbildung~\ref{fig:rauschgrenze} veranschaulicht die daraus folgende Entscheidungsregel. Ihr Effektkriterium ist meist strenger als ein solcher Test, da eine Mittelwertdifferenz oberhalb der größeren Spannweite in der Regel, aber nicht zwingend, mit disjunkten Spannweiten einhergeht.
+
+\input{figures/f_rauschgrenze}
+
+\subsubsection*{Ablation}
+
+Ein wiederkehrendes Auswertungsmuster dieser Arbeit ist die \emph{Ablation}: Aus einer funktionierenden Konfiguration wird gezielt \emph{eine} Komponente entfernt oder ersetzt, während alle übrigen Bestandteile unverändert bleiben. Ein beobachteter Leistungsunterschied ist dann dieser einen Komponente zurechenbar. Die Aussagekraft einer Ablation hängt unmittelbar an der zuvor beschriebenen Rauschgrenze: Sie belegt einen Beitrag der entfernten Komponente nur, wenn der Unterschied die Streuung zwischen Läufen übersteigt.
+
+
+% =====================================================================
+\section{Encoder-basierte Ansätze im ASAG}
+\label{sec:encoder-asag}
+
+Frühe ASAG-Systeme bewerteten Antworten über manuell konstruierte Merkmale, etwa semantische Ähnlichkeitsmaße zur Musterantwort~\cite{mohler2009text, sultan2016fast} oder den Abgleich mit vorab formulierten Bewertungsschablonen~\cite{mitchell2002use}. Einen Überblick über diese Phase geben~\textcite{burrows2015eras}. Ihr gemeinsamer Nachteil liegt im aufgabenspezifischen Aufwand der Merkmalskonstruktion und darin, dass Paraphrasen sowie inhaltlich korrekte, aber lexikalisch abweichende Antworten nur unzureichend erfasst werden.
+
+\subsection*{Neuronale Encoder}
+
+Mit der Verfügbarkeit vortrainierter Sprachmodelle verlagerte sich das Feld auf neuronale Encoder. \textcite{riordan2017investigating} untersuchten systematisch rekurrente und konvolutionale Architekturen für das Short Answer Scoring und zeigten, dass neuronale Modelle eine starke merkmalsbasierte Baseline übertreffen können, wobei Leistung und optimale Parameter zwischen den Aufgaben variieren. \textcite{kumar2019autosas} kombinierten in AutoSAS verschiedene Merkmalsarten, darunter lexikalische Diversität, Word2Vec-Einbettungen sowie die Überlappung mit Aufgabe und Inhalt, zu einem schnellen und skalierbaren Scoring-System.
+
+Den heute dominierenden Ansatz begründete die Übertragung von BERT~\cite{devlin2019bert} und verwandten Encoder-Modellen wie RoBERTa~\cite{liu2019roberta} auf die Aufgabe. \textcite{sung2019pretraining} zeigten, dass ein domänenspezifisches Weitertrainieren von BERT auf fachlichen Ressourcen die Scoring-Güte deutlich steigert, \textcite{camus2020investigating} untersuchten den Transfer verschiedener Transformer-Encoder auf ASAG-Benchmarks, und~\textcite{ormerod2022short} demonstrierten Gewinne durch Ensembles vortrainierter Modelle.
+
+Architektonisch folgen diese Arbeiten einem einheitlichen Muster. Die textuellen Felder werden, durch Trennsymbole wie \texttt{[SEP]} separiert, zu einer Eingabesequenz konkateniert und durch den Encoder verarbeitet. Aus der resultierenden Zustandsmatrix wird eine einzelne Sequenzrepräsentation gewonnen, üblicherweise der Zustand an der \texttt{[CLS]}-Position, und über eine lineare Ausgabeschicht auf $C$ Logits abgebildet, aus denen mittels Softmax eine Verteilung über den globalen Labelraum $\mathcal{Y}$ entsteht. Diese Konstruktion entspricht exakt der klassischen Formulierung~\eqref{eq:classic-scoring}.
+
+Ein verwandter, aber architektonisch abweichender Zweig verzichtet auf den festen Klassifikationskopf und bewertet über Ähnlichkeit. \textcite{bexte2022similarity} vergleichen die Schülerantwort mit Ankerantworten verschiedener Bewertungsstufen und leiten die Stufe aus der größten Einbettungsähnlichkeit ab, wobei Sentence-BERT-artige Bi-Encoder~\cite{reimers2019sbert} zum Einsatz kommen. \textcite{li2023asrrn} modellieren die Beziehungen zwischen Antworten, Musterlösungen und Bewertungsstufen als relationales Netz. Diese Verfahren nehmen bereits gedanklich vorweg, was in Abschnitt~\ref{sec:rubrik-scoring} als rubrik-geleitetes Scoring systematisiert wird: Die Bewertungsstufe wird nicht durch einen Index, sondern durch einen Text repräsentiert.
+
+\subsection*{Grenzen}
+
+Die Encoder-Linie ist innerhalb eines Benchmarks stark und rechnerisch günstig, weist aber zwei strukturelle Beschränkungen auf. Erstens bindet der feste Klassifikationskopf das Modell an die Kardinalität und Semantik eines konkreten Labelraums. Ein Wechsel des Benchmarks oder auch nur eine Aufgabe mit abweichender Punkteskala erfordert eine neue Ausgabeschicht und damit ein erneutes Training~\cite{gombert2026rubrics}. Zweitens erhält das Modell die Bewertungskriterien allenfalls implizit über die Trainingsdaten. Die Rubrik als explizite sprachliche Beschreibung dessen, was eine Stufe ausmacht, geht nicht in die Vorhersage ein. Beide Beschränkungen motivieren die in Abschnitt~\ref{sec:rubrik-scoring} dargestellten Architekturen.
+
+% =====================================================================
+\section{LLM-basierte Ansätze im ASAG}
+\label{sec:llm-asag}
+
+\subsection*{Generative Bewertung}
+
+Mit der Verfügbarkeit großer, instruktionsangepasster Sprachmodelle liegt es nahe, die Bewertung als Textgenerierung zu formulieren: Das Modell erhält Frage, Musterlösung, Antwort und gegebenenfalls die Rubriken als Prompt und erzeugt die Bewertungsstufe als Zeichenkette. \textcite{kortemeyer2024performance} evaluiert GPT-4 in dieser Konfiguration auf den SemEval-Datensätzen SciEntsBank und Beetle, \textcite{chamieh2024llms} untersuchen Zero- und Few-Shot-Prompting systematisch, \textcite{chang2024finnish} übertragen den Ansatz auf das Finnische, und~\textcite{ferreiramello2025asag} vergleichen prompt-optimiertes GPT-4 mit klassischen Modellen.
+
+Der Ansatz ist maximal flexibel, da er keinen festen Labelraum voraussetzt, weist aber drei Nachteile auf. Erstens ist die autoregressive Dekodierung zur Inferenzzeit deutlich teurer als ein einzelner diskriminativer Vorwärtspass. Zweitens sind die Ergebnisse empfindlich gegenüber Formulierung und Format des Prompts, was die Reproduzierbarkeit beeinträchtigt. Drittens erzwingt die Generierung eine Nachverarbeitung, da das Modell nicht garantiert ein parsebares Label ausgibt.
+
+\subsection*{Datenschutzrechtlicher Kontext}
+
+Eine zusätzliche, für den Bildungsbereich zentrale Restriktion betrifft die Verarbeitung von Schülertexten durch kommerzielle Modellanbieter. Wie in Abschnitt~\ref{sec:motivation} dargelegt, sind Schülerantworten personenbezogene Daten, die besonderen Schutz verdienen, und ihre Übermittlung an externe Programmierschnittstellen wirft datenschutzrechtliche und governancebezogene Fragen auf. Daraus ergibt sich die Anforderung, ASAG-Systeme lokal betreibbar zu halten. Lokal betreibbare generative Modelle in ausreichender Größe sind jedoch rechenintensiv, sodass ein Verfahren wünschenswert ist, das die Repräsentationsstärke großer Sprachmodelle nutzt, ohne zur Inferenzzeit generieren zu müssen.
+
+\subsection*{LLMs als diskriminative Encoder}
+
+Genau diese Möglichkeit erschließt eine jüngere Forschungslinie, die autoregressive Sprachmodelle als Textencoder umwidmet. \textcite{behnamghader2024llm2vec} zeigen mit LLM2Vec, dass Decoder-only-Modelle durch die Aufhebung der kausalen Maske, ein maskiertes Weitertrainieren und ein kontrastives Nachtraining zu leistungsstarken Encodern werden. \textcite{lee2025nvembed} entwickeln mit NV-Embed Trainingsverfahren, die Decoder-Modelle zu generalistischen Einbettungsmodellen machen. \textcite{lin2025lookboth} untersuchen die trainingsfreie Umwandlung und identifizieren dabei den Attention-Sink, also die Neigung des Modells, die Attention auf das erste Token zu konzentrieren, als zentrales Hindernis, während~\textcite{qiao2025maskedae} Decoder-only-Modelle als maskierte Autoencoder reinterpretieren. Weitere Arbeiten belegen die Wirksamkeit des Ansatzes für Klassifikation~\cite{ruan2024classifiers, liu2024llmembed} und dichte Retrieval-Aufgaben~\cite{luo2024dense}. \textcite{gekhman2025insideout} zeigen ergänzend, dass Sprachmodelle faktisches Wissen in ihren verborgenen Zuständen repräsentieren, selbst wenn sie es generativ nicht zuverlässig abrufen, ein Befund, der die encoderbasierte Nutzung für wissensintensive Diskriminationsaufgaben zusätzlich motiviert.
+
+Für ASAG ist dieser Ansatz aus zwei Gründen attraktiv. Zum einen kann ein Sprachmodell die heterogenen Felder Frage, Musterlösung, Schülerantwort und Rubriken in einer einzigen langen Sequenz gemeinsam repräsentieren, statt sie paarweise zu vergleichen. Zum anderen bringt es das für die fachliche Beurteilung erforderliche Weltwissen mit. Zugleich besteht eine Forschungslücke: Die bisherigen Arbeiten zur Umwidmung von LLMs als Encoder evaluieren überwiegend auf Einzelsequenz- oder Satzpaaraufgaben, wie sie etwa in Retrieval- und Ähnlichkeitsbenchmarks vorherrschen~\cite{behnamghader2024llm2vec, lee2025nvembed, liu2024llmembed}. Wie \textcite{sun2026rubric} feststellen, ist die gemeinsame Verarbeitung mehrerer heterogener Eingabefelder, wie sie ASAG erfordert, bislang kaum untersucht. Sie greifen diese Lücke für ASAG mit dem in dieser Arbeit untersuchten Ansatz auf.
+
+% =====================================================================
+\section{Rubrik-geleitetes Scoring: Guided-Alignment-Architekturen}
+\label{sec:rubrik-scoring}
+
+\subsection*{Rubriken als Label-Semantik}
+
+Eine Rubrik ist im Kontext der Bildungsmessung eine sprachliche Beschreibung, die festlegt, welche Merkmale eine Antwort auf einer bestimmten Leistungsstufe aufweist. Aus modellierungstechnischer Sicht ist sie damit eine \emph{semantische Repräsentation eines Labels}: Statt die Stufe~$k$ als bedeutungsloses Element eines Indexraums zu behandeln, wird sie durch den Text $\tau_{i,k}$ charakterisiert.
+
+Dieser Gedanke ist nicht auf ASAG beschränkt. In der Verarbeitung natürlicher Sprache existiert eine breite Linie von Arbeiten, die Klassifikationsaufgaben durch Einbeziehung der Label-Semantik verbessern. Dazu zählen das Pattern-Exploiting Training, das Labels über einen Verbalisierer auf Wörter abbildet~\cite{schick2021exploiting, schick2021pet}, und dessen Erweiterung um einen Label-Encoder, der die Verbalisierung ersetzt~\cite{hardalov2021stance}, sowie diskriminative Formulierungen, in denen Eingabe und Label-Option gemeinsam als Aussage bewertet werden~\cite{xu2023universal, elshabrawy2025statement}. Ein verwandter Ansatz überführt Aufgaben des Sprachverstehens für das Zero-Shot-Lernen in ein Multiple-Choice-Format~\cite{yang2022unimc}. Labelbeschreibungen in der Eingabe nutzen auch die als Entailment formulierte Zero-Shot-Klassifikation~\cite{yin2019zeroshot} und die Erkennung benannter Entitäten mit den Entitätstypen als Teil der Eingabe~\cite{zaratiana2024gliner}. Solche Verfahren ersetzen die rein indexbasierte Klassifikation und sind insbesondere in Zero- und Few-Shot-Szenarien wirksam. Rubrik-geleitetes ASAG lässt sich als fachspezifische Ausprägung dieses Prinzips verstehen.
+
+\subsection*{Rubric Retrieval und paarweises Matching}
+
+Bereits frühe neuronale Ansätze geben die Rubrik zusätzlich zur Antwort in das Bewertungsmodell~\cite{wang2019inject} oder sagen Punktzahlen je Rubrikkriterium zusammen mit den begründenden Stellen der Antwort vorher~\cite{mizumoto2019analytic}. Eine Umsetzung behandelt die Aufgabe als Retrieval- oder Matching-Problem: Jede Instanz wird in $K_i$ Paare $(a_i, \tau_{i,k})$ expandiert, jedes Paar wird einzeln kodiert, und ein Kopf entscheidet, ob die Antwort die im jeweiligen Rubriktext beschriebenen Kriterien erfüllt~\cite{sonkar2024ricechem}. Eine verwandte Variante nutzt Ankerantworten verschiedener Stufen als implizite Rubriken, sei es über Ähnlichkeitsvergleiche~\cite{bexte2022similarity} oder als Knoten eines relationalen Netzes~\cite{li2023asrrn}.
+
+Der Vorteil dieser Formulierung ist ihre Flexibilität: Sie ist unabhängig von einem globalen Labelinventar und damit unmittelbar auf ungesehene Rubriksätze anwendbar. Der Nachteil ist ihr Aufwand. Bezeichnet $c$ die Kosten eines Vorwärtspasses, so erfordert die Bewertung einer Instanz $K_i \cdot c$ statt $c$, sowohl im Training als auch zur Inferenzzeit. Bei großen Backbones und umfangreichen Datensätzen wird dies schnell prohibitiv. Rubric Retrieval tauscht damit Effizienz gegen Flexibilität ein. Abbildung~\ref{fig:rubrik-architekturen} stellt dieses Verfahren der klassischen Klassifikation und dem im Folgenden entwickelten Span-Alignment gegenüber.
+
+\input{figures/f_rubrik_architekturen}
+
+\subsection*{Span-Alignment in einem einzigen Vorwärtspass}
+
+Einen Ausweg aus diesem Zielkonflikt bietet die gemeinsame Kodierung aller Felder in einer einzigen Sequenz. \textcite{gombert2026rubrics} kodieren Antwort und Rubriken zusammen und richten die Repräsentation des Antwort-Spans über ein bilineares Netz an den Repräsentationen der einzelnen Rubrik-Spans aus. Damit entfallen sowohl der feste globale Labelindex als auch die paarweise Expansion. Mit AGRAA stellen \textcite{gombert2026agraa} die Rubrikbeschreibungen als niedrigdimensionale Unterräume des Einbettungsraums dar und bewerten Antworten danach, wie stark sie an diesen ausgerichtet sind. \textcite{sun2026rubric} übertragen das Prinzip mit RUSPAN auf Decoder-only-Sprachmodelle und richten die Rubrik-Spans an der Repräsentation der gesamten Sequenz aus. Mit einer rubrik-unabhängigen Maske, unter der sich die Rubrik-Spans nicht gegenseitig beachten, untersuchen sie zudem einen Eingriff in die Attention-Maske, der die Übertragung auf ungesehene Benchmarks verbessern soll. Diese Architektur bildet die Grundlage der vorliegenden Arbeit.
+
+Das allgemeine Schema dieser Architekturfamilie lässt sich wie folgt fassen. Die Felder aus~\eqref{eq:instance} werden zu einer einzigen Zeichenkette serialisiert, wobei die Feldgrenzen markiert werden und die Zeichenpositionen der Rubrik-Spans mitgeführt werden. Nach der Kodierung durch das Sprachmodell liegt eine Zustandsmatrix
+\begin{equation}
+  H_i \in \mathbb{R}^{T \times d}
+  \label{eq:hidden}
+\end{equation}
+vor, wobei $T$ die Sequenzlänge und $d$ die Modelldimension bezeichnet. Aus $H_i$ werden zwei Arten von Repräsentationen extrahiert:
+\begin{align}
+  r_{i,k} &= H_i[e_{i,k}] && \text{Rubrik-Repräsentation der Stufe } k,
+  \label{eq:rubricrep} \\
+  z_i     &= H_i[T]       && \text{Sequenzrepräsentation.}
+  \label{eq:seqrep}
+\end{align}
+Dabei bezeichnet $e_{i,k}$ die Position des letzten Tokens des $k$-ten Rubrik-Spans. Die Wahl des letzten Tokens ist nicht beliebig: Unter kausaler Attention aggregiert der Zustand an der Endposition eines Spans die Information des gesamten vorausgehenden Kontexts einschließlich dieses Spans (vgl.\ Abschnitt~\ref{sec:attention-masken}). Analog fasst $z_i$ als Zustand des letzten Sequenztokens die gesamte Eingabe zusammen und wird entsprechend als Eingabe feinjustierter LLM-Klassifikatoren verwendet~\cite{ruan2024classifiers}. Für Einbettungsmodelle erweist sich dagegen teils Mean-Pooling als überlegen~\cite{behnamghader2024llm2vec}.
+
+Anschließend wird jede Rubrik-Repräsentation mit einer Kontextrepräsentation über eine Fusionsfunktion $g$ verknüpft,
+\begin{equation}
+  v_{i,k} = g\bigl(z_i,\, r_{i,k}\bigr),
+  \label{eq:fusion}
+\end{equation}
+und ein gemeinsamer Scoring-Kopf $\phi$ projiziert das Ergebnis auf einen Skalar,
+\begin{equation}
+  s_{i,k} = \phi(v_{i,k}) \in \mathbb{R}.
+  \label{eq:score}
+\end{equation}
+Die Vorhersage ergibt sich als Argmax über die Kandidatenstufen gemäß~\eqref{eq:rubric-scoring}. Da $\phi$ auf einen Skalar und nicht auf $C$ Logits abbildet, ist die Architektur von der Zahl der Rubrikstufen unabhängig und kann Instanzen mit variierendem $K_i$ ohne Modifikation verarbeiten.
+
+Die vorliegende Arbeit setzt an genau dieser Stelle an. Sie untersucht erstens, welche Kontextrepräsentation in~\eqref{eq:fusion} einzusetzen ist, die Repräsentation des Antwort-Spans wie bei~\textcite{gombert2026rubrics} oder die Sequenzrepräsentation $z_i$ wie bei~\textcite{sun2026rubric}, zweitens, welche Fusionsfunktion $g$ zu wählen ist (Abschnitt~\ref{sec:related-fusion} und Kapitel~\ref{chap:methodik}), und drittens, wie Decoder-only-Modelle über die Steuerung der Attention-Maske für diese diskriminative Aufgabe angepasst werden können (Abschnitt~\ref{sec:attention-masken}).
+
+% =====================================================================
+\section{Grundlagen der Transformer-Architektur}
+\label{sec:transformer}
+
+Sämtliche in dieser Arbeit verwendeten Modelle beruhen auf der Transformer-Architektur~\cite{vaswani2017attention}. Dieser Abschnitt behandelt nur die Komponenten, auf denen die Methodik aufbaut, vor allem die Attention-Maske.
+
+Ein Tokenizer zerlegt die Eingabe in eine Folge von $T$ Token, die eine Einbettungsmatrix auf Vektoren der Dimension $d$ abbildet. Die entstehende Matrix durchläuft $L$ strukturgleiche Blöcke. Jeder Block besteht aus einer Multi-Head-Self-Attention-Teilschicht und einer positionsweise angewandten Feed-Forward-Teilschicht, beide mit Residualverbindung und Normalisierung. Die in dieser Arbeit eingesetzten Llama- und Mistral-Modelle normalisieren vor jeder Teilschicht mit der Root-Mean-Square-Normalisierung~\cite{zhang2019rmsnorm} und verwenden ein Feed-Forward-Netz in der SwiGLU-Variante~\cite{shazeer2020glu}, wie bereits Llama~2~\cite{touvron2023llama2, grattafiori2024llama3, jiang2023mistral}. Die Ausgabe $H^{(L)}$ der letzten Schicht bildet die in~\eqref{eq:hidden} verwendete Zustandsmatrix $H_i$.
+
+Der zentrale architektonische Unterschied zwischen Encoder-only-Modellen wie BERT~\cite{devlin2019bert} und Decoder-only-Modellen wie Llama~\cite{grattafiori2024llama3} oder Mistral~\cite{jiang2023mistral} liegt weniger im Blockaufbau als in der Attention-Maske und im Vortrainingsziel, dies wird in Abschnitt~\ref{sec:attention-masken} ausgeführt.
+
+% ---------------------------------------------------------------------
+\subsection{Self-Attention und Multi-Head Attention}
+\label{sec:self-attention}
+
+Self-Attention berechnet für jede Position eine gewichtete Summe über die Repräsentationen aller Positionen. Drei gelernte lineare Projektionen bilden aus der Eingabe Anfragen $Q$, Schlüssel $K$ und Werte $V$. Die skalierten Skalarprodukte $QK^{\top}/\sqrt{d_k}$, mit $d_k$ als Dimension der Anfragen und Schlüssel, messen die Relevanz von Position $j$ für Position $i$. Ein zeilenweiser Softmax macht daraus die Attention-Gewichte $\alpha_{ij}$, mit denen die Werte summiert werden~\cite{vaswani2017attention}. Gleichung~\eqref{eq:masked-attention} gibt die vollständige Formel zusammen mit der Maske an. Multi-Head Attention führt mehrere solcher Operationen mit eigenen Projektionen parallel aus. Die in dieser Arbeit verwendeten Modelle nutzen die Variante Grouped-Query Attention, bei der sich mehrere Anfrageköpfe einen Satz von Schlüssel- und Wertköpfen teilen~\cite{jiang2023mistral, grattafiori2024llama3}.
+Der Aufwand der Self-Attention wächst quadratisch mit der Sequenzlänge. Das ist hier von Belang, weil die gemeinsame Serialisierung von Frage, Musterlösung, Antwort und sämtlichen Rubriken zu längeren Sequenzen führt als die paarweise Kodierung, ein Aufwand, der zumindest teilweise dadurch aufgewogen wird, dass nur ein statt $K_i$ Vorwärtspässe erforderlich ist. Laufzeiten wurden in dieser Arbeit nicht gemessen (vgl.\ Abschnitt~\ref{sec:rubrik-scoring}).
+
+Self-Attention erfasst die Reihenfolge der Token selbst nicht, Positionsinformation muss daher explizit eingebracht werden. BERT verwendet gelernte absolute Positionseinbettungen~\cite{devlin2019bert}, die in dieser Arbeit eingesetzten Decoder-Modelle Rotary Position Embedding (RoPE)~\cite{su2024roformer}. RoPE rotiert Anfrage- und Schlüsselvektoren positionsabhängig, sodass nur der \emph{relative} Abstand zweier Token in das Attention-Logit eingeht. Da RoPE für jeden relativen Abstand definiert ist, bleibt es bei einer Änderung der Attention-Maske unverändert anwendbar. Der Abstand geht allerdings mit Vorzeichen ein, und Attention auf spätere Positionen kam im kausalen Vortraining nie vor. Darin liegt eine weitere mögliche Quelle einer Verteilungsverschiebung nach Aufhebung der Maske.
+
+% ---------------------------------------------------------------------
+\subsection{Kausale vs.\ bidirektionale Attention-Masken}
+\label{sec:attention-masken}
+
+Die Steuerung, welche Positionen einander sehen dürfen, erfolgt über eine additive Maskenmatrix $M \in (\{0\} \cup \{-\infty\})^{T \times T}$, die vor dem Softmax auf die skalierten Logits addiert wird:
+\begin{equation}
+  \text{Attention}(Q, K, V, M) = \operatorname{softmax}\!\left( \frac{Q K^{\top}}{\sqrt{d_k}} + M \right) V.
+  \label{eq:masked-attention}
+\end{equation}
+Ein Eintrag $M_{ij} = -\infty$ bewirkt $\exp(\cdot) = 0$ und damit $\alpha_{ij} = 0$: Position $i$ kann Position $j$ nicht beachten. In der Implementierung wird $-\infty$ durch den kleinsten darstellbaren Wert des verwendeten Gleitkommaformats ersetzt.
+
+Zwei Maskentypen sind zu unterscheiden. Die \emph{bidirektionale} Maske schränkt lediglich um Padding-Positionen ein,
+\begin{equation}
+  M^{\text{bidir}}_{ij} =
+  \begin{cases}
+    0,       & \text{falls Position } j \text{ ein gültiges Token ist,} \\
+    -\infty, & \text{sonst,}
+  \end{cases}
+  \label{eq:bidirmask}
+\end{equation}
+sodass jede Position jede andere sieht. Dies ist die Maske von Encoder-only-Modellen wie BERT und RoBERTa, deren Vortraining über Masked Language Modeling folgerichtig einen beidseitigen Kontext voraussetzt~\cite{devlin2019bert, liu2019roberta}. Die \emph{kausale} Maske ergänzt die Padding-Bedingung um eine strikte Zukunftssperre,
+\begin{equation}
+  M^{\text{kausal}}_{ij} =
+  \begin{cases}
+    0,       & \text{falls } j \leq i \text{ und } j \text{ gültig ist,} \\
+    -\infty, & \text{sonst,}
+  \end{cases}
+  \label{eq:causalmask}
+\end{equation}
+sodass die Attention-Gewichtsmatrix untere Dreiecksgestalt annimmt. Diese Maske ist konstitutiv für Decoder-only-Modelle: Sie stellt sicher, dass die Vorhersage des Tokens an Position $i+1$ ausschließlich auf den Positionen $1, \dots, i$ beruht, und macht damit das Training auf allen Positionen einer Sequenz parallel möglich. Abbildung~\ref{fig:masken} stellt beide Maskentypen gegenüber.
+
+\input{figures/f_masken}
+
+\subsubsection*{Konsequenzen für diskriminative Nutzung}
+
+Aus~\eqref{eq:causalmask} folgt unmittelbar eine Asymmetrie, die für diese Arbeit wichtig ist. In einem Decoder-only-Modell ist der Zustand $H[i]$ eine Funktion ausschließlich des Präfixes $1, \dots, i$. Zwei Konsequenzen ergeben sich daraus.
+
+Erstens ist die Wahl des Poolings festgelegt. Da nur die letzte Position die gesamte Sequenz gesehen hat, ist das Last-Token-Pooling $z = H[T]$ die naheliegende Sequenzrepräsentation, während in Encoder-Modellen die \texttt{[CLS]}-Position oder ein Mittelwert über alle Positionen verwendet wird. Ebenso folgt daraus die Wahl des \emph{letzten} Tokens eines Rubrik-Spans als Pooling-Anker in~\eqref{eq:rubricrep}: Nur an dieser Position ist der gesamte Span in die Repräsentation eingegangen.
+
+Zweitens ist die kausale Maske für eine reine Verstehensaufgabe eine unnötige Einschränkung. Für die Bewertung einer Schülerantwort ist die Kausalitätsbedingung nicht sachlich motiviert. Das Modell soll die Eingabe verstehen, nicht fortsetzen. Tokens der Antwort können unter kausaler Maske die nachfolgenden Rubriktexte nicht berücksichtigen, obwohl gerade diese Information für die Beurteilung relevant wäre. Genau diese Beobachtung motiviert die Arbeiten zur Umwidmung von LLMs als Encoder~\cite{behnamghader2024llm2vec, lin2025lookboth, qiao2025maskedae}.
+
+\subsubsection*{Aufhebung der Kausalität}
+
+Der einfachste Eingriff besteht darin, $M^{\text{kausal}}$ durch $M^{\text{bidir}}$ zu ersetzen und damit die Zukunftssperre aufzuheben. Da die Maske ein rein additiver Term in~\eqref{eq:masked-attention} ist, erfordert dieser Eingriff keine Änderung der Gewichte, der Projektionen oder der Positionskodierung.
+
+Der Eingriff ist allerdings nicht folgenlos. Das Modell wurde ausschließlich unter kausaler Maske vortrainiert. Die abrupte Erweiterung des sichtbaren Kontexts stellt eine Verschiebung gegenüber der Vortrainingsverteilung dar. \textcite{behnamghader2024llm2vec} begegnen dem mit einem zusätzlichen maskierten Weitertrainieren, das dem Modell die Nutzung des beidseitigen Kontexts erst beibringt. \textcite{lin2025lookboth} untersuchen den trainingsfreien Fall und identifizieren dabei den \emph{Attention-Sink} als Hauptproblem. Autoregressive Modelle konzentrieren einen erheblichen Teil ihrer Attention-Masse auf die ersten Positionen der Sequenz, die als Ablage für überschüssige Aufmerksamkeit dienen~\cite{xiao2024streaming}. Wird die Maske aufgehoben, verändert sich die Normierung des Softmax in~\eqref{eq:masked-attention} für alle Positionen, was diesen Mechanismus stört~\cite{lin2025lookboth}.
+
+Vor diesem Hintergrund ist eine \emph{anteilige} Aufhebung der Kausalität naheliegend, bei der nur die obersten $n_{\text{bidir}}$ der $L$ Schichten bidirektional rechnen, während die unteren Schichten kausal bleiben (Abschnitt~\ref{sec:bidir-umsetzung}). \textcite{dukic2024looking} heben die kausale Maske beim Finetuning offener Decoder-Modelle für Sequence Labeling schichtweise auf und berichten Gewinne, die denen der Aufhebung in allen Blöcken gleichkommen oder sie übertreffen. \textcite{li2023labelsupervised} finetunen LLaMA-2 mit LoRA und einem Klassifikationskopf und setzen eine Variante ohne kausale Maske für die Erkennung benannter Entitäten ein. Die Zahl $n_{\text{bidir}}$ interpoliert zwischen dem unveränderten Decoder ($n_{\text{bidir}} = 0$) und einem vollständig bidirektionalen Modell ($n_{\text{bidir}} = L$). Die Intuition hinter dieser Konstruktion ist, dass untere Schichten überwiegend lokale, lexikalische und syntaktische Merkmale extrahieren und damit näher am Vortrainingsverhalten bleiben sollen, während obere Schichten aufgabenspezifische Aggregation leisten und dort von einem vollständigen Kontext profitieren können. Abbildung~\ref{fig:bidir-schichten} zeigt die resultierende Schichtaufteilung für die untersuchten Bedingungen.
+
+\input{figures/f_bidir_schichten}
+
+% =====================================================================
+\section{Parameter-effizientes Finetuning (LoRA)}
+\label{sec:lora}
+
+Ein vollständiges Finetuning aller Backbone-Parameter wäre bei der Zahl der in Kapitel~\ref{chap:experimente} untersuchten Konfigurationen weder speicher- noch rechenökonomisch vertretbar. Parameter-effiziente Verfahren frieren daher den Großteil der Parameter ein und trainieren nur eine kleine Zahl zusätzlicher Parameter~\cite{houlsby2019adapter, li2021prefix}.
+
+Low-Rank Adaptation (LoRA)~\cite{hu2022lora} parametrisiert die Gewichtsänderung einer eingefrorenen Matrix $W_0 \in \mathbb{R}^{d \times k}$ als Produkt zweier Matrizen niedrigen Rangs $B \in \mathbb{R}^{d \times r}$ und $A \in \mathbb{R}^{r \times k}$ mit $r \ll \min(d, k)$. Der Vorwärtspass der adaptierten Schicht lautet
+\begin{equation}
+  h = W_0 x + \frac{\alpha}{r}\, B A x,
+  \label{eq:lora-forward}
+\end{equation}
+wobei der Skalierungsfaktor $\alpha/r$ die effektive Lernrate vom gewählten Rang entkoppelt. Da $B$ mit Nullen initialisiert wird, entspricht das adaptierte Modell zu Trainingsbeginn exakt dem vortrainierten. Die in dieser Arbeit gewählte Konfiguration wird in Abschnitt~\ref{sec:trainingskonfiguration} dokumentiert.
+
+Die in Kapitel~\ref{chap:methodik} eingeführten Fusions- und Scoring-Komponenten sind nicht Teil des vortrainierten Backbones. Sie werden zufällig initialisiert und vollständig trainiert, da die Low-Rank-Adaption ausschließlich auf das Sprachmodell angewandt wird.
+
+% =====================================================================
+\section{Fusionsmechanismen im Rubrik-Antwort-Alignment}
+\label{sec:related-fusion}
+
+Die in Abschnitt~\ref{sec:rubrik-scoring} eingeführte Fusionsfunktion $g$ aus~\eqref{eq:fusion} ist der Punkt, an dem sich die rubrik-geleiteten Architekturen im ASAG voneinander unterscheiden. Der vorliegende Abschnitt ordnet die in dieser Arbeit verglichenen Mechanismen in diese Linie ein.
+
+\subsection*{Ähnlichkeitsbasierte Verfahren}
+
+Die einfachste Form der Verknüpfung verzichtet auf gelernte Parameter und bewertet über ein Ähnlichkeitsmaß. \textcite{bexte2022similarity} kodieren Schülerantwort und Ankerantworten der einzelnen Bewertungsstufen getrennt und vergeben die Stufe mit der höchsten Kosinusähnlichkeit. Die Fusion ist hier also eine feste Funktion $g(u,v) = \cos(u,v)$ ohne trainierbare Komponente. Der Vorteil liegt in der unmittelbaren Übertragbarkeit auf neue Stufenmengen, der Nachteil darin, dass die Passung zwischen Antwort und Kriterium auf eine einzige skalare Größe reduziert wird und keine merkmalsweise Gewichtung möglich ist.
+
+\subsection*{Paarweise Klassifikation}
+
+Ein zweiter Ansatz expandiert jede Instanz in Antwort-Rubrik-Paare und lässt ein Modell für jedes Paar entscheiden, ob die Antwort das jeweilige Kriterium erfüllt~\cite{sonkar2024ricechem}. Die Fusion findet hier nicht auf der Ebene extrahierter Vektoren statt, sondern implizit innerhalb des Encoders, der beide Texte gemeinsam verarbeitet. Das erlaubt beliebig komplexe Interaktionen, erkauft dies aber mit $K$ Vorwärtspässen je Instanz (Abschnitt~\ref{sec:rubrik-scoring}) und verhindert, dass das Modell die Kriterien einer Aufgabe in Beziehung zueinander sieht.
+
+\subsection*{Bilineares Alignment}
+
+\textcite{gombert2026rubrics} kodieren Antwort und Rubriken gemeinsam und richten die Repräsentation des \emph{Antwort}-Spans über eine bilineare Form
+\begin{equation}
+  g_{\text{bl}}(u, v) = u^{\top} \mathcal{W} v, \qquad \mathcal{W} \in \mathbb{R}^{d \times d},
+  \label{eq:bilinear}
+\end{equation}
+an den Repräsentationen der einzelnen Rubrik-Spans aus. Die bilineare Form erfasst sämtliche paarweisen Merkmalsinteraktionen zwischen beiden Vektoren und ist damit ausdrucksstärker als eine lineare Abbildung über der Konkatenation. Der Preis sind $d^2$ zusätzliche Parameter, die bei großen Modelldimensionen ins Gewicht fallen und die Überanpassungsneigung erhöhen. Diese Arbeit ist der unmittelbare methodische Bezugspunkt der vorliegenden Untersuchung: Sie etabliert das Prinzip, Rubriken als Spans in einer gemeinsam kodierten Sequenz zu behandeln, wählt als Bezugsgröße jedoch den Antwort-Span statt der Sequenzrepräsentation. Von ihren beiden Varianten richtet GRAASP auf der Ebene von Spans aus, ToLeGRAA auf der Ebene einzelner Tokens.
+
+\subsection*{Konkatenative und multiplikative Fusion}
+
+Die in dieser Arbeit verglichenen Mechanismen setzen an genau dieser Stelle an und variieren die Konstruktion von $v_k$ bei gleichbleibender übriger Architektur. CONCAT verknüpft beide Repräsentationen rein additiv im nachgeschalteten linearen Kopf, DIFF verwendet allein ihre komponentenweise Differenz, CONDIFF vereint beides, GATE führt eine multiplikative Konditionierung der Kontextrepräsentation durch die Rubrik ein. Die formale Spezifikation erfolgt in Abschnitt~\ref{sec:fusionsmechanismen}.
+
+Der Vergleich dieser vier Varianten ist im ASAG-Kontext deshalb von Interesse, weil sie sich systematisch in der Zahl zusätzlicher, vollständig zu trainierender Parameter unterscheiden, von keinen (CONCAT, DIFF, CONDIFF) bis zu $d^2$ (GATE). Mit dem hier verwendeten linearen Scoring-Kopf bleibt bei der Inferenz allerdings nur der Vergleich mit GATE aussagekräftig, da die drei übrigen Varianten dann dieselbe lineare Funktionsklasse der Rubrik-Repräsentation bewerten (Abschnitt~\ref{sec:fusionsmechanismen}). Der Beitrag zusätzlicher Fusionskapazität lässt sich daher nur über GATE beurteilen. CONCAT, DIFF, CONDIFF und NO-ALIGN, das allein die Rubrik-Repräsentation bewertet, vergleichen bereits \textcite{sun2026rubric} über mehrere Benchmarks, ohne dass eine Funktion durchgängig vorn liegt. CONDIFF schneidet dort insgesamt gut ab und wird für das gemeinsame Training verwendet. Die vorliegende Arbeit nimmt GATE, das der RUSPAN-Code bereitstellt, in diesen Vergleich auf und prüft, ob die Unterschiede zwischen den Varianten die Streuung zwischen Zufallssaaten übersteigen.

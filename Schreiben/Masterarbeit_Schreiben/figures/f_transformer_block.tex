@@ -1,0 +1,75 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % =================== linker Teil: Schichtstapel ===================
+    \node[boxplain, minimum width=26mm, minimum height=6mm] (emb) at (1.6,0.4)
+      {Einbettung $W_E$,\quad $H^{(0)}$};
+    \node[boxblue, minimum width=26mm, minimum height=7mm] (l1) at (1.6,1.5) {Block $1$};
+    \node[boxblue, minimum width=26mm, minimum height=7mm] (l2) at (1.6,2.6) {Block $2$};
+    \node[lbl] (ldots) at (1.6,3.5) {$\vdots$};
+    \node[boxblue, minimum width=26mm, minimum height=7mm, draw=figorange, very thick] (lk) at (1.6,4.4)
+      {Block $\ell$};
+    \node[lbl] (ldots2) at (1.6,5.3) {$\vdots$};
+    \node[boxblue, minimum width=26mm, minimum height=7mm] (lL) at (1.6,6.2) {Block $L$};
+    \node[boxgray, minimum width=26mm, minimum height=6mm] (hout) at (1.6,7.35)
+      {$H^{(L)} = H \in \mathbb{R}^{T\times d}$};
+
+    \draw[flowthin] (emb) -- (l1);
+    \draw[flowthin] (l1) -- (l2);
+    \draw[flowthin] (l2) -- (ldots);
+    \draw[flowthin] (ldots) -- (lk);
+    \draw[flowthin] (lk) -- (ldots2);
+    \draw[flowthin] (ldots2) -- (lL);
+    \draw[flowthin] (lL) -- (hout);
+
+    \node[lbl, anchor=north, text width=36mm] at (1.6,-0.05)
+      {Tokenfolge der Länge $T$};
+    \node[grouplbl, anchor=south] at (1.6,8.05) {\subcap{a} Gesamtaufbau};
+
+    % =================== rechter Teil: Blockdetail ===================
+    \node[boxplain, minimum width=30mm, minimum height=6mm] (bin) at (7.9,1.1)
+      {$H^{(\ell-1)}$};
+    \node[boxgray, minimum width=30mm, minimum height=6mm] (n1) at (7.9,2.2)
+      {Normalisierung};
+    \node[boxblue, minimum width=30mm, minimum height=7mm] (mha) at (7.9,3.35)
+      {Multi-Head Self-Attention};
+    \node[circle, draw=black!70, thick, inner sep=1pt, font=\footnotesize] (p1) at (7.9,4.35) {$+$};
+    \node[boxgray, minimum width=30mm, minimum height=6mm] (n2) at (7.9,5.25)
+      {Normalisierung};
+    \node[boxblue, minimum width=30mm, minimum height=7mm] (ffn) at (7.9,6.35)
+      {Feed-Forward (SwiGLU)};
+    \node[circle, draw=black!70, thick, inner sep=1pt, font=\footnotesize] (p2) at (7.9,7.35) {$+$};
+    \node[boxplain, minimum width=30mm, minimum height=6mm] (bout) at (7.9,8.35)
+      {$H^{(\ell)}$};
+
+    \draw[flowthin] (bin) -- (n1);
+    \draw[flowthin] (n1) -- (mha);
+    \draw[flowthin] (mha) -- (p1);
+    \draw[flowthin] (p1) -- (n2);
+    \draw[flowthin] (n2) -- (ffn);
+    \draw[flowthin] (ffn) -- (p2);
+    \draw[flowthin] (p2) -- (bout);
+
+    % Residualverbindungen
+    \draw[flowthin, draw=figorange] (bin.west) -- (5.9,1.1) -- (5.9,4.35) -- (p1.west);
+    \draw[flowthin, draw=figorange] (p1.east) -- (9.9,4.35) -- (9.9,7.35) -- (p2.east);
+    \node[lblsmall, text=figorange, rotate=90] at (5.72,2.7) {Residualverbindung};
+    \node[lblsmall, text=figorange, rotate=270] at (10.08,5.9) {Residualverbindung};
+
+    \node[grouplbl, anchor=south] at (7.9,9.05) {\subcap{b} Aufbau eines Blocks (Pre-Norm)};
+
+    % Verbindung Stapel -> Detail
+    \draw[figorange, densely dashed] (lk.north east) -- (5.2,8.7);
+    \draw[figorange, densely dashed] (lk.south east) -- (5.2,0.75);
+    \draw[figorange, densely dashed] (5.2,0.75) -- (5.2,8.7);
+
+    % Maskenhinweis
+    \node[boxred, anchor=west, text width=36mm] at (10.6,3.35)
+      {Nur hier greift die Attention-Maske $M$ ein (Abschnitt~\ref{sec:attention-masken}).};
+    \draw[flowthin, draw=figred] (10.6,3.35) -- (mha.east);
+
+  \end{tikzpicture}
+  \caption[Aufbau der Transformer-Architektur]{Gesamtstapel aus $L$ Blöcken~\subcap{a} und einzelner Pre-Norm-Block~\subcap{b} nach~\eqref{eq:block-attn} und~\eqref{eq:block-ffn}.}
+  \label{fig:transformer-block}
+\end{figure}

@@ -1,0 +1,16 @@
+block                                         vergleich          bm split  nA  nB  nQ  d_qwk urteil_qwk  lo_qwk  hi_qwk boot_qwk   d_f1 urteil_f1  lo_f1  hi_f1 boot_f1
+  R12       3B (erste Runde) vs 1B CONDIFF ohne Kontext      beetle    ua   3   3  47 +0.001        ---  -0.030  +0.033     nein -0.014       --- -0.033 +0.004    nein
+  R12       3B (erste Runde) vs 1B CONDIFF ohne Kontext      beetle    uq   3   3   9 +0.035        ---  -0.023  +0.109     nein -0.007       --- -0.052 +0.052    nein
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 1b      beetle    ua   3   3  47 -0.050     Effekt  -0.080  -0.021       ja -0.038    Effekt -0.067 -0.012      ja
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 1b      beetle    uq   3   3   9 -0.044      Indiz  -0.085  +0.011     nein -0.025     Indiz -0.045 -0.002      ja
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 3b      beetle    ua   3   3  47 +0.001        ---  -0.021  +0.023     nein -0.008       --- -0.028 +0.010    nein
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 3b      beetle    uq   3   3   9 +0.005        ---  -0.044  +0.059     nein +0.005       --- -0.026 +0.043    nein
+  R12       3B (erste Runde) vs 1B CONDIFF ohne Kontext scientsbank    ua   3   3 135 +0.032        ---  -0.009  +0.077     nein +0.020    Effekt -0.007 +0.047    nein
+  R12       3B (erste Runde) vs 1B CONDIFF ohne Kontext scientsbank    uq   3   3  15 +0.031        ---  -0.005  +0.062     nein +0.038    Effekt +0.012 +0.065      ja
+  R12       3B (erste Runde) vs 1B CONDIFF ohne Kontext scientsbank    ud   3   3  46 +0.058     Effekt  +0.024  +0.093       ja +0.026    Effekt +0.001 +0.052      ja
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 1b scientsbank    ua   3   3 135 -0.022        ---  -0.045  +0.001     nein -0.022       --- -0.042 -0.003      ja
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 1b scientsbank    uq   3   3  15 +0.007        ---  -0.038  +0.044     nein +0.018       --- -0.021 +0.058    nein
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 1b scientsbank    ud   3   3  46 +0.018        ---  -0.007  +0.046     nein +0.041    Effekt +0.013 +0.071      ja
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 3b scientsbank    ua   3   3 135 -0.007        ---  -0.027  +0.014     nein -0.006       --- -0.027 +0.015    nein
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 3b scientsbank    uq   3   3  15 -0.015        ---  -0.047  +0.015     nein +0.026    Effekt -0.003 +0.061    nein
+  R12 Span ctx+Rubrik vs fester Kopf ctx ohne Rubrik 3b scientsbank    ud   3   3  46 +0.011        ---  -0.009  +0.032     nein +0.025       --- -0.003 +0.055    nein

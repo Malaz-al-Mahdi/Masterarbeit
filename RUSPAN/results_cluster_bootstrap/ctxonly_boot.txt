@@ -1,0 +1,11 @@
+    rq               label        bench split   nq     n  d_qwk  lo_qwk  hi_qwk  d_f1  lo_f1  hi_f1
+0  RQ1  ctxonly_vs_none_1B       beetle    ua   47   439  0.210   0.139   0.284 0.138  0.095  0.183
+1  RQ1  ctxonly_vs_none_3B       beetle    ua   47   439  0.232   0.166   0.301 0.143  0.100  0.190
+2  RQ1  ctxonly_vs_none_1B       beetle    uq    9   819  0.149   0.047   0.274 0.095  0.040  0.156
+3  RQ1  ctxonly_vs_none_3B       beetle    uq    9   819  0.195   0.138   0.261 0.082  0.034  0.133
+4  RQ1  ctxonly_vs_none_1B  scientsbank    ua  135   540  0.335   0.263   0.416 0.191  0.151  0.235
+5  RQ1  ctxonly_vs_none_3B  scientsbank    ua  135   540  0.320   0.247   0.398 0.178  0.139  0.218
+6  RQ1  ctxonly_vs_none_1B  scientsbank    uq   15   733  0.580   0.316   0.841 0.283  0.152  0.417
+7  RQ1  ctxonly_vs_none_3B  scientsbank    uq   15   733  0.634   0.353   0.852 0.290  0.172  0.404
+8  RQ1  ctxonly_vs_none_1B  scientsbank    ud   46  4562  0.439   0.351   0.528 0.263  0.215  0.310
+9  RQ1  ctxonly_vs_none_3B  scientsbank    ud   46  4562  0.447   0.363   0.533 0.258  0.212  0.306

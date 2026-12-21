@@ -1,0 +1,65 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % =============== (a) Klassifikation mit festem Kopf ===============
+    \node[grouplbl, anchor=west] at (0,1.35) {\subcap{a} Klassifikation mit festem Ausgabekopf};
+
+    \node[boxplain, anchor=west, minimum height=10mm, text width=24mm] (a1) at (0,0.45)
+      {$q,\; a^{\ast},\; a$};
+    \node[boxblue, anchor=west, minimum height=10mm, text width=24mm] (a2) at (3.05,0.45)
+      {Sprachmodell};
+    \node[boxgray, anchor=west, minimum height=10mm, text width=24mm] (a3) at (6.10,0.45)
+      {Kopf mit\\$C$ Logits};
+    \node[boxplain, anchor=west, minimum height=10mm, text width=11mm] (a4) at (9.15,0.45)
+      {$\hat y$};
+    \draw[flow] (a1) -- (a2);  \draw[flow] (a2) -- (a3);  \draw[flow] (a3) -- (a4);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,0.45)
+      {ein Vorwärtspass,\\Labelraum global fixiert};
+
+    % =============== (b) Paarweises Matching ===============
+    \node[grouplbl, anchor=west] at (0,-0.95) {\subcap{b} Paarweises Matching (Rubric Retrieval)};
+
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b1) at (0,-1.85)
+      {$a$ \; + \; $\tau_0$};
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b2) at (0,-2.55)
+      {$a$ \; + \; $\tau_1$};
+    \node[lbl] at (1.35,-3.05) {$\vdots$};
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b3) at (0,-3.60)
+      {$a$ \; + \; $\tau_{K-1}$};
+
+    \node[boxblue, anchor=west, minimum height=22mm, text width=24mm] (b4) at (3.05,-2.7)
+      {Sprachmodell\\[2pt]\textbf{$K$ Vorwärtspässe}};
+    \node[boxgray, anchor=west, minimum height=22mm, text width=24mm] (b5) at (6.10,-2.7)
+      {binärer Kopf je Paar\\[2pt]$s_0,\dots,s_{K-1}$};
+    \node[boxplain, anchor=west, minimum height=22mm, text width=11mm] (b6) at (9.15,-2.7)
+      {$\hat y$};
+
+    \draw[semithick, draw=black!60] (b1.east) -- (2.78,-1.85);
+    \draw[semithick, draw=black!60] (b2.east) -- (2.78,-2.55);
+    \draw[semithick, draw=black!60] (b3.east) -- (2.78,-3.60);
+    \draw[semithick, draw=black!60] (2.78,-1.85) -- (2.78,-3.60);
+    \draw[flow] (2.78,-2.70) -- (b4.west);
+    \draw[flow] (b4) -- (b5);  \draw[flow] (b5) -- (b6);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,-2.7)
+      {Aufwand wächst linear mit der Zahl der Stufen};
+
+    % =============== (c) Span-Alignment ===============
+    \node[grouplbl, anchor=west] at (0,-4.7) {\subcap{c} Span-Alignment in einem einzigen Vorwärtspass (hier untersucht)};
+
+    \node[boxplain, anchor=west, minimum height=15mm, text width=24mm] (c1) at (0,-5.9)
+      {$q,\; a^{\ast},\; a$ und\\$\tau_0,\dots,\tau_{K-1}$\\als \emph{eine} Sequenz};
+    \node[boxblue, anchor=west, minimum height=15mm, text width=24mm] (c2) at (3.05,-5.9)
+      {Sprachmodell\\[2pt]\textbf{ein Vorwärtspass}};
+    \node[boxteal, anchor=west, minimum height=15mm, text width=24mm] (c3) at (6.10,-5.9)
+      {Span-Pooling\\[2pt]$z$ und $r_0,\dots,r_{K-1}$};
+    \node[boxgray, anchor=west, minimum height=15mm, text width=24mm] (c4) at (9.15,-5.9)
+      {Fusion $g$ und\\gemeinsamer Kopf $\phi$\\[2pt]$s_0,\dots,s_{K-1}$};
+    \draw[flow] (c1) -- (c2);  \draw[flow] (c2) -- (c3);  \draw[flow] (c3) -- (c4);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,-5.9)
+      {ein Vorwärtspass,\\$K$ zur Laufzeit variabel};
+
+  \end{tikzpicture}
+  \caption[Drei Architekturfamilien für rubrik-geleitetes Scoring]{Fester Klassifikationskopf~\subcap{a}, paarweise Antwort-Rubrik-Kodierung mit $K$ Vorwärtspässen~\subcap{b} und gemeinsame Kodierung mit Span-Pooling in einem Vorwärtspass~\subcap{c}.}
+  \label{fig:rubrik-architekturen}
+\end{figure}

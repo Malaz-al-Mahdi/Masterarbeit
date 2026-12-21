@@ -1,0 +1,53 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=9mm, y=9mm]
+
+    % ---------------- (a) 0/1-Gewichtung (Accuracy) ----------------
+    \begin{scope}[shift={(0,0)}]
+      \foreach \j in {0,1,2,3} {
+        \foreach \k in {0,1,2,3} {
+          \pgfmathtruncatemacro{\dd}{abs(\j-\k)}
+          \ifnum\dd=0\relax \def\pp{0}\def\tc{black}\else\def\pp{100}\def\tc{white}\fi
+          \node[minimum size=9mm, inner sep=0pt, draw=black!30,
+                fill=figblue!\pp, font=\scriptsize, text=\tc] at (\k,-\j)
+                {\ifnum\dd=0\relax 0\else 1\fi};
+        }
+      }
+      \foreach \k in {0,1,2,3} {
+        \node[lblsmall] at (\k,0.72) {\k};
+        \node[lblsmall] at (-0.72,-\k) {\k};
+      }
+      \node[lbl] at (1.5,1.3) {Prediction $k$};
+      \node[lbl, rotate=90] at (-1.35,-1.5) {Reference $j$};
+      \node[grouplbl, anchor=north] at (1.5,-4.05) {\subcap{a} $0/1$ weighting};
+      \node[lbl, anchor=north, text width=42mm] at (1.5,-4.5)
+        {every error counts equally\\(corresponds to accuracy)};
+    \end{scope}
+
+    % ---------------- (b) quadratische Gewichtung (QWK) ----------------
+    \begin{scope}[shift={(7.2,0)}]
+      \foreach \j in {0,1,2,3} {
+        \foreach \k in {0,1,2,3} {
+          \pgfmathtruncatemacro{\dd}{abs(\j-\k)}
+          \pgfmathsetmacro{\pp}{100*\dd*\dd/9}
+          \ifnum\dd>2\relax \def\tc{white}\else\def\tc{black}\fi
+          \node[minimum size=9mm, inner sep=0pt, draw=black!30,
+                fill=figblue!\pp, font=\scriptsize, text=\tc] at (\k,-\j)
+                {\ifcase\dd\relax 0\or 0.11\or 0.44\or 1.00\fi};
+        }
+      }
+      \foreach \k in {0,1,2,3} {
+        \node[lblsmall] at (\k,0.72) {\k};
+        \node[lblsmall] at (-0.72,-\k) {\k};
+      }
+      \node[lbl] at (1.5,1.3) {Prediction $k$};
+      \node[lbl, rotate=90] at (-1.35,-1.5) {Reference $j$};
+      \node[grouplbl, anchor=north] at (1.5,-4.05) {\subcap{b} quadratic weighting};
+      \node[lbl, anchor=north, text width=46mm] at (1.5,-4.5)
+        {$W_{jk}=(j-k)^2/(C-1)^2$\\adjacent levels hardly count};
+    \end{scope}
+
+  \end{tikzpicture}
+  \caption[Weight matrices of accuracy and QWK]{Weight matrices for $C=4$: $0/1$ weighting of accuracy~\subcap{a} and quadratic weighting of QWK according to~\eqref{eq:qwkweights}~\subcap{b}.}
+  \label{fig:qwk-gewichte}
+\end{figure}

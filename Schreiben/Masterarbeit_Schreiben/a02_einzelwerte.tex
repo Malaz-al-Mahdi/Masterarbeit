@@ -1,0 +1,218 @@
+% Erzeugt von results/gen_anhang_einzelwerte.py aus den Metrikdateien in results/ (Stand 21.12.2026).
+\chapter{Einzelwerte je Saat}
+\label{app:einzelwerte}
+
+Die Tabellen~\ref{tab:einzel-1} und~\ref{tab:einzel-2} listen den QWK jedes Laufs der Gruppen mit drei Saaten auf Beetle und SciEntsBank, auf denen die Vergleiche von Kapitel~\ref{chap:experimente} beruhen, in der Reihenfolge der Saaten $114\,514$, $1$ und $2$. Nicht aufgeführt sind die Transferläufe, die Lernratenvariation der Encoder, die Standpunkterkennung und die übrigen Gruppen auf ASAP-SAS. Die Tabellen~\ref{tab:einzel-3} und~\ref{tab:einzel-4} geben für dieselben Läufe Macro-$F_1$ an, Tabelle~\ref{tab:einzel-5} die zusätzlichen Saaten $3$ bis $7$, Tabelle~\ref{tab:einzel-6} die Läufe auf ASAP-SAS mit festem Kopf, ihre CONDIFF-Referenz und die Läufe des Permutationstests (Abschnitt~\ref{sec:rubrik-permutation}). Kontext bezeichnet Frage und Musterlösung in der Eingabe. Bei Llama-3.2-3B sind für CONDIFF beide Fassungen aufgeführt (Abschnitt~\ref{sec:trainingskonfiguration}). Accuracy und alle übrigen Läufe enthält die Übersicht im Repository (Kapitel~\ref{chap:experimente}).
+
+\begin{sidewaystable}
+  \centering
+  \caption{QWK je Saat ($114\,514$, $1$, $2$): Llama-3.2-1B, Mistral-7B und Encoder. \enquote{---}: nicht trainiert.}
+  \label{tab:einzel-1}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Bedingung} & \textbf{UA} & \textbf{UQ} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-1B}} \\
+    CONDIFF & 0{,}718\enspace 0{,}741\enspace 0{,}728 & 0{,}472\enspace 0{,}511\enspace 0{,}545 & 0{,}705\enspace 0{,}703\enspace 0{,}698 & 0{,}582\enspace 0{,}527\enspace 0{,}524 & 0{,}572\enspace 0{,}546\enspace 0{,}561 \\
+    CONCAT & 0{,}731\enspace 0{,}715\enspace 0{,}729 & 0{,}514\enspace 0{,}494\enspace 0{,}501 & 0{,}689\enspace 0{,}685\enspace 0{,}719 & 0{,}565\enspace 0{,}550\enspace 0{,}593 & 0{,}563\enspace 0{,}588\enspace 0{,}580 \\
+    DIFF & 0{,}696\enspace 0{,}723\enspace 0{,}712 & 0{,}459\enspace 0{,}528\enspace 0{,}511 & 0{,}690\enspace 0{,}718\enspace 0{,}701 & 0{,}535\enspace 0{,}537\enspace 0{,}514 & 0{,}559\enspace 0{,}580\enspace 0{,}557 \\
+    GATE & 0{,}695\enspace 0{,}671\enspace 0{,}722 & 0{,}497\enspace 0{,}399\enspace 0{,}517 & 0{,}737\enspace 0{,}718\enspace 0{,}698 & 0{,}544\enspace 0{,}572\enspace 0{,}577 & 0{,}584\enspace 0{,}537\enspace 0{,}557 \\
+    t-concat & 0{,}686\enspace 0{,}720\enspace 0{,}745 & 0{,}502\enspace 0{,}497\enspace 0{,}540 & 0{,}723\enspace 0{,}679\enspace 0{,}725 & 0{,}537\enspace 0{,}521\enspace 0{,}550 & 0{,}575\enspace 0{,}566\enspace 0{,}556 \\
+    Volle Bidirektionalität & 0{,}754\enspace 0{,}770\enspace 0{,}771 & 0{,}462\enspace 0{,}520\enspace 0{,}497 & 0{,}675\enspace 0{,}723\enspace 0{,}679 & 0{,}498\enspace 0{,}576\enspace 0{,}585 & 0{,}560\enspace 0{,}606\enspace 0{,}597 \\
+    CONDIFF, $2 \cdot 10^{-4}$ & 0{,}779\enspace 0{,}794\enspace 0{,}724 & 0{,}605\enspace 0{,}541\enspace 0{,}508 & 0{,}679\enspace 0{,}691\enspace 0{,}729 & 0{,}537\enspace 0{,}366\enspace 0{,}549 & 0{,}496\enspace 0{,}451\enspace 0{,}523 \\
+    Fester Kopf & 0{,}669\enspace 0{,}640\enspace 0{,}613 & 0{,}443\enspace 0{,}496\enspace 0{,}428 & 0{,}682\enspace 0{,}712\enspace 0{,}695 & 0{,}540\enspace 0{,}548\enspace 0{,}567 & 0{,}547\enspace 0{,}537\enspace 0{,}552 \\
+    Fester Kopf, ohne Rubrik & 0{,}588\enspace 0{,}592\enspace 0{,}581 & 0{,}445\enspace 0{,}481\enspace 0{,}445 & 0{,}458\enspace 0{,}488\enspace 0{,}450 & 0{,}025\enspace 0{,}060\enspace 0{,}050 & 0{,}184\enspace 0{,}102\enspace 0{,}140 \\
+    CONDIFF, Kontext & 0{,}762\enspace 0{,}748\enspace 0{,}730 & 0{,}586\enspace 0{,}585\enspace 0{,}514 & 0{,}759\enspace 0{,}760\enspace 0{,}761 & 0{,}623\enspace 0{,}619\enspace 0{,}624 & 0{,}628\enspace 0{,}616\enspace 0{,}642 \\
+    GATE, Kontext & 0{,}746\enspace 0{,}768\enspace 0{,}763 & 0{,}572\enspace 0{,}563\enspace 0{,}568 & 0{,}740\enspace 0{,}758\enspace 0{,}764 & 0{,}646\enspace 0{,}646\enspace 0{,}637 & 0{,}620\enspace 0{,}620\enspace 0{,}639 \\
+    Volle Bidir., Kontext & 0{,}729\enspace 0{,}677\enspace 0{,}739 & 0{,}465\enspace 0{,}459\enspace 0{,}507 & 0{,}730\enspace 0{,}741\enspace 0{,}712 & 0{,}591\enspace 0{,}565\enspace 0{,}545 & 0{,}598\enspace 0{,}578\enspace 0{,}615 \\
+    Fester Kopf, Kontext & 0{,}764\enspace 0{,}741\enspace 0{,}779 & 0{,}554\enspace 0{,}542\enspace 0{,}575 & 0{,}778\enspace 0{,}754\enspace 0{,}776 & 0{,}615\enspace 0{,}641\enspace 0{,}634 & 0{,}624\enspace 0{,}619\enspace 0{,}608 \\
+    Fester Kopf, Kontext, ohne Rubrik & 0{,}799\enspace 0{,}784\enspace 0{,}809 & 0{,}602\enspace 0{,}611\enspace 0{,}604 & 0{,}789\enspace 0{,}799\enspace 0{,}757 & 0{,}615\enspace 0{,}626\enspace 0{,}604 & 0{,}596\enspace 0{,}633\enspace 0{,}604 \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Mistral-7B}} \\
+    CONDIFF & 0{,}803\enspace 0{,}777\enspace 0{,}757 & 0{,}606\enspace 0{,}600\enspace 0{,}607 & 0{,}743\enspace 0{,}749\enspace 0{,}773 & 0{,}621\enspace 0{,}680\enspace 0{,}617 & 0{,}635\enspace 0{,}645\enspace 0{,}645 \\
+    CONCAT & 0{,}756\enspace 0{,}794\enspace 0{,}768 & 0{,}610\enspace 0{,}631\enspace 0{,}572 & 0{,}758\enspace 0{,}721\enspace 0{,}771 & 0{,}628\enspace 0{,}673\enspace 0{,}654 & 0{,}624\enspace 0{,}657\enspace 0{,}661 \\
+    GATE & 0{,}770\enspace 0{,}790\enspace 0{,}782 & 0{,}576\enspace 0{,}541\enspace 0{,}585 & 0{,}764\enspace 0{,}761\enspace 0{,}750 & 0{,}638\enspace 0{,}634\enspace 0{,}623 & 0{,}650\enspace 0{,}645\enspace 0{,}619 \\
+    Volle Bidirektionalität & 0{,}795\enspace 0{,}803\enspace 0{,}807 & 0{,}498\enspace 0{,}536\enspace 0{,}511 & 0{,}786\enspace 0{,}675\enspace 0{,}770 & 0{,}667\enspace 0{,}470\enspace 0{,}676 & 0{,}679\enspace 0{,}481\enspace 0{,}654 \\
+    Fester Kopf & 0{,}822\enspace 0{,}822\enspace 0{,}789 & 0{,}593\enspace 0{,}587\enspace 0{,}626 & 0{,}755\enspace 0{,}771\enspace 0{,}770 & 0{,}664\enspace 0{,}622\enspace 0{,}594 & 0{,}645\enspace 0{,}653\enspace 0{,}667 \\
+    Fester Kopf, ohne Rubrik & --- & --- & 0{,}517\enspace 0{,}530\enspace 0{,}478 & 0{,}000\enspace 0{,}016\enspace 0{,}052 & 0{,}180\enspace 0{,}200\enspace 0{,}157 \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Encoder (Beetle $1\cdot10^{-5}$, SciEntsBank RoBERTa $1\cdot10^{-5}$, BERT $5\cdot10^{-5}$)}} \\
+    RoBERTa-base & 0{,}701\enspace 0{,}713\enspace 0{,}755 & 0{,}346\enspace 0{,}347\enspace 0{,}402 & 0{,}656\enspace 0{,}655\enspace 0{,}636 & 0{,}476\enspace 0{,}497\enspace 0{,}475 & 0{,}455\enspace 0{,}444\enspace 0{,}441 \\
+    BERT-base & 0{,}375\enspace 0{,}635\enspace 0{,}599 & 0{,}191\enspace 0{,}344\enspace 0{,}134 & $-$0{,}017\enspace $-$0{,}007\enspace 0{,}028 & $-$0{,}046\enspace 0{,}042\enspace $-$0{,}017 & $-$0{,}017\enspace $-$0{,}001\enspace $-$0{,}002 \\
+    \bottomrule
+  \end{tabular}
+\end{sidewaystable}
+
+\begin{sidewaystable}
+  \centering
+  \caption{QWK je Saat ($114\,514$, $1$, $2$): Llama-3.2-3B.}
+  \label{tab:einzel-2}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Bedingung} & \textbf{UA} & \textbf{UQ} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-3B}} \\
+    CONDIFF (erste Runde) & 0{,}748\enspace 0{,}735\enspace 0{,}707 & 0{,}573\enspace 0{,}528\enspace 0{,}531 & 0{,}750\enspace 0{,}750\enspace 0{,}703 & 0{,}576\enspace 0{,}580\enspace 0{,}571 & 0{,}605\enspace 0{,}614\enspace 0{,}633 \\
+    CONDIFF (später) & 0{,}758\enspace 0{,}772\enspace 0{,}735 & 0{,}567\enspace 0{,}561\enspace 0{,}532 & 0{,}727\enspace 0{,}743\enspace 0{,}729 & 0{,}602\enspace 0{,}599\enspace 0{,}563 & 0{,}609\enspace 0{,}619\enspace 0{,}630 \\
+    CONCAT & 0{,}745\enspace 0{,}709\enspace 0{,}751 & 0{,}571\enspace 0{,}525\enspace 0{,}544 & 0{,}717\enspace 0{,}701\enspace 0{,}743 & 0{,}598\enspace 0{,}597\enspace 0{,}550 & 0{,}610\enspace 0{,}644\enspace 0{,}624 \\
+    DIFF & 0{,}734\enspace 0{,}744\enspace 0{,}742 & 0{,}552\enspace 0{,}599\enspace 0{,}565 & 0{,}716\enspace 0{,}720\enspace 0{,}731 & 0{,}559\enspace 0{,}607\enspace 0{,}569 & 0{,}634\enspace 0{,}620\enspace 0{,}616 \\
+    GATE & 0{,}771\enspace 0{,}749\enspace 0{,}751 & 0{,}570\enspace 0{,}556\enspace 0{,}526 & 0{,}750\enspace 0{,}740\enspace 0{,}720 & 0{,}655\enspace 0{,}624\enspace 0{,}594 & 0{,}635\enspace 0{,}632\enspace 0{,}624 \\
+    t-concat & 0{,}739\enspace 0{,}746\enspace 0{,}748 & 0{,}531\enspace 0{,}517\enspace 0{,}581 & 0{,}717\enspace 0{,}729\enspace 0{,}726 & 0{,}580\enspace 0{,}559\enspace 0{,}571 & 0{,}624\enspace 0{,}611\enspace 0{,}636 \\
+    Volle Bidirektionalität & 0{,}616\enspace 0{,}770\enspace 0{,}679 & 0{,}418\enspace 0{,}390\enspace 0{,}272 & 0{,}773\enspace 0{,}232\enspace 0{,}734 & 0{,}640\enspace $-$0{,}010\enspace 0{,}510 & 0{,}623\enspace 0{,}169\enspace 0{,}601 \\
+    CONDIFF, $2 \cdot 10^{-4}$ & 0{,}775\enspace 0{,}786\enspace 0{,}755 & 0{,}564\enspace 0{,}543\enspace 0{,}610 & 0{,}749\enspace 0{,}756\enspace 0{,}746 & 0{,}609\enspace 0{,}466\enspace 0{,}561 & 0{,}564\enspace 0{,}567\enspace 0{,}570 \\
+    Fester Kopf & 0{,}730\enspace 0{,}678\enspace 0{,}758 & 0{,}534\enspace 0{,}464\enspace 0{,}553 & 0{,}732\enspace 0{,}734\enspace 0{,}769 & 0{,}530\enspace 0{,}586\enspace 0{,}533 & 0{,}656\enspace 0{,}641\enspace 0{,}639 \\
+    Fester Kopf, ohne Rubrik & 0{,}582\enspace 0{,}555\enspace 0{,}605 & 0{,}451\enspace 0{,}450\enspace 0{,}455 & 0{,}481\enspace 0{,}474\enspace 0{,}468 & 0{,}125\enspace 0{,}073\enspace 0{,}070 & 0{,}208\enspace 0{,}235\enspace 0{,}183 \\
+    CONDIFF, Kontext & 0{,}810\enspace 0{,}801\enspace 0{,}797 & 0{,}659\enspace 0{,}629\enspace 0{,}643 & 0{,}788\enspace 0{,}806\enspace 0{,}810 & 0{,}696\enspace 0{,}675\enspace 0{,}643 & 0{,}670\enspace 0{,}654\enspace 0{,}651 \\
+    GATE, Kontext & 0{,}785\enspace 0{,}801\enspace 0{,}788 & 0{,}599\enspace 0{,}633\enspace 0{,}633 & 0{,}786\enspace 0{,}812\enspace 0{,}804 & 0{,}643\enspace 0{,}666\enspace 0{,}639 & 0{,}643\enspace 0{,}623\enspace 0{,}635 \\
+    Volle Bidir., Kontext & 0{,}794\enspace 0{,}616\enspace 0{,}629 & 0{,}625\enspace 0{,}442\enspace 0{,}430 & 0{,}767\enspace 0{,}716\enspace 0{,}782 & 0{,}689\enspace 0{,}613\enspace 0{,}704 & 0{,}661\enspace 0{,}602\enspace 0{,}666 \\
+    Fester Kopf, Kontext & 0{,}806\enspace 0{,}751\enspace 0{,}789 & 0{,}638\enspace 0{,}606\enspace 0{,}622 & 0{,}799\enspace 0{,}780\enspace 0{,}785 & 0{,}650\enspace 0{,}630\enspace 0{,}682 & 0{,}669\enspace 0{,}648\enspace 0{,}669 \\
+    Fester Kopf, Kontext, ohne Rubrik & 0{,}788\enspace 0{,}818\enspace 0{,}801 & 0{,}653\enspace 0{,}632\enspace 0{,}632 & 0{,}798\enspace 0{,}809\enspace 0{,}816 & 0{,}688\enspace 0{,}678\enspace 0{,}693 & 0{,}642\enspace 0{,}642\enspace 0{,}658 \\
+    \bottomrule
+  \end{tabular}
+\end{sidewaystable}
+
+\begin{sidewaystable}
+  \centering
+  \caption{Macro-$F_1$ je Saat ($114\,514$, $1$, $2$): Llama-3.2-1B, Mistral-7B und Encoder. \enquote{---}: nicht trainiert.}
+  \label{tab:einzel-3}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Bedingung} & \textbf{UA} & \textbf{UQ} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-1B}} \\
+    CONDIFF & 0{,}743\enspace 0{,}738\enspace 0{,}737 & 0{,}586\enspace 0{,}610\enspace 0{,}613 & 0{,}692\enspace 0{,}688\enspace 0{,}695 & 0{,}618\enspace 0{,}600\enspace 0{,}602 & 0{,}622\enspace 0{,}630\enspace 0{,}637 \\
+    CONCAT & 0{,}736\enspace 0{,}729\enspace 0{,}736 & 0{,}589\enspace 0{,}607\enspace 0{,}600 & 0{,}689\enspace 0{,}677\enspace 0{,}720 & 0{,}612\enspace 0{,}608\enspace 0{,}628 & 0{,}640\enspace 0{,}641\enspace 0{,}642 \\
+    DIFF & 0{,}720\enspace 0{,}731\enspace 0{,}725 & 0{,}569\enspace 0{,}594\enspace 0{,}607 & 0{,}671\enspace 0{,}694\enspace 0{,}701 & 0{,}581\enspace 0{,}589\enspace 0{,}597 & 0{,}623\enspace 0{,}630\enspace 0{,}625 \\
+    GATE & 0{,}740\enspace 0{,}703\enspace 0{,}751 & 0{,}571\enspace 0{,}535\enspace 0{,}581 & 0{,}720\enspace 0{,}708\enspace 0{,}693 & 0{,}581\enspace 0{,}591\enspace 0{,}612 & 0{,}637\enspace 0{,}617\enspace 0{,}611 \\
+    t-concat & 0{,}723\enspace 0{,}738\enspace 0{,}737 & 0{,}571\enspace 0{,}602\enspace 0{,}612 & 0{,}706\enspace 0{,}675\enspace 0{,}704 & 0{,}581\enspace 0{,}575\enspace 0{,}604 & 0{,}631\enspace 0{,}630\enspace 0{,}619 \\
+    Volle Bidirektionalität & 0{,}750\enspace 0{,}753\enspace 0{,}759 & 0{,}571\enspace 0{,}564\enspace 0{,}553 & 0{,}701\enspace 0{,}721\enspace 0{,}693 & 0{,}614\enspace 0{,}614\enspace 0{,}660 & 0{,}635\enspace 0{,}668\enspace 0{,}678 \\
+    CONDIFF, $2 \cdot 10^{-4}$ & 0{,}760\enspace 0{,}768\enspace 0{,}728 & 0{,}621\enspace 0{,}593\enspace 0{,}594 & 0{,}687\enspace 0{,}677\enspace 0{,}696 & 0{,}636\enspace 0{,}519\enspace 0{,}642 & 0{,}601\enspace 0{,}572\enspace 0{,}616 \\
+    Fester Kopf & 0{,}693\enspace 0{,}678\enspace 0{,}673 & 0{,}557\enspace 0{,}581\enspace 0{,}540 & 0{,}671\enspace 0{,}684\enspace 0{,}705 & 0{,}652\enspace 0{,}606\enspace 0{,}627 & 0{,}610\enspace 0{,}605\enspace 0{,}618 \\
+    Fester Kopf, ohne Rubrik & 0{,}634\enspace 0{,}661\enspace 0{,}628 & 0{,}571\enspace 0{,}565\enspace 0{,}547 & 0{,}556\enspace 0{,}583\enspace 0{,}548 & 0{,}359\enspace 0{,}350\enspace 0{,}357 & 0{,}366\enspace 0{,}323\enspace 0{,}326 \\
+    CONDIFF, Kontext & 0{,}738\enspace 0{,}755\enspace 0{,}730 & 0{,}641\enspace 0{,}651\enspace 0{,}600 & 0{,}731\enspace 0{,}737\enspace 0{,}715 & 0{,}673\enspace 0{,}641\enspace 0{,}660 & 0{,}661\enspace 0{,}650\enspace 0{,}663 \\
+    GATE, Kontext & 0{,}744\enspace 0{,}755\enspace 0{,}751 & 0{,}638\enspace 0{,}609\enspace 0{,}610 & 0{,}714\enspace 0{,}729\enspace 0{,}733 & 0{,}676\enspace 0{,}676\enspace 0{,}662 & 0{,}641\enspace 0{,}640\enspace 0{,}666 \\
+    Volle Bidir., Kontext & 0{,}728\enspace 0{,}702\enspace 0{,}733 & 0{,}579\enspace 0{,}582\enspace 0{,}606 & 0{,}703\enspace 0{,}719\enspace 0{,}695 & 0{,}626\enspace 0{,}597\enspace 0{,}591 & 0{,}633\enspace 0{,}609\enspace 0{,}635 \\
+    Fester Kopf, Kontext & 0{,}771\enspace 0{,}712\enspace 0{,}772 & 0{,}629\enspace 0{,}632\enspace 0{,}649 & 0{,}741\enspace 0{,}706\enspace 0{,}743 & 0{,}660\enspace 0{,}661\enspace 0{,}657 & 0{,}646\enspace 0{,}649\enspace 0{,}644 \\
+    Fester Kopf, Kontext, ohne Rubrik & 0{,}772\enspace 0{,}766\enspace 0{,}799 & 0{,}653\enspace 0{,}657\enspace 0{,}657 & 0{,}752\enspace 0{,}770\enspace 0{,}728 & 0{,}640\enspace 0{,}652\enspace 0{,}629 & 0{,}607\enspace 0{,}630\enspace 0{,}614 \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Mistral-7B}} \\
+    CONDIFF & 0{,}769\enspace 0{,}769\enspace 0{,}760 & 0{,}630\enspace 0{,}624\enspace 0{,}632 & 0{,}709\enspace 0{,}722\enspace 0{,}729 & 0{,}652\enspace 0{,}700\enspace 0{,}662 & 0{,}655\enspace 0{,}668\enspace 0{,}662 \\
+    CONCAT & 0{,}753\enspace 0{,}780\enspace 0{,}739 & 0{,}640\enspace 0{,}639\enspace 0{,}616 & 0{,}733\enspace 0{,}699\enspace 0{,}728 & 0{,}663\enspace 0{,}702\enspace 0{,}667 & 0{,}655\enspace 0{,}677\enspace 0{,}679 \\
+    GATE & 0{,}741\enspace 0{,}773\enspace 0{,}760 & 0{,}618\enspace 0{,}601\enspace 0{,}627 & 0{,}741\enspace 0{,}731\enspace 0{,}718 & 0{,}686\enspace 0{,}690\enspace 0{,}688 & 0{,}668\enspace 0{,}662\enspace 0{,}663 \\
+    Volle Bidirektionalität & 0{,}787\enspace 0{,}780\enspace 0{,}781 & 0{,}575\enspace 0{,}583\enspace 0{,}553 & 0{,}740\enspace 0{,}660\enspace 0{,}733 & 0{,}712\enspace 0{,}592\enspace 0{,}702 & 0{,}701\enspace 0{,}583\enspace 0{,}681 \\
+    Fester Kopf & 0{,}789\enspace 0{,}790\enspace 0{,}763 & 0{,}636\enspace 0{,}636\enspace 0{,}652 & 0{,}729\enspace 0{,}736\enspace 0{,}734 & 0{,}689\enspace 0{,}650\enspace 0{,}647 & 0{,}670\enspace 0{,}671\enspace 0{,}673 \\
+    Fester Kopf, ohne Rubrik & --- & --- & 0{,}575\enspace 0{,}597\enspace 0{,}575 & 0{,}330\enspace 0{,}348\enspace 0{,}366 & 0{,}373\enspace 0{,}398\enspace 0{,}371 \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Encoder (Beetle $1\cdot10^{-5}$, SciEntsBank RoBERTa $1\cdot10^{-5}$, BERT $5\cdot10^{-5}$)}} \\
+    RoBERTa-base & 0{,}740\enspace 0{,}738\enspace 0{,}754 & 0{,}527\enspace 0{,}503\enspace 0{,}522 & 0{,}646\enspace 0{,}651\enspace 0{,}651 & 0{,}567\enspace 0{,}556\enspace 0{,}558 & 0{,}526\enspace 0{,}539\enspace 0{,}530 \\
+    BERT-base & 0{,}538\enspace 0{,}600\enspace 0{,}510 & 0{,}360\enspace 0{,}440\enspace 0{,}345 & 0{,}299\enspace 0{,}310\enspace 0{,}251 & 0{,}325\enspace 0{,}352\enspace 0{,}231 & 0{,}311\enspace 0{,}336\enspace 0{,}243 \\
+    \bottomrule
+  \end{tabular}
+\end{sidewaystable}
+
+\begin{sidewaystable}
+  \centering
+  \caption{Macro-$F_1$ je Saat ($114\,514$, $1$, $2$): Llama-3.2-3B.}
+  \label{tab:einzel-4}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Bedingung} & \textbf{UA} & \textbf{UQ} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{Llama-3.2-3B}} \\
+    CONDIFF (erste Runde) & 0{,}737\enspace 0{,}725\enspace 0{,}712 & 0{,}612\enspace 0{,}585\enspace 0{,}591 & 0{,}711\enspace 0{,}717\enspace 0{,}708 & 0{,}635\enspace 0{,}656\enspace 0{,}644 & 0{,}648\enspace 0{,}658\enspace 0{,}662 \\
+    CONDIFF (später) & 0{,}739\enspace 0{,}733\enspace 0{,}736 & 0{,}608\enspace 0{,}606\enspace 0{,}575 & 0{,}704\enspace 0{,}712\enspace 0{,}722 & 0{,}649\enspace 0{,}659\enspace 0{,}648 & 0{,}658\enspace 0{,}653\enspace 0{,}664 \\
+    CONCAT & 0{,}739\enspace 0{,}729\enspace 0{,}741 & 0{,}604\enspace 0{,}593\enspace 0{,}609 & 0{,}714\enspace 0{,}702\enspace 0{,}723 & 0{,}658\enspace 0{,}653\enspace 0{,}643 & 0{,}652\enspace 0{,}675\enspace 0{,}660 \\
+    DIFF & 0{,}730\enspace 0{,}732\enspace 0{,}739 & 0{,}599\enspace 0{,}615\enspace 0{,}600 & 0{,}701\enspace 0{,}700\enspace 0{,}710 & 0{,}618\enspace 0{,}657\enspace 0{,}653 & 0{,}664\enspace 0{,}665\enspace 0{,}652 \\
+    GATE & 0{,}747\enspace 0{,}741\enspace 0{,}742 & 0{,}608\enspace 0{,}618\enspace 0{,}597 & 0{,}726\enspace 0{,}710\enspace 0{,}711 & 0{,}678\enspace 0{,}652\enspace 0{,}661 & 0{,}663\enspace 0{,}660\enspace 0{,}656 \\
+    t-concat & 0{,}744\enspace 0{,}755\enspace 0{,}741 & 0{,}596\enspace 0{,}598\enspace 0{,}604 & 0{,}705\enspace 0{,}713\enspace 0{,}710 & 0{,}670\enspace 0{,}639\enspace 0{,}629 & 0{,}666\enspace 0{,}651\enspace 0{,}666 \\
+    Volle Bidirektionalität & 0{,}662\enspace 0{,}777\enspace 0{,}722 & 0{,}543\enspace 0{,}550\enspace 0{,}499 & 0{,}738\enspace 0{,}444\enspace 0{,}713 & 0{,}710\enspace 0{,}371\enspace 0{,}637 & 0{,}663\enspace 0{,}421\enspace 0{,}643 \\
+    CONDIFF, $2 \cdot 10^{-4}$ & 0{,}770\enspace 0{,}769\enspace 0{,}740 & 0{,}619\enspace 0{,}614\enspace 0{,}631 & 0{,}710\enspace 0{,}706\enspace 0{,}712 & 0{,}657\enspace 0{,}610\enspace 0{,}641 & 0{,}637\enspace 0{,}631\enspace 0{,}634 \\
+    Fester Kopf & 0{,}726\enspace 0{,}700\enspace 0{,}732 & 0{,}582\enspace 0{,}549\enspace 0{,}604 & 0{,}716\enspace 0{,}726\enspace 0{,}735 & 0{,}615\enspace 0{,}682\enspace 0{,}609 & 0{,}646\enspace 0{,}647\enspace 0{,}640 \\
+    Fester Kopf, ohne Rubrik & 0{,}638\enspace 0{,}604\enspace 0{,}656 & 0{,}582\enspace 0{,}535\enspace 0{,}574 & 0{,}592\enspace 0{,}563\enspace 0{,}560 & 0{,}413\enspace 0{,}373\enspace 0{,}370 & 0{,}376\enspace 0{,}402\enspace 0{,}376 \\
+    CONDIFF, Kontext & 0{,}760\enspace 0{,}764\enspace 0{,}769 & 0{,}652\enspace 0{,}646\enspace 0{,}652 & 0{,}745\enspace 0{,}741\enspace 0{,}741 & 0{,}702\enspace 0{,}688\enspace 0{,}679 & 0{,}691\enspace 0{,}666\enspace 0{,}641 \\
+    GATE, Kontext & 0{,}765\enspace 0{,}771\enspace 0{,}759 & 0{,}646\enspace 0{,}644\enspace 0{,}647 & 0{,}735\enspace 0{,}758\enspace 0{,}753 & 0{,}635\enspace 0{,}666\enspace 0{,}649 & 0{,}644\enspace 0{,}651\enspace 0{,}644 \\
+    Volle Bidir., Kontext & 0{,}779\enspace 0{,}688\enspace 0{,}683 & 0{,}620\enspace 0{,}542\enspace 0{,}555 & 0{,}732\enspace 0{,}689\enspace 0{,}757 & 0{,}706\enspace 0{,}639\enspace 0{,}705 & 0{,}679\enspace 0{,}609\enspace 0{,}676 \\
+    Fester Kopf, Kontext & 0{,}774\enspace 0{,}743\enspace 0{,}767 & 0{,}620\enspace 0{,}644\enspace 0{,}642 & 0{,}733\enspace 0{,}716\enspace 0{,}742 & 0{,}652\enspace 0{,}655\enspace 0{,}674 & 0{,}669\enspace 0{,}659\enspace 0{,}690 \\
+    Fester Kopf, Kontext, ohne Rubrik & 0{,}772\enspace 0{,}782\enspace 0{,}764 & 0{,}649\enspace 0{,}647\enspace 0{,}638 & 0{,}730\enspace 0{,}747\enspace 0{,}768 & 0{,}665\enspace 0{,}661\enspace 0{,}665 & 0{,}640\enspace 0{,}629\enspace 0{,}654 \\
+    \bottomrule
+  \end{tabular}
+\end{sidewaystable}
+
+\begin{sidewaystable}
+  \centering
+  \caption{Zusätzliche Saaten: QWK und Macro-$F_1$ je Lauf, Saaten $3$ bis $7$ beziehungsweise $3$ und $4$. Llama-3.2-3B mit Kontext auf der Maschine der späteren Gruppen.}
+  \label{tab:einzel-5}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Beetle}} & \multicolumn{3}{c}{\textbf{SciEntsBank}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-6}
+    \textbf{Bedingung} & \textbf{UA} & \textbf{UQ} & \textbf{UA} & \textbf{UQ} & \textbf{UD} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\emph{QWK}} \\
+    Llama-3.2-1B, CONDIFF & 0{,}731\enspace 0{,}702\enspace 0{,}710\enspace 0{,}781\enspace 0{,}747 & 0{,}534\enspace 0{,}545\enspace 0{,}520\enspace 0{,}535\enspace 0{,}536 & --- & --- & --- \\
+    Llama-3.2-1B, CONDIFF, Kontext & 0{,}754\enspace 0{,}794 & 0{,}556\enspace 0{,}572 & 0{,}766\enspace 0{,}754 & 0{,}624\enspace 0{,}625 & 0{,}654\enspace 0{,}640 \\
+    Llama-3.2-1B, GATE, Kontext & 0{,}775\enspace 0{,}755 & 0{,}534\enspace 0{,}567 & 0{,}744\enspace 0{,}757 & 0{,}626\enspace 0{,}629 & 0{,}609\enspace 0{,}633 \\
+    Llama-3.2-1B, Volle Bidir., Kontext & 0{,}679\enspace 0{,}776 & 0{,}491\enspace 0{,}480 & 0{,}717\enspace 0{,}749 & 0{,}563\enspace 0{,}525 & 0{,}626\enspace 0{,}593 \\
+    Llama-3.2-1B, Fester Kopf, Kontext & 0{,}748\enspace 0{,}750 & 0{,}555\enspace 0{,}573 & 0{,}741\enspace 0{,}753 & 0{,}597\enspace 0{,}638 & 0{,}632\enspace 0{,}612 \\
+    Llama-3.2-3B, CONDIFF, Kontext & 0{,}796\enspace 0{,}793 & 0{,}627\enspace 0{,}648 & 0{,}788\enspace 0{,}798 & 0{,}650\enspace 0{,}687 & 0{,}663\enspace 0{,}672 \\
+    Llama-3.2-3B, GATE, Kontext & 0{,}784\enspace 0{,}739 & 0{,}633\enspace 0{,}578 & 0{,}806\enspace 0{,}810 & 0{,}676\enspace 0{,}681 & 0{,}644\enspace 0{,}644 \\
+    Llama-3.2-3B, Volle Bidir., Kontext & 0{,}744\enspace 0{,}659 & 0{,}464\enspace 0{,}411 & 0{,}260\enspace 0{,}777 & $-$0{,}022\enspace 0{,}672 & $-$0{,}008\enspace 0{,}674 \\
+    Llama-3.2-3B, Fester Kopf, Kontext & 0{,}771\enspace 0{,}800 & 0{,}595\enspace 0{,}605 & 0{,}795\enspace 0{,}798 & 0{,}625\enspace 0{,}638 & 0{,}664\enspace 0{,}638 \\
+    \addlinespace
+    \multicolumn{6}{@{}l}{\emph{Macro-$F_1$}} \\
+    Llama-3.2-1B, CONDIFF & 0{,}736\enspace 0{,}718\enspace 0{,}741\enspace 0{,}753\enspace 0{,}768 & 0{,}585\enspace 0{,}619\enspace 0{,}600\enspace 0{,}587\enspace 0{,}605 & --- & --- & --- \\
+    Llama-3.2-1B, CONDIFF, Kontext & 0{,}739\enspace 0{,}766 & 0{,}605\enspace 0{,}626 & 0{,}740\enspace 0{,}713 & 0{,}644\enspace 0{,}640 & 0{,}664\enspace 0{,}649 \\
+    Llama-3.2-1B, GATE, Kontext & 0{,}776\enspace 0{,}747 & 0{,}612\enspace 0{,}619 & 0{,}722\enspace 0{,}722 & 0{,}658\enspace 0{,}668 & 0{,}643\enspace 0{,}647 \\
+    Llama-3.2-1B, Volle Bidir., Kontext & 0{,}709\enspace 0{,}743 & 0{,}604\enspace 0{,}587 & 0{,}680\enspace 0{,}705 & 0{,}617\enspace 0{,}609 & 0{,}634\enspace 0{,}626 \\
+    Llama-3.2-1B, Fester Kopf, Kontext & 0{,}740\enspace 0{,}732 & 0{,}614\enspace 0{,}615 & 0{,}711\enspace 0{,}729 & 0{,}628\enspace 0{,}657 & 0{,}643\enspace 0{,}652 \\
+    Llama-3.2-3B, CONDIFF, Kontext & 0{,}758\enspace 0{,}763 & 0{,}630\enspace 0{,}635 & 0{,}735\enspace 0{,}746 & 0{,}662\enspace 0{,}710 & 0{,}670\enspace 0{,}704 \\
+    Llama-3.2-3B, GATE, Kontext & 0{,}759\enspace 0{,}734 & 0{,}642\enspace 0{,}630 & 0{,}749\enspace 0{,}742 & 0{,}674\enspace 0{,}671 & 0{,}671\enspace 0{,}653 \\
+    Llama-3.2-3B, Volle Bidir., Kontext & 0{,}730\enspace 0{,}719 & 0{,}541\enspace 0{,}536 & 0{,}482\enspace 0{,}708 & 0{,}276\enspace 0{,}691 & 0{,}346\enspace 0{,}681 \\
+    Llama-3.2-3B, Fester Kopf, Kontext & 0{,}756\enspace 0{,}768 & 0{,}630\enspace 0{,}653 & 0{,}728\enspace 0{,}742 & 0{,}631\enspace 0{,}650 & 0{,}673\enspace 0{,}650 \\
+    \bottomrule
+  \end{tabular}
+\end{sidewaystable}
+
+\begin{table}[htbp]
+  \centering
+  \caption{QWK und Macro-$F_1$ je Saat ($114\,514$, $1$, $2$): fester Kopf mit Maske und CONDIFF-Referenz derselben Maschine auf ASAP-SAS (Tabelle~\ref{tab:rq1-asap}) sowie die Modelle des Permutationstests mit ursprünglicher Eingabe (Tabelle~\ref{tab:permutation}).}
+  \label{tab:einzel-6}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Bedingung} & \textbf{QWK} & \textbf{Macro-$F_1$} \\
+    \midrule
+    Llama-3.2-1B, ASAP-SAS-UA, CONDIFF & 0{,}822\enspace 0{,}832\enspace 0{,}822 & 0{,}745\enspace 0{,}751\enspace 0{,}738 \\
+    Llama-3.2-1B, ASAP-SAS-UA, fester Kopf mit Maske & 0{,}822\enspace 0{,}822\enspace 0{,}816 & 0{,}736\enspace 0{,}738\enspace 0{,}738 \\
+    \addlinespace
+    Llama-3.2-3B, ASAP-SAS-UA, CONDIFF & 0{,}841\enspace 0{,}833\enspace 0{,}842 & 0{,}772\enspace 0{,}763\enspace 0{,}768 \\
+    Llama-3.2-3B, ASAP-SAS-UA, fester Kopf mit Maske & 0{,}833\enspace 0{,}836\enspace 0{,}835 & 0{,}755\enspace 0{,}764\enspace 0{,}752 \\
+    \addlinespace
+    \multicolumn{3}{@{}l}{\emph{Llama-3.2-1B, CONDIFF, Permutationstest (ursprüngliche Eingabe)}} \\
+    Beetle-UA & 0{,}728\enspace 0{,}719\enspace 0{,}712 & 0{,}750\enspace 0{,}739\enspace 0{,}728 \\
+    Beetle-UQ & 0{,}531\enspace 0{,}520\enspace 0{,}536 & 0{,}600\enspace 0{,}616\enspace 0{,}599 \\
+    SciEntsBank-UA & 0{,}696\enspace 0{,}739\enspace 0{,}684 & 0{,}675\enspace 0{,}711\enspace 0{,}693 \\
+    SciEntsBank-UQ & 0{,}558\enspace 0{,}520\enspace 0{,}518 & 0{,}598\enspace 0{,}575\enspace 0{,}599 \\
+    SciEntsBank-UD & 0{,}548\enspace 0{,}564\enspace 0{,}545 & 0{,}619\enspace 0{,}636\enspace 0{,}628 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+

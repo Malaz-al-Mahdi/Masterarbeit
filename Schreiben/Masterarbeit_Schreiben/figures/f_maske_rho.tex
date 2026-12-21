@@ -1,0 +1,103 @@
+% Erzeugt von scratchpad/gen_figs2.py -- nicht von Hand aendern.
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % ---- Gitter und Achsen ----
+    \draw[black!15, line width=0.3pt] (-0.15,0.000) -- (8.25,0.000);
+    \node[font=\tiny, text=black!60, anchor=east] at (-0.22,0.000) {0{,}4};
+    \draw[black!15, line width=0.3pt] (-0.15,1.100) -- (8.25,1.100);
+    \node[font=\tiny, text=black!60, anchor=east] at (-0.22,1.100) {0{,}5};
+    \draw[black!15, line width=0.3pt] (-0.15,2.200) -- (8.25,2.200);
+    \node[font=\tiny, text=black!60, anchor=east] at (-0.22,2.200) {0{,}6};
+    \draw[black!15, line width=0.3pt] (-0.15,3.300) -- (8.25,3.300);
+    \node[font=\tiny, text=black!60, anchor=east] at (-0.22,3.300) {0{,}7};
+    \draw[black!15, line width=0.3pt] (-0.15,4.400) -- (8.25,4.400);
+    \node[font=\tiny, text=black!60, anchor=east] at (-0.22,4.400) {0{,}8};
+    \draw[black!55, semithick] (-0.15,-0.055) -- (-0.15,5.225);
+    \draw[black!55, semithick] (-0.15,-0.055) -- (8.25,-0.055);
+    \node[lbl, rotate=90, anchor=south] at (-0.78,2.640) {QWK};
+    \node[lbl, anchor=north] at (0.00,-0.155) {$0$};
+    \node[lbl, anchor=north] at (1.60,-0.155) {$1$};
+    \node[lbl, anchor=north] at (3.20,-0.155) {$\lfloor 0{,}2L \rfloor$};
+    \node[lbl, anchor=north] at (4.80,-0.155) {$\lfloor 0{,}4L \rfloor$};
+    \node[lbl, anchor=north] at (6.40,-0.155) {$\lfloor 0{,}6L \rfloor$};
+    \node[lbl, anchor=north] at (8.00,-0.155) {$\lfloor 0{,}8L \rfloor$};
+    \node[lbl, anchor=north] at (4.00,-0.575) {Zahl bidirektionaler Schichten $n_{\text{bidir}}$};
+
+    % ---- Kurven ----
+    \draw[figblue, solid, semithick] (0.00,4.598) -- (1.60,4.631) -- (3.20,4.642) -- (4.80,4.642) -- (6.40,4.609) -- (8.00,4.653);
+    \fill[figblue] (0.00,4.598) circle (1.1pt);
+    \fill[figblue] (1.60,4.631) circle (1.1pt);
+    \fill[figblue] (3.20,4.642) circle (1.1pt);
+    \fill[figblue] (4.80,4.642) circle (1.1pt);
+    \fill[figblue] (6.40,4.609) circle (1.1pt);
+    \fill[figblue] (8.00,4.653) circle (1.1pt);
+    \draw[figblue, densely dashed, semithick] (0.00,4.818) -- (1.60,4.873) -- (3.20,4.796) -- (4.80,4.774) -- (6.40,4.774) -- (8.00,4.829);
+    \fill[figblue] (0.00,4.818) circle (1.1pt);
+    \fill[figblue] (1.60,4.873) circle (1.1pt);
+    \fill[figblue] (3.20,4.796) circle (1.1pt);
+    \fill[figblue] (4.80,4.774) circle (1.1pt);
+    \fill[figblue] (6.40,4.774) circle (1.1pt);
+    \fill[figblue] (8.00,4.829) circle (1.1pt);
+    \draw[figblue, densely dotted, semithick] (0.00,5.060) -- (1.60,4.939) -- (3.20,4.961) -- (4.80,4.895) -- (6.40,5.005) -- (8.00,4.917);
+    \fill[figblue] (0.00,5.060) circle (1.1pt);
+    \fill[figblue] (1.60,4.939) circle (1.1pt);
+    \fill[figblue] (3.20,4.961) circle (1.1pt);
+    \fill[figblue] (4.80,4.895) circle (1.1pt);
+    \fill[figblue] (6.40,5.005) circle (1.1pt);
+    \fill[figblue] (8.00,4.917) circle (1.1pt);
+    \draw[figorange, solid, semithick] (0.00,3.256) -- (1.60,3.377) -- (3.20,3.421) -- (4.80,3.201) -- (6.40,3.564) -- (8.00,3.850);
+    \fill[figorange] (0.00,3.256) circle (1.1pt);
+    \fill[figorange] (1.60,3.377) circle (1.1pt);
+    \fill[figorange] (3.20,3.421) circle (1.1pt);
+    \fill[figorange] (4.80,3.201) circle (1.1pt);
+    \fill[figorange] (6.40,3.564) circle (1.1pt);
+    \fill[figorange] (8.00,3.850) circle (1.1pt);
+    \node[font=\tiny, text=figorange, anchor=west] at (8.18,3.850) {Beetle UA};
+    \draw[figorange, densely dashed, semithick] (0.00,1.452) -- (1.60,1.584) -- (3.20,1.386) -- (4.80,0.792) -- (6.40,1.133) -- (8.00,0.143);
+    \fill[figorange] (0.00,1.452) circle (1.1pt);
+    \fill[figorange] (1.60,1.584) circle (1.1pt);
+    \fill[figorange] (3.20,1.386) circle (1.1pt);
+    \fill[figorange] (4.80,0.792) circle (1.1pt);
+    \fill[figorange] (6.40,1.133) circle (1.1pt);
+    \fill[figorange] (8.00,0.143) circle (1.1pt);
+    \node[font=\tiny, text=figorange, anchor=west] at (8.18,0.143) {Beetle UQ};
+    \draw[figteal, solid, semithick] (0.00,3.355) -- (1.60,3.201) -- (3.20,3.267) -- (4.80,3.113) -- (6.40,3.091) -- (8.00,3.344);
+    \fill[figteal] (0.00,3.355) circle (1.1pt);
+    \fill[figteal] (1.60,3.201) circle (1.1pt);
+    \fill[figteal] (3.20,3.267) circle (1.1pt);
+    \fill[figteal] (4.80,3.113) circle (1.1pt);
+    \fill[figteal] (6.40,3.091) circle (1.1pt);
+    \fill[figteal] (8.00,3.344) circle (1.1pt);
+    \node[font=\tiny, text=figteal, anchor=west] at (8.18,3.344) {SciEntsBank UA};
+    \draw[figteal, densely dashed, semithick] (0.00,2.002) -- (1.60,1.617) -- (3.20,1.661) -- (4.80,1.881) -- (6.40,1.463) -- (8.00,1.837);
+    \fill[figteal] (0.00,2.002) circle (1.1pt);
+    \fill[figteal] (1.60,1.617) circle (1.1pt);
+    \fill[figteal] (3.20,1.661) circle (1.1pt);
+    \fill[figteal] (4.80,1.881) circle (1.1pt);
+    \fill[figteal] (6.40,1.463) circle (1.1pt);
+    \fill[figteal] (8.00,1.837) circle (1.1pt);
+    \node[font=\tiny, text=figteal, anchor=west] at (8.18,1.837) {SciEntsBank UQ};
+
+    % ---- Klammer fuer die drei ASAP-Kurven ----
+    \draw[decorate, decoration={brace, amplitude=4pt}, draw=figblue] (8.14,4.565) -- (8.14,5.126);
+    \node[font=\tiny, text=figblue, anchor=west, align=left] at (8.34,4.840) {ASAP-SAS UA\\\rule{0pt}{1.6ex}1B, 3B, 7B};
+
+    % ---- Rauschgrenze als Massstab ----
+    \draw[{Latex[length=1.4mm]}-{Latex[length=1.4mm]}, black!70, semithick] (0.30,2.332) -- (0.30,2.739);
+    \node[font=\tiny, text=black!70, anchor=west, align=left] at (0.42,2.535) {Rauschgrenze\\\rule{0pt}{1.6ex}$0{,}037$ QWK};
+
+    % ---- Strichartenlegende ----
+    \node[font=\tiny, text=black!70, anchor=east] at (2.60,0.352) {ASAP-SAS:};
+    \draw[figblue, solid, semithick] (2.68,0.352) -- (3.04,0.352);
+    \node[font=\tiny, text=black!70, anchor=west] at (3.10,0.352) {1B};
+    \draw[figblue, densely dashed, semithick] (3.70,0.352) -- (4.06,0.352);
+    \node[font=\tiny, text=black!70, anchor=west] at (4.12,0.352) {3B};
+    \draw[figblue, densely dotted, semithick] (4.72,0.352) -- (5.08,0.352);
+    \node[font=\tiny, text=black!70, anchor=west] at (5.14,0.352) {7B};
+
+  \end{tikzpicture}
+  \caption[Attention-Maske \"uber der Zahl bidirektionaler Schichten]{QWK in Abhängigkeit von der Zahl bidirektionaler Schichten $n_{\text{bidir}}$, CONDIFF, Einzelläufe, mit eingezeichneter Rauschgrenze (Werte aus den Tabellen~\ref{tab:asap-bidir} und~\ref{tab:beetle-bidir}). Beetle und SciEntsBank: Llama-3.2-1B, durchgezogen UA, gestrichelt UQ. Die Bedingungen sind auf der Achse gleichabständig angeordnet. Vollständige Bidirektionalität unter drei Saaten: Tabelle~\ref{tab:bidirfull-1b}.}
+  \label{fig:maske-rho}
+\end{figure}

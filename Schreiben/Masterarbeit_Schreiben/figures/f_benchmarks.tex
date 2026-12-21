@@ -1,0 +1,50 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % Massstab: 17043 Instanzen entsprechen 8,5 cm
+    % ---- Legende ----
+    \fill[figgray!55]   (0.00,1.10) rectangle ++(0.42,0.22);
+    \node[lbl, anchor=west] at (0.55,1.21) {Train};
+    \fill[figblue!65]   (1.85,1.10) rectangle ++(0.42,0.22);
+    \node[lbl, anchor=west] at (2.40,1.21) {Unseen Answers};
+    \fill[figorange!70] (5.30,1.10) rectangle ++(0.42,0.22);
+    \node[lbl, anchor=west] at (5.85,1.21) {Unseen Questions};
+    \fill[figred!60]    (8.90,1.10) rectangle ++(0.42,0.22);
+    \node[lbl, anchor=west] at (9.45,1.21) {Unseen Domains};
+
+    % ---- Balken ----
+    \foreach \yy/\cc/\ww/\sname/\nn in {
+        -0.05/figgray!55/8.500/Train/{17\,043},
+        -0.47/figblue!65/2.606/UA/{5\,224},
+        -1.40/figgray!55/1.966/Train/{3\,941},
+        -1.82/figblue!65/0.219/UA/{439},
+        -2.24/figorange!70/0.409/UQ/{819},
+        -3.17/figgray!55/2.479/Train/{4\,969},
+        -3.59/figblue!65/0.269/UA/{540},
+        -4.01/figorange!70/0.366/UQ/{733},
+        -4.43/figred!60/2.276/UD/{4\,562}} {
+      \fill[\cc] (0,\yy) rectangle ++(\ww,0.28);
+      \draw[black!30, line width=0.15pt] (0,\yy) rectangle ++(\ww,0.28);
+      \node[lblsmall, anchor=east] at (-0.12,\yy+0.14) {\sname};
+      \node[lblsmall, anchor=west] at (\ww+0.12,\yy+0.14) {\nn};
+    }
+
+    % ---- Benchmark-Beschriftungen ----
+    \node[grouplbl, anchor=south west] at (-0.85,0.35) {ASAP-SAS};
+    \node[grouplbl, anchor=south west] at (-0.85,-1.00) {Beetle};
+    \node[grouplbl, anchor=south west] at (-0.85,-2.77) {SciEntsBank};
+
+
+    % ---- Anmerkungen rechts ----
+    \node[lbl, anchor=north west, text width=34mm] at (9.95,0.40)
+      {nur UA verfügbar: keine Aussage über neue Fragen möglich};
+    \node[lbl, anchor=north west, text width=34mm] at (9.95,-0.95)
+      {UA und UQ: neue Fragen innerhalb einer engen Domäne};
+    \node[lbl, anchor=north west, text width=34mm] at (9.95,-2.72)
+      {alle drei Bedingungen. Der UD-Split ist zugleich der umfangreichste Transfersplit};
+
+  \end{tikzpicture}
+  \caption[Umfang und Split-Struktur der drei Benchmarks]{Umfang der Trainings- und Testsplits der drei Benchmarks, die Balkenlängen sind proportional zur Instanzzahl. ASAP-SAS stellt ausschließlich die UA-Bedingung bereit, der größte Transfersplit ist SciEntsBank UD.}
+  \label{fig:benchmarks}
+\end{figure}

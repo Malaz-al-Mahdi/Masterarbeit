@@ -1,0 +1,20 @@
+{
+  "test_ua": [
+    "anteil_fixpunktfrei",
+    "fremd",
+    "metriken_gleich",
+    "normal",
+    "permpos",
+    "permtext",
+    "vorhersagen_gleich"
+  ],
+  "test_uq": [
+    "anteil_fixpunktfrei",
+    "fremd",
+    "metriken_gleich",
+    "normal",
+    "permpos",
+    "permtext",
+    "vorhersagen_gleich"
+  ]
+}

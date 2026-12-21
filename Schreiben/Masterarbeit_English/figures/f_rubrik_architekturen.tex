@@ -1,0 +1,65 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+
+    % =============== (a) Klassifikation mit festem Kopf ===============
+    \node[grouplbl, anchor=west] at (0,1.35) {\subcap{a} Classification with a fixed output head};
+
+    \node[boxplain, anchor=west, minimum height=10mm, text width=24mm] (a1) at (0,0.45)
+      {$q,\; a^{\ast},\; a$};
+    \node[boxblue, anchor=west, minimum height=10mm, text width=24mm] (a2) at (3.05,0.45)
+      {Language model};
+    \node[boxgray, anchor=west, minimum height=10mm, text width=24mm] (a3) at (6.10,0.45)
+      {Head with\\$C$ logits};
+    \node[boxplain, anchor=west, minimum height=10mm, text width=11mm] (a4) at (9.15,0.45)
+      {$\hat y$};
+    \draw[flow] (a1) -- (a2);  \draw[flow] (a2) -- (a3);  \draw[flow] (a3) -- (a4);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,0.45)
+      {one forward pass,\\label space globally fixed};
+
+    % =============== (b) Paarweises Matching ===============
+    \node[grouplbl, anchor=west] at (0,-0.95) {\subcap{b} Pairwise matching (rubric retrieval)};
+
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b1) at (0,-1.85)
+      {$a$ \; + \; $\tau_0$};
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b2) at (0,-2.55)
+      {$a$ \; + \; $\tau_1$};
+    \node[lbl] at (1.35,-3.05) {$\vdots$};
+    \node[boxteal, anchor=west, minimum height=5mm, text width=24mm, font=\scriptsize] (b3) at (0,-3.60)
+      {$a$ \; + \; $\tau_{K-1}$};
+
+    \node[boxblue, anchor=west, minimum height=22mm, text width=24mm] (b4) at (3.05,-2.7)
+      {Language model\\[2pt]\textbf{$K$ forward passes}};
+    \node[boxgray, anchor=west, minimum height=22mm, text width=24mm] (b5) at (6.10,-2.7)
+      {binary head per pair\\[2pt]$s_0,\dots,s_{K-1}$};
+    \node[boxplain, anchor=west, minimum height=22mm, text width=11mm] (b6) at (9.15,-2.7)
+      {$\hat y$};
+
+    \draw[semithick, draw=black!60] (b1.east) -- (2.78,-1.85);
+    \draw[semithick, draw=black!60] (b2.east) -- (2.78,-2.55);
+    \draw[semithick, draw=black!60] (b3.east) -- (2.78,-3.60);
+    \draw[semithick, draw=black!60] (2.78,-1.85) -- (2.78,-3.60);
+    \draw[flow] (2.78,-2.70) -- (b4.west);
+    \draw[flow] (b4) -- (b5);  \draw[flow] (b5) -- (b6);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,-2.7)
+      {cost grows linearly with the number of levels};
+
+    % =============== (c) Span-Alignment ===============
+    \node[grouplbl, anchor=west] at (0,-4.7) {\subcap{c} Span alignment in a single forward pass (studied here)};
+
+    \node[boxplain, anchor=west, minimum height=15mm, text width=24mm] (c1) at (0,-5.9)
+      {$q,\; a^{\ast},\; a$ and\\$\tau_0,\dots,\tau_{K-1}$\\as \emph{one} sequence};
+    \node[boxblue, anchor=west, minimum height=15mm, text width=24mm] (c2) at (3.05,-5.9)
+      {Language model\\[2pt]\textbf{one forward pass}};
+    \node[boxteal, anchor=west, minimum height=15mm, text width=24mm] (c3) at (6.10,-5.9)
+      {Span pooling\\[2pt]$z$ and $r_0,\dots,r_{K-1}$};
+    \node[boxgray, anchor=west, minimum height=15mm, text width=24mm] (c4) at (9.15,-5.9)
+      {Fusion $g$ and\\shared head $\phi$\\[2pt]$s_0,\dots,s_{K-1}$};
+    \draw[flow] (c1) -- (c2);  \draw[flow] (c2) -- (c3);  \draw[flow] (c3) -- (c4);
+    \node[lbl, anchor=west, text width=36mm] at (12.10,-5.9)
+      {one forward pass,\\$K$ variable at run time};
+
+  \end{tikzpicture}
+  \caption[Three architecture families for rubric-guided scoring]{Fixed classification head~\subcap{a}, pairwise answer-rubric encoding with $K$ forward passes~\subcap{b} and joint encoding with span pooling in one forward pass~\subcap{c}.}
+  \label{fig:rubrik-architekturen}
+\end{figure}

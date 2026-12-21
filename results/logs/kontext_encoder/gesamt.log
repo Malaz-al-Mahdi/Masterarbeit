@@ -1,0 +1,264 @@
+==================================================================
+run_kontext_encoder.sh  Start 30.11. 16:27  Stufen: P 1 2 3 4 5  STUFE5=auto  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-11-30 16:28 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+Patches: ok
+Hugging Face: Zugriff auf Llama-3.2-1B und -3B ok
+=== Stufe P: Reproduktionsprobe 30.11. 16:28 ===
+=== beetle_seqclass_ctx_llama1b_seed114514_v2 === 30.11. 16:28  (frei: 69 GB)
+    fertig nach 12 min: ua QWK 0.764  uq QWK 0.554
+--- gesichert: 1 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 16:40)
+=== beetle_condiff_roberta_batch16_lr2e5_seed114514_v2 === 30.11. 16:40  (frei: 69 GB)
+    fertig nach 5 min: ua QWK 0.733  uq QWK 0.427
+--- gesichert: 2 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 16:45)
+    ua: neu QWK 0.7333 F1 0.7353 Acc 0.7608 | alt QWK 0.7682 F1 0.7603 Acc 0.7790
+    uq: neu QWK 0.4271 F1 0.5113 Acc 0.5360 | alt QWK 0.3374 F1 0.5240 Acc 0.5348
+Reproduktionsprobe: Llama=ja  Encoder=nein
+=== Stufe 1: CONDIFF mit Kontext, Llama-3.2-1B 30.11. 16:45 ===
+=== beetle_condiff_ctx_llama1b === 30.11. 16:45  (frei: 69 GB)
+    fertig nach 12 min: ua QWK 0.762  uq QWK 0.586
+--- gesichert: 3 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 16:58)
+=== beetle_condiff_ctx_llama1b_seed1 === 30.11. 16:58  (frei: 68 GB)
+    fertig nach 12 min: ua QWK 0.748  uq QWK 0.585
+--- gesichert: 4 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 17:10)
+=== beetle_condiff_ctx_llama1b_seed2 === 30.11. 17:10  (frei: 68 GB)
+    fertig nach 12 min: ua QWK 0.730  uq QWK 0.514
+--- gesichert: 5 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 17:22)
+=== scientsbank_condiff_ctx_llama1b === 30.11. 17:22  (frei: 68 GB)
+    fertig nach 16 min: ua QWK 0.759  uq QWK 0.623  ud QWK 0.628
+--- gesichert: 6 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 17:39)
+=== scientsbank_condiff_ctx_llama1b_seed1 === 30.11. 17:39  (frei: 68 GB)
+    fertig nach 16 min: ua QWK 0.760  uq QWK 0.619  ud QWK 0.616
+--- gesichert: 7 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 17:55)
+=== scientsbank_condiff_ctx_llama1b_seed2 === 30.11. 17:55  (frei: 68 GB)
+    fertig nach 16 min: ua QWK 0.761  uq QWK 0.624  ud QWK 0.642
+--- gesichert: 8 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:12)
+=== STUFE 1 FERTIG 30.11. 18:12 ===
+=== Stufe 2: Encoder-Saaten 30.11. 18:12 ===
+=== beetle_condiff_roberta_batch16_lr1e5_seed114514_v2 === 30.11. 18:12  (frei: 67 GB)
+    fertig nach 5 min: ua QWK 0.701  uq QWK 0.346
+--- gesichert: 9 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:17)
+=== beetle_condiff_roberta_batch16_lr1e5_seed1 === 30.11. 18:17  (frei: 67 GB)
+    fertig nach 5 min: ua QWK 0.713  uq QWK 0.347
+--- gesichert: 10 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:23)
+=== beetle_condiff_roberta_batch16_lr1e5_seed2 === 30.11. 18:23  (frei: 67 GB)
+    fertig nach 5 min: ua QWK 0.755  uq QWK 0.402
+--- gesichert: 11 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:28)
+=== beetle_condiff_bert_batch16_lr1e5_seed114514_v2 === 30.11. 18:28  (frei: 66 GB)
+    fertig nach 5 min: ua QWK 0.375  uq QWK 0.191
+--- gesichert: 12 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:33)
+=== beetle_condiff_bert_batch16_lr1e5_seed1 === 30.11. 18:33  (frei: 66 GB)
+    fertig nach 5 min: ua QWK 0.635  uq QWK 0.344
+--- gesichert: 13 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:38)
+=== beetle_condiff_bert_batch16_lr1e5_seed2 === 30.11. 18:38  (frei: 65 GB)
+    fertig nach 5 min: ua QWK 0.599  uq QWK 0.134
+--- gesichert: 14 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:44)
+=== scientsbank_condiff_roberta_batch16_lr1e5_seed114514_v2 === 30.11. 18:44  (frei: 65 GB)
+    fertig nach 4 min: ua QWK 0.656  uq QWK 0.476  ud QWK 0.455
+--- gesichert: 15 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:48)
+=== scientsbank_condiff_roberta_batch16_lr1e5_seed1 === 30.11. 18:48  (frei: 64 GB)
+    fertig nach 4 min: ua QWK 0.655  uq QWK 0.497  ud QWK 0.444
+--- gesichert: 16 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:53)
+=== scientsbank_condiff_roberta_batch16_lr1e5_seed2 === 30.11. 18:53  (frei: 64 GB)
+    fertig nach 4 min: ua QWK 0.636  uq QWK 0.475  ud QWK 0.441
+--- gesichert: 17 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 18:57)
+=== scientsbank_condiff_bert_batch16_lr1e5_seed114514_v2 === 30.11. 18:57  (frei: 63 GB)
+    fertig nach 4 min: ua QWK -0.111  uq QWK -0.103  ud QWK -0.032
+--- gesichert: 18 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:02)
+=== scientsbank_condiff_bert_batch16_lr1e5_seed1 === 30.11. 19:02  (frei: 63 GB)
+    fertig nach 4 min: ua QWK -0.075  uq QWK 0.025  ud QWK 0.019
+--- gesichert: 19 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:06)
+=== scientsbank_condiff_bert_batch16_lr1e5_seed2 === 30.11. 19:06  (frei: 63 GB)
+    fertig nach 4 min: ua QWK -0.070  uq QWK -0.044  ud QWK -0.053
+--- gesichert: 20 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:10)
+[fertig]  beetle_condiff_roberta_batch16_lr2e5_seed114514_v2
+=== beetle_condiff_roberta_batch16_lr2e5_seed1 === 30.11. 19:10  (frei: 62 GB)
+    fertig nach 5 min: ua QWK 0.679  uq QWK 0.219
+--- gesichert: 21 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:16)
+=== beetle_condiff_roberta_batch16_lr2e5_seed2 === 30.11. 19:16  (frei: 62 GB)
+    fertig nach 5 min: ua QWK 0.726  uq QWK 0.429
+--- gesichert: 22 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:21)
+=== beetle_condiff_bert_batch16_lr2e5_seed114514_v2 === 30.11. 19:21  (frei: 61 GB)
+    fertig nach 5 min: ua QWK 0.653  uq QWK 0.325
+--- gesichert: 23 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:26)
+=== beetle_condiff_bert_batch16_lr2e5_seed1 === 30.11. 19:26  (frei: 61 GB)
+    fertig nach 5 min: ua QWK 0.315  uq QWK 0.081
+--- gesichert: 24 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:32)
+=== beetle_condiff_bert_batch16_lr2e5_seed2 === 30.11. 19:32  (frei: 61 GB)
+    fertig nach 5 min: ua QWK 0.631  uq QWK 0.343
+--- gesichert: 25 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:37)
+=== scientsbank_condiff_roberta_batch16_lr2e5_seed114514_v2 === 30.11. 19:37  (frei: 60 GB)
+    fertig nach 4 min: ua QWK 0.017  uq QWK -0.026  ud QWK 0.004
+--- gesichert: 26 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:41)
+=== scientsbank_condiff_roberta_batch16_lr2e5_seed1 === 30.11. 19:41  (frei: 60 GB)
+    fertig nach 4 min: ua QWK 0.661  uq QWK 0.500  ud QWK 0.480
+--- gesichert: 27 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:46)
+=== scientsbank_condiff_roberta_batch16_lr2e5_seed2 === 30.11. 19:46  (frei: 59 GB)
+    fertig nach 4 min: ua QWK 0.671  uq QWK 0.482  ud QWK 0.439
+--- gesichert: 28 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:50)
+=== scientsbank_condiff_bert_batch16_lr2e5_seed114514_v2 === 30.11. 19:50  (frei: 59 GB)
+    fertig nach 4 min: ua QWK 0.030  uq QWK -0.021  ud QWK -0.006
+--- gesichert: 29 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:55)
+=== scientsbank_condiff_bert_batch16_lr2e5_seed1 === 30.11. 19:55  (frei: 58 GB)
+    fertig nach 4 min: ua QWK 0.003  uq QWK 0.067  ud QWK 0.040
+--- gesichert: 30 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 19:59)
+=== scientsbank_condiff_bert_batch16_lr2e5_seed2 === 30.11. 19:59  (frei: 58 GB)
+    fertig nach 4 min: ua QWK 0.035  uq QWK 0.023  ud QWK 0.001
+--- gesichert: 31 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:04)
+=== beetle_condiff_roberta_batch16_lr5e5_seed114514_v2 === 30.11. 20:04  (frei: 57 GB)
+    fertig nach 5 min: ua QWK 0.701  uq QWK 0.404
+--- gesichert: 32 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:09)
+=== beetle_condiff_roberta_batch16_lr5e5_seed1 === 30.11. 20:09  (frei: 57 GB)
+    fertig nach 5 min: ua QWK 0.026  uq QWK -0.013
+--- gesichert: 33 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:15)
+=== beetle_condiff_roberta_batch16_lr5e5_seed2 === 30.11. 20:15  (frei: 57 GB)
+    fertig nach 5 min: ua QWK -0.000  uq QWK -0.007
+--- gesichert: 34 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:20)
+=== beetle_condiff_bert_batch16_lr5e5_seed114514_v2 === 30.11. 20:20  (frei: 56 GB)
+    fertig nach 5 min: ua QWK -0.034  uq QWK 0.001
+--- gesichert: 35 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:25)
+=== beetle_condiff_bert_batch16_lr5e5_seed1 === 30.11. 20:25  (frei: 56 GB)
+    fertig nach 5 min: ua QWK -0.056  uq QWK 0.018
+--- gesichert: 36 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:30)
+=== beetle_condiff_bert_batch16_lr5e5_seed2 === 30.11. 20:30  (frei: 55 GB)
+    fertig nach 5 min: ua QWK -0.012  uq QWK 0.042
+--- gesichert: 37 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:36)
+=== scientsbank_condiff_roberta_batch16_lr5e5_seed114514_v2 === 30.11. 20:36  (frei: 55 GB)
+    fertig nach 4 min: ua QWK -0.031  uq QWK 0.008  ud QWK 0.017
+--- gesichert: 38 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:40)
+=== scientsbank_condiff_roberta_batch16_lr5e5_seed1 === 30.11. 20:40  (frei: 54 GB)
+    fertig nach 4 min: ua QWK -0.004  uq QWK -0.016  ud QWK -0.006
+--- gesichert: 39 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:45)
+=== scientsbank_condiff_roberta_batch16_lr5e5_seed2 === 30.11. 20:45  (frei: 54 GB)
+    fertig nach 4 min: ua QWK 0.016  uq QWK -0.014  ud QWK 0.007
+--- gesichert: 40 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:49)
+=== scientsbank_condiff_bert_batch16_lr5e5 === 30.11. 20:49  (frei: 53 GB)
+    fertig nach 4 min: ua QWK -0.017  uq QWK -0.046  ud QWK -0.017
+--- gesichert: 41 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:54)
+=== scientsbank_condiff_bert_batch16_lr5e5_seed1 === 30.11. 20:54  (frei: 53 GB)
+    fertig nach 4 min: ua QWK -0.007  uq QWK 0.042  ud QWK -0.001
+--- gesichert: 42 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 20:58)
+=== scientsbank_condiff_bert_batch16_lr5e5_seed2 === 30.11. 20:58  (frei: 53 GB)
+    fertig nach 4 min: ua QWK 0.028  uq QWK -0.017  ud QWK -0.002
+--- gesichert: 43 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 21:02)
+=== STUFE 2 FERTIG 30.11. 21:02 ===
+=== Stufe 3: CONDIFF mit Kontext, Llama-3.2-3B 30.11. 21:02 ===
+=== beetle_condiff_ctx_llama3b === 30.11. 21:02  (frei: 52 GB)
+    fertig nach 28 min: ua QWK 0.785  uq QWK 0.658
+--- gesichert: 44 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 21:31)
+=== beetle_condiff_ctx_llama3b_seed1 === 30.11. 21:31  (frei: 52 GB)
+    fertig nach 28 min: ua QWK 0.816  uq QWK 0.600
+--- gesichert: 45 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 21:59)
+=== beetle_condiff_ctx_llama3b_seed2 === 30.11. 21:59  (frei: 51 GB)
+    fertig nach 28 min: ua QWK 0.785  uq QWK 0.608
+--- gesichert: 46 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 22:27)
+=== scientsbank_condiff_ctx_llama3b === 30.11. 22:27  (frei: 51 GB)
+    fertig nach 37 min: ua QWK 0.798  uq QWK 0.692  ud QWK 0.677
+--- gesichert: 47 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 23:05)
+=== scientsbank_condiff_ctx_llama3b_seed1 === 30.11. 23:05  (frei: 51 GB)
+    fertig nach 37 min: ua QWK 0.817  uq QWK 0.683  ud QWK 0.650
+--- gesichert: 48 Laeufe in /workspace/results_kontext_encoder.zip (30.11. 23:43)
+=== scientsbank_condiff_ctx_llama3b_seed2 === 30.11. 23:43  (frei: 50 GB)
+    fertig nach 37 min: ua QWK 0.817  uq QWK 0.622  ud QWK 0.615
+--- gesichert: 49 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 00:20)
+=== STUFE 3 FERTIG 01.12. 00:20 ===
+=== Stufe 4: Fester Kopf mit Kontext, Llama-3.2-3B 01.12. 00:20 ===
+=== beetle_seqclass_ctx_llama3b === 01.12. 00:20  (frei: 50 GB)
+    fertig nach 28 min: ua QWK 0.772  uq QWK 0.668
+--- gesichert: 50 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 00:48)
+=== beetle_seqclass_ctx_llama3b_seed1 === 01.12. 00:48  (frei: 50 GB)
+    fertig nach 28 min: ua QWK 0.803  uq QWK 0.625
+--- gesichert: 51 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 01:17)
+=== beetle_seqclass_ctx_llama3b_seed2 === 01.12. 01:17  (frei: 49 GB)
+    fertig nach 28 min: ua QWK 0.777  uq QWK 0.630
+--- gesichert: 52 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 01:45)
+=== scientsbank_seqclass_ctx_llama3b === 01.12. 01:45  (frei: 49 GB)
+    fertig nach 37 min: ua QWK 0.799  uq QWK 0.651  ud QWK 0.645
+--- gesichert: 53 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 02:23)
+=== scientsbank_seqclass_ctx_llama3b_seed1 === 01.12. 02:23  (frei: 49 GB)
+    fertig nach 37 min: ua QWK 0.783  uq QWK 0.649  ud QWK 0.664
+--- gesichert: 54 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 03:00)
+=== scientsbank_seqclass_ctx_llama3b_seed2 === 01.12. 03:00  (frei: 48 GB)
+    fertig nach 37 min: ua QWK 0.776  uq QWK 0.666  ud QWK 0.642
+--- gesichert: 55 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 03:38)
+=== STUFE 4 FERTIG 01.12. 03:38 ===
+=== Stufe 5 nicht noetig: Probe identisch mit dem alten Lauf (erzwingen: STUFE5=immer) ===
+--- gesichert: 55 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 03:38)
+
+==================================================================
+Abschlusspruefung 01.12. 03:38: 55 erwartete Laeufe
+ALLE 55 LAEUFE VOLLSTAENDIG.
+--- Reproduktionsprobe:
+Llama-1B fester Kopf mit Kontext, Beetle, Saat 114514 identisch mit beetle_seqclass_ctx_llama1b: ja
+RoBERTa Beetle lr 2e-5, Saat 114514 identisch mit beetle_condiff_roberta_batch16_lr2e5: nein
+Ergebnisse: /workspace/results_kontext_encoder.zip   Protokolle: logs_kontext/
+==================================================================
+==================================================================
+run_kontext_encoder.sh  Start 01.12. 03:38  Stufen: 6 7  STUFE5=auto  TROCKEN=0
+==================================================================
+Umgebung: torch=2.11.0+cu128 transformers=4.57.6 peft=0.20.0
+GPU: NVIDIA GeForce RTX 4090 47 GB
+datum=2026-12-01 03:38 UTC
+torch=2.11.0+cu128
+transformers=4.57.6
+peft=0.20.0
+python=3.12.16
+accelerate=1.16.0
+cuda=12.8
+cudnn=91900
+gpu=NVIDIA GeForce RTX 4090, 49140 MiB, 590.48.01
+Patches: ok
+    ua: neu QWK 0.7333 F1 0.7353 Acc 0.7608 | alt QWK 0.7682 F1 0.7603 Acc 0.7790
+    uq: neu QWK 0.4271 F1 0.5113 Acc 0.5360 | alt QWK 0.3374 F1 0.5240 Acc 0.5348
+Reproduktionsprobe: Llama=ja  Encoder=nein
+=== Stufe 6: Fester Kopf mit Kontext ohne Rubriken, Llama-3.2-3B 01.12. 03:38 ===
+=== beetle_seqclass_ctx_norub_llama3b === 01.12. 03:38  (frei: 48 GB)
+    fertig nach 16 min: ua QWK 0.803  uq QWK 0.627
+--- gesichert: 56 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 03:55)
+=== beetle_seqclass_ctx_norub_llama3b_seed1 === 01.12. 03:55  (frei: 47 GB)
+    fertig nach 16 min: ua QWK 0.823  uq QWK 0.662
+--- gesichert: 57 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 04:11)
+=== beetle_seqclass_ctx_norub_llama3b_seed2 === 01.12. 04:11  (frei: 47 GB)
+    fertig nach 16 min: ua QWK 0.812  uq QWK 0.653
+--- gesichert: 58 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 04:28)
+=== scientsbank_seqclass_ctx_norub_llama3b === 01.12. 04:28  (frei: 47 GB)
+    fertig nach 23 min: ua QWK 0.810  uq QWK 0.686  ud QWK 0.643
+--- gesichert: 59 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 04:51)
+=== scientsbank_seqclass_ctx_norub_llama3b_seed1 === 01.12. 04:51  (frei: 46 GB)
+    fertig nach 22 min: ua QWK 0.813  uq QWK 0.673  ud QWK 0.636
+--- gesichert: 60 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 05:14)
+=== scientsbank_seqclass_ctx_norub_llama3b_seed2 === 01.12. 05:14  (frei: 46 GB)
+    fertig nach 22 min: ua QWK 0.810  uq QWK 0.696  ud QWK 0.665
+--- gesichert: 61 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 05:37)
+=== STUFE 6 FERTIG 01.12. 05:37 ===
+=== Stufe 7: Fester Kopf ohne Rubriken, Llama-3.2-3B, Beetle 01.12. 05:37 ===
+=== beetle_seqclass_norub_llama3b === 01.12. 05:37  (frei: 46 GB)
+    fertig nach 16 min: ua QWK 0.582  uq QWK 0.451
+--- gesichert: 62 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 05:53)
+=== beetle_seqclass_norub_llama3b_seed1 === 01.12. 05:53  (frei: 45 GB)
+    fertig nach 16 min: ua QWK 0.555  uq QWK 0.450
+--- gesichert: 63 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 06:09)
+=== beetle_seqclass_norub_llama3b_seed2 === 01.12. 06:09  (frei: 45 GB)
+    fertig nach 16 min: ua QWK 0.605  uq QWK 0.455
+--- gesichert: 64 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 06:25)
+=== STUFE 7 FERTIG 01.12. 06:25 ===
+--- gesichert: 64 Laeufe in /workspace/results_kontext_encoder.zip (01.12. 06:25)
+
+==================================================================
+Abschlusspruefung 01.12. 06:25: 9 erwartete Laeufe
+ALLE 9 LAEUFE VOLLSTAENDIG.
+--- Reproduktionsprobe:
+Llama-1B fester Kopf mit Kontext, Beetle, Saat 114514 identisch mit beetle_seqclass_ctx_llama1b: ja
+RoBERTa Beetle lr 2e-5, Saat 114514 identisch mit beetle_condiff_roberta_batch16_lr2e5: nein
+Ergebnisse: /workspace/results_kontext_encoder.zip   Protokolle: logs_kontext/
+==================================================================
