@@ -76,7 +76,7 @@ Für Mistral-7B liegt auf ASAP-SAS die vollständige Maskenreihe vor (Einzelläu
 **Nachtraining (Dezember 2026, 105 Läufe, `logs/gutachten/`).** Alle Läufe mit transformers 4.57.6 auf RTX 4090. Es umfasst drei Teile:
 
 - **Architektur mit Kontext:** GATE (`*_gate_ctx_*`) und vollständige Bidirektionalität (`*_bidirfull_ctx_*`) mit Frage und Musterlösung, Llama-3.2-1B und -3B, Beetle und SciEntsBank, je fünf Saaten (114514, 1 bis 4). Dazu die Saaten 3 und 4 für CONDIFF und den festen Kopf mit Kontext (`*_condiff_ctx_*_seed3/4`, `*_seqclass_ctx_*_seed3/4`).
-- **Einheitliche Softwareversion:** Die acht Gruppen, deren Saaten 1 und 2 zuvor mit transformers 5.16.1 liefen, wurden neu trainiert (`*_seed1_tf4576`, `*_seed2_tf4576`, Basisläufe `*_seed114514_v2`). Die älteren Läufe bleiben erhalten und dienen nur dem Versionsvergleich.
+- **Vergleich zweier Softwareversionen:** Die Saaten 1 und 2 von acht Gruppen liegen mit transformers 5.16.1 und 4.57.6 vor (4.57.6: `*_seed1_tf4576`, `*_seed2_tf4576`, Basisläufe `*_seed114514_v2`). Die Ergebnisvergleiche verwenden die Läufe mit 4.57.6. Die Läufe mit 5.16.1 gehen nur in den Versionsvergleich und in die Rauschgrenze ein.
 - **Llama-3.2-3B auf einer Maschine:** CONDIFF ohne Kontext (`*_condiff_llama3b_seed114514_v2/_seed1_v2/_seed2_v2`) sowie CONDIFF, fester Kopf und fester Kopf ohne Rubrik mit Kontext (`*_ctx_*llama3b*_v2`) wurden auf derselben Maschine neu trainiert, damit alle 3B-Vergleiche mit neu trainierten Gruppen von einer Maschine stammen.
 
 **Rubrik-Permutation und fester Kopf auf ASAP-SAS (21.12.2026, 18 Läufe, `logs/m3m5/`).** Eine RTX 4090, dieselbe Software wie oben, Skript `RUSPAN/run_m3m5.sh`, Auswertung `RUSPAN/analyze_m3m5.py` (Ergebnisse in `RUSPAN/results_cluster_bootstrap/m3m5.txt`).
